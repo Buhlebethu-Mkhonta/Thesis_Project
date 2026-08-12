@@ -9,4 +9,5 @@ echo "Starting Gazebo with world: $WORLD"
 echo "==============================================================="
 
 
-gz sim -r "$THESIS_PROJECT/simulations/worlds/${WORLD}.sdf"
+gz sim -s -r --headless-rendering \
+"$THESIS_PROJECT/simulations/worlds/${WORLD}.sdf"

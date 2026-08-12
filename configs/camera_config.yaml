@@ -1,0 +1,36 @@
+camera:
+  name: x500_mono_cam_down
+  type: monocular_rgb
+
+  resolution:
+    width: 640
+    height: 480
+
+  field_of_view:
+    horizontal_degrees: 90.0
+    basis: camera_intrinsics
+
+  orientation:
+    mounting: downward_facing
+    frame: camera_link
+
+  distortion:
+    model: plumb_bob
+    coefficients:
+      d1: 0.0
+      d2: 0.0
+      d3: 0.0
+      d4: 0.0
+      d5: 0.0
+
+  intrinsics:
+    fx: 319.9988
+    fy: 319.9988
+    cx: 320.0
+    cy: 240.0
+
+  image_topic: /world/{world}/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image
+
+  camera_info_topic: /world/{world}/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/camera_info
+
+  observed_publication_rate_hz: 21.8 (Observed from Gazebo simulation, may vary based on system performance)

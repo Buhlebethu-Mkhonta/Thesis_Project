@@ -21,12 +21,21 @@ echo "Launching Gazebo..."
 gnome-terminal --title="Gazebo" \
 -- bash -c "$SCRIPT_DIR/launch_gazebo.sh $WORLD; exec bash"
 
-until gz topic -l >/dev/null 2>&1; do
-    echo "Waiting for Gazebo to start..."
-    sleep 1
-done
+if gz world -l >/dev/null 2>&1; then
+    until gz world -l 2>/dev/null | grep -q "^$WORLD$"; do
+        echo "Waiting for Gazebo world '$WORLD' to appear..."
+        sleep 1
+    done
+else
+    until gz topic -l >/dev/null 2>&1; do
+        echo "Waiting for Gazebo to start..."
+        sleep 1
+    done
+fi
 
+echo "Gazebo is ready."
 
+#===============================================================================================
 echo "Launching PX4..."
 
 gnome-terminal --title="PX4" \
@@ -37,11 +46,30 @@ until pgrep -f px4 >/dev/null 2>&1; do
     sleep 1
 done
 
+echo "PX4 is ready."
 
+#===============================================================================================
+echo "Launching Gazebo ROS bridge..."
+
+gnome-terminal --title="Gazebo ROS Bridge" \
+-- bash -c "$SCRIPT_DIR/launch_bridge.sh $WORLD; exec bash"
+
+echo "Gazebo ROS bridge is ready."
+
+#===============================================================================================
+echo "Launching Foxglove Bridge..."
+gnome-terminal --title="Foxglove Bridge" \
+-- bash -c "$SCRIPT_DIR/launch_foxglove.sh; exec bash"
+
+echo "Foxglove Bridge is ready."
+
+#===============================================================================================
 echo "Launching QGroundControl..."
-
+SS
 gnome-terminal --title="QGroundControl" \
 -- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
 
-echo ""
+echo "QGroundControl is ready."
+
+#===============================================================================================
 echo "Simulation has started."
