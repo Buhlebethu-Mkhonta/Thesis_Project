@@ -1,12 +1,14 @@
 <sdf version='1.10'>
   <world name='open_field'>
 
+    <!-- === Physics === -->
     <physics name='1ms' type='ignored'>
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
 
+    <!-- === Plugins === -->
     <!-- Required system plugins -->
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
@@ -21,6 +23,7 @@
     <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
    
     
+    <!-- === Environment === -->
     <gravity>0 0 -9.8000000000000007</gravity>
     <magnetic_field>5.5644999999999998e-06 2.2875799999999999e-05 -4.2388400000000002e-05</magnetic_field>
     <atmosphere type='adiabatic'/>
@@ -31,6 +34,16 @@
       <shadows>true</shadows>
     </scene>
 
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>-26.316667</latitude_deg>
+      <longitude_deg>31.133333</longitude_deg>
+      <elevation>0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <!-- === Models === -->
     <model name='ground_plane'>
       <static>true</static>
       <link name='link'>
@@ -118,6 +131,7 @@
       <self_collide>false</self_collide>
     </model>
 
+    <!-- === Lights === -->
     <!--Sun-->
     <light name='sun' type='directional'>
       <pose>0 0 10 0 0 0</pose>
@@ -139,14 +153,6 @@
       </spot>
     </light>
 
-    <spherical_coordinates>
-      <surface_model>EARTH_WGS84</surface_model>
-      <world_frame_orientation>ENU</world_frame_orientation>
-      <latitude_deg>-26.31667</latitude_deg>
-      <longitude_deg>31.13333</longitude_deg>
-      <elevation>0</elevation>   
-      <heading_deg>0</heading_deg>
-    </spherical_coordinates>
-
+    
   </world>
 </sdf>
