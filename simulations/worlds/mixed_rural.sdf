@@ -1,14 +1,10 @@
 <sdf version='1.10'>
   <world name='mixed_rural'>
-
-    <!-- === Physics === -->
     <physics name='1ms' type='ignored'>
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
-
-    <!-- === Plugins === -->
     <plugin name='gz::sim::systems::Physics' filename='gz-sim-physics-system'/>
     <plugin name='gz::sim::systems::UserCommands' filename='gz-sim-user-commands-system'/>
     <plugin name='gz::sim::systems::SceneBroadcaster' filename='gz-sim-scene-broadcaster-system'/>
@@ -20,8 +16,6 @@
     <plugin name='gz::sim::systems::AirPressure' filename='gz-sim-air-pressure-system'/>
     <plugin name='gz::sim::systems::Magnetometer' filename='gz-sim-magnetometer-system'/>
     <plugin name='gz::sim::systems::NavSat' filename='gz-sim-navsat-system'/>
-
-    <!-- === Environment === -->
     <gravity>0 0 -9.8000000000000007</gravity>
     <magnetic_field>5.5644999999999998e-06 2.2875799999999999e-05 -4.2388400000000002e-05</magnetic_field>
     <atmosphere type='adiabatic'/>
@@ -30,17 +24,14 @@
       <background>0.699999988 0.699999988 0.699999988 1</background>
       <shadows>true</shadows>
     </scene>
-
     <spherical_coordinates>
       <surface_model>EARTH_WGS84</surface_model>
       <world_frame_orientation>ENU</world_frame_orientation>
-      <latitude_deg>-26.316667</latitude_deg>
+      <latitude_deg>-26.316666999999999</latitude_deg>
       <longitude_deg>31.133333</longitude_deg>
       <elevation>0</elevation>
       <heading_deg>0</heading_deg>
     </spherical_coordinates>
-    
-    <!-- === Models === -->
     <model name='ground_plane'>
       <static>true</static>
       <link name='link'>
@@ -121,7 +112,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>0 0 0.040000000000000001 1.5700000000000001 0 0</pose>
+      <pose>0 0 0.040000000000000001 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -156,7 +147,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-34 30 0 1.5700000000000001 0 0</pose>
+      <pose>-34 30 0 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -191,7 +182,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-25 34 -0.01 1.5700000000000001 0 0</pose>
+      <pose>-25 34 -0.01 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -226,42 +217,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>17 -25 0.040000000000000001 1.5700000000000001 0 0</pose>
-      <static>true</static>
-      <self_collide>false</self_collide>
-    </model>
-    <model name='medium tree'>
-      <link name='link'>
-        <visual name='visual'>
-          <geometry>
-            <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
-            </mesh>
-          </geometry>
-        </visual>
-        <collision name='collision'>
-          <geometry>
-            <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
-            </mesh>
-          </geometry>
-        </collision>
-        <pose>0 0 0 0 0 0</pose>
-        <inertial>
-          <pose>0 0 0 0 0 0</pose>
-          <mass>1</mass>
-          <inertia>
-            <ixx>1</ixx>
-            <ixy>0</ixy>
-            <ixz>0</ixz>
-            <iyy>1</iyy>
-            <iyz>0</iyz>
-            <izz>1</izz>
-          </inertia>
-        </inertial>
-        <enable_wind>false</enable_wind>
-      </link>
-      <pose>-34 -25 0 1.5700000000000001 0 0</pose>
+      <pose>3.5264999866485596 -9.7978801727294922 0.027894241735339165 1.5700000042340219 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -296,7 +252,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-28.100000000000001 33.219999999999985 0.040000000000000001 1.5699999999999998 0 0</pose>
+      <pose>-28.100000000000001 33.219999999999985 0.040000000000000001 1.5700000000000001 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -331,7 +287,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>31 27.000000000000004 -3.9985376121266508e-18 1.5700000000000001 0 0</pose>
+      <pose>31 27.000000000000004 -3.9985376121266508e-18 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -366,7 +322,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-24 -31 -3.6429192995716475e-19 1.5700000000000001 0 0</pose>
+      <pose>-13.564200401306152 -16.879201889038086 -0.011244709603488445 1.5700000042340219 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -401,7 +357,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>35 -27.000000000000004 -5.0523821237795319e-18 1.5700000000000001 0 0</pose>
+      <pose>35 -27.000000000000004 -5.0523821237795319e-18 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -436,7 +392,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-30 24.000000000000004 -6.9388939039403605e-20 1.5700000000000001 0 0</pose>
+      <pose>-30 24.000000000000004 -6.9388939039403605e-20 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -471,7 +427,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-11.140700340270996 28 -1.7347234759768071e-18 1.5708359114653507 -0.00079534107876260546 -1.6205503742798593</pose>
+      <pose>-11.140700340270996 28 -1.7347234759768071e-18 1.5708359114653507 -0.00079534107876266097 -1.6205503742798593</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -506,7 +462,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-12.260000228881836 26.059999465942383 -1.7347234759768071e-18 1.5702508936277582 0.00057958583076229498 0.81554319964329358</pose>
+      <pose>-8.6400413513183594 32.391941070556641 -0.0050411890260875225 1.5702500293226584 0.00057954587217969142 0.81554297551753896</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -541,7 +497,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-12.4 27.039999999999999 0 1.5699999999999998 0 0</pose>
+      <pose>-8.9219894409179688 27.040000915527344 0 1.5700000042340219 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -611,7 +567,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>35 5 4.3368086899420177e-19 1.5704801676635456 0.00073256864034461399 1.1668163588634934</pose>
+      <pose>35 5 4.3368086899420177e-19 1.5704801676635458 0.00073256864034444745 1.1668163588634937</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -646,7 +602,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-35 -5 0 1.5702586827649938 -0.00058740382065206249 -0.82962690719238552</pose>
+      <pose>-35 -5 0 1.5702586827649938 -0.000587403820652118 -0.82962690719238552</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -716,7 +672,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-10.000000000000002 30 2.0897996874478238e-19 1.5700000000000003 1.1102230246251565e-16 -1.4800000000000002</pose>
+      <pose>-8.6134624481201172 14.77112865447998 -2.7348536946192326e-07 1.5700000235600955 1.7884374425847227e-08 -1.480000016980429</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -751,7 +707,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-15.000000000000002 -32 1.2186432418726972e-18 1.5700000000000001 -4.4408920985006262e-16 -1.7099999999999997</pose>
+      <pose>-26.379499435424805 -30.405618667602539 0.0091500813141465187 1.5700000203955378 -3.6842592643360212e-08 -1.7100000459242608</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -786,7 +742,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>25 7.9999999999999991 -4.6620693416819498e-19 1.5700000000000001 0 0</pose>
+      <pose>25 7.9999999999999991 -4.6620693416819498e-19 1.5699999999999998 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
@@ -821,7 +777,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>-28.780000686645508 8.75 0 1.5704874349111189 0.00073391013556104584 1.1723556717962142</pose>
+      <pose>-30.007608413696289 5.8337311744689941 0.0023221150040626526 1.5704900581367653 0.00073389008573883949 1.1723600000291234</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>

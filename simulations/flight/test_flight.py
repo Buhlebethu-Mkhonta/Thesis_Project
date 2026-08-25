@@ -38,7 +38,7 @@ STATUS_LOG_INTERVAL = 5.0       # seconds between terminal status prints
 
 class FlightTest(Node):
 
-    def __init__(self):
+    def __init__ (self):
         super().__init__('flight_test')
         self.vehicle = VehicleState(self)      # connection/altitude/velocity/landed state
         self.mavros = MavrosInterface(self)    # arm() / disarm() / set_mode()

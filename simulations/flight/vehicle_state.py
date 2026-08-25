@@ -87,6 +87,13 @@ class VehicleState:
         return self.twist.twist.linear
 
     @property
+    def vertical_velocity(self):
+        """ 
+        Returns the current vertical velocity of drone in meters
+        """
+        return self.twist.twist.linear.z
+
+    @property
     def is_armed(self):
         """Return True when the drone is armed."""
         return self.state.armed
