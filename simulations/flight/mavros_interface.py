@@ -163,3 +163,15 @@ class MavrosInterface:
 
         self.node.get_logger().error(f'Mode change request rejected: {mode}')
         return False
+
+
+    def takeoff(self):
+        """
+        Request the AUTO.TAKEOFF mode from PX4
+
+        Returns:
+            True - If mode request as been accepted
+            False - If request rejected
+        """
+
+        return self.set_mode('AUTO.TAKEOFF')

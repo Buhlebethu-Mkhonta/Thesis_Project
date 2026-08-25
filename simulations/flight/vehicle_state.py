@@ -1,5 +1,5 @@
-from mavros_msgs.msg import State, ExtendedState
-from geometry_msgs.msg import PoseStamped, TwistStamped
+from mavros_msgs.msg import State, ExtendedState  # Drone state messages from MAVROS.
+from geometry_msgs.msg import PoseStamped, TwistStamped  # Position and velocity messages.
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 
 
@@ -14,8 +14,7 @@ class VehicleState:
 
     def __init__(self, node):
 
-        # MAVROS publishes these telemetry topics using BEST_EFFORT.
-        # The subscriber must use a compatible reliability policy.
+        # Use the same message settings that MAVROS uses for telemetry.
         qos = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT,
             durability=DurabilityPolicy.VOLATILE,
@@ -23,13 +22,13 @@ class VehicleState:
             depth=10
         )
 
-        # Store the most recently received MAVROS messages.
+        # Start with empty messages until MAVROS sends real data.
         self.state = State()
         self.extended_state = ExtendedState()
         self.pose = PoseStamped()
         self.twist = TwistStamped()
 
-        # Vehicle connection, arming and flight mode.
+        # Listen for the connection, arming, and flight-mode state.
         node.create_subscription(
             State,
             '/mavros/state',
@@ -37,7 +36,7 @@ class VehicleState:
             qos
         )
 
-        # Landed / airborne state.
+        # Listen for whether the drone is on the ground or in the air.
         node.create_subscription(
             ExtendedState,
             '/mavros/extended_state',
@@ -45,7 +44,7 @@ class VehicleState:
             qos
         )
 
-        # Local vehicle position.
+        # Listen for the drone's local position.
         node.create_subscription(
             PoseStamped,
             '/mavros/local_position/pose',
@@ -53,7 +52,7 @@ class VehicleState:
             qos
         )
 
-        # Local vehicle velocity.
+        # Listen for the drone's local velocity.
         node.create_subscription(
             TwistStamped,
             '/mavros/local_position/velocity_local',
@@ -62,34 +61,34 @@ class VehicleState:
         )
 
     def state_callback(self, msg):
-        """Store the latest vehicle state message."""
+        """Keep the newest basic drone-state message."""
         self.state = msg
 
     def extended_state_callback(self, msg):
-        """Store the latest extended state message."""
+        """Keep the newest landed-state message."""
         self.extended_state = msg
 
     def pose_callback(self, msg):
-        """Store the latest local position message."""
+        """Keep the newest local position message."""
         self.pose = msg
 
     def velocity_callback(self, msg):
-        """Store the latest local velocity message."""
+        """Keep the newest local velocity message."""
         self.twist = msg
 
     @property
     def altitude(self):
-        """Return the current local altitude in metres."""
+        """Return the drone's current height in metres."""
         return self.pose.pose.position.z
 
     @property
     def velocity(self):
-        """Return the current local velocity vector in m/s."""
+        """Return the drone's current movement speed in m/s."""
         return self.twist.twist.linear
 
     @property
     def is_armed(self):
-        """Return True when the vehicle is armed."""
+        """Return True when the drone is armed."""
         return self.state.armed
 
     @property
@@ -99,15 +98,15 @@ class VehicleState:
 
     @property
     def mode(self):
-        """Return the current PX4 flight mode."""
+        """Return the drone's current PX4 flight mode."""
         return self.state.mode
 
     @property
-    def landed_state(self):
+    def is_landed(self):
         """
         Return whether the vehicle is currently landed.
 
-        MAVROS ExtendedState uses:
+        MAVROS uses:
             1 = landed
             2 = in air
         """

@@ -3,19 +3,22 @@ Module Records the state of the simulated drone during each experiment.
 Logs will be kept in CSV Format
 """
 
-import csv
-import time
+import csv  # Used to save the flight data in a CSV file.
+import time  # Used to add the current time to each record.
 
+
+# Save the drone's flight data while the test is running.
 class FlightLogs:
 
-    def __init__(self,path):
-        """
-        Create a CSV file to log the state of the drone during flight.
-        """
-        self.file = open(path, 'w', newline='') #opens file for writing 
+    def __init__(self, path):
+        """Create a CSV file for the drone's flight data."""
+        # Open a new file that we can write flight data into.
+        self.file = open(path, 'w', newline='')
 
-        self.writer = csv.writer(self.file) # Creates a csv Writer.
+        # Create the tool that writes rows into the CSV file.
+        self.writer = csv.writer(self.file)
 
+        # Add labels so each column in the file is easy to understand.
         self.writer.writerow([
             'timestamp',
             'x',
@@ -29,33 +32,32 @@ class FlightLogs:
             'landed'
         ])
 
-    def record(self,vehicle):
-        """"
-        Record the current state of the drone to the CSV file.
-        """
+    def record(self, vehicle):
+        """Save the drone's current state as one row in the CSV file."""
 
+        # Write the latest position, movement, and PX4 state.
         self.writer.writerow([
             time.time(),
-            #Position
+            # Current position.
             vehicle.pose.pose.position.x,
             vehicle.pose.pose.position.y,
             vehicle.altitude,
 
-            #Velocity
+            # Current movement speed.
             vehicle.twist.twist.linear.x,
             vehicle.twist.twist.linear.y,
-            vehicle.vertical_velocity,
+            vehicle.velocity.z,
 
-            #PX4 state
-            vehicle.mode,   
-            vehicle.armed,
-            vehicle.landed
+            # Current PX4 state.
+            vehicle.mode,
+            vehicle.is_armed,
+            vehicle.is_landed
         ])
 
-        self.file.flush() #Write data to disk immediately to avoid data loss in case of crash or power loss.
+        # Save the row now so it is not lost if the program stops.
+        self.file.flush()
 
     def close(self):
-        """
-        Close the CSV file.
-        """
+        """Close the CSV file when logging is finished."""
+        # Release the file after we are done writing to it.
         self.file.close()

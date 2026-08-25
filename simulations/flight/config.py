@@ -1,14 +1,22 @@
 from dataclass import dataclass
 
+
+# Keep the flight settings in one place.
 @dataclass
 class FlightConfig:
 
-    target_altitude: float = 10 #Target altitude in meters
-    altitude_tolerance: float = 0.5 #Tolerance for altitude in meters
+    # Height the drone should reach, in metres.
+    target_altitude: float = 10
+    # How close the drone must be to the target height, in metres.
+    altitude_tolerance: float = 0.5
 
-    stabilization_time: float = 5.0 #Time in seconds to stabilize at target altitude
+    # Time the drone must stay steady at the target height.
+    stabilization_time: float = 5.0
 
-    takeoff_timeout: float = 60.0 #Timeout in seconds for takeoff
-    landing_timeout: float = 60.0 #Timeout in seconds for landing
+    # Longest time allowed for takeoff.
+    takeoff_timeout: float = 60.0
+    # Longest time allowed for landing.
+    landing_timeout: float = 60.0
 
-    log_interval: float = 0.05 #Interval in seconds for logging flight data
+    # Time between saved flight records.
+    log_interval: float = 0.05

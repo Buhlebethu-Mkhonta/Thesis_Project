@@ -49,7 +49,7 @@ class VehicleStateTest(Node):
             f'Mode: {self.vehicle.mode} | '
             f'Altitude: {self.vehicle.altitude:.2f} m | '
             f'Velocity Z: {self.vehicle.velocity.z:.2f} m/s | '
-            f'Landed: {self.vehicle.landed_state}'
+            f'Landed: {self.vehicle.is_landed}'
         )
 
 
