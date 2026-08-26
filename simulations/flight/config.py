@@ -6,7 +6,7 @@ from dataclasses import dataclass
 class FlightConfig:
 
     # Height the drone should reach, in metres.
-    target_altitude: float = 10
+    target_altitude: float = 20
     # How close the drone must be to the target height, in metres.
     altitude_tolerance: float = 0.5
 

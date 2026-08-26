@@ -4,6 +4,7 @@ Vehicle: gz_x500_mono_cam_down
 Camera: downward-facing monocular RGB
 Resolution: 640 × 480
 Horizontal FOV: approximately 90°
+Orientation: Downward
 Frame: camera_link
 Distortion model: plumb_bob
 Distortion coefficients: zero
@@ -20,6 +21,6 @@ Dense District: 100 × 100 m
 
 Landing zone
 ------------
-Radius: 3 m
-Diameter: 6 m
+Radius: 5 m
+Diameter: 10 m
 Physical marker: none

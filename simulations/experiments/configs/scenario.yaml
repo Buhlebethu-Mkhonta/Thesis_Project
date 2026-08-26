@@ -1,0 +1,15 @@
+scenario_id: E0-D1-F1-R1
+
+environment:
+  condition: clear
+
+obstacles:
+  density: low
+
+flight:
+  condition: controlled_descent
+
+landing_zone:
+  radius: 5.0
+
+seed: 1001
