@@ -1,0 +1,373 @@
+import sys
+import time
+
+import cv2
+import rclpy
+from rclpy.node import Node
+
+from cv_bridge import CvBridge
+from sensor_msgs.msg import Image
+from std_msgs.msg import Int32, Float32
+
+from ultralytics import YOLO
+
+from camera_interface import CameraInterface
+
+
+class YOLOCameraTest(Node):
+
+    def __init__(self, world):
+        super().__init__('yolo_camera_test')
+
+        self.world = world
+        self.bridge = CvBridge()
+
+        # -------------------------------------------------
+        # Camera interface
+        # -------------------------------------------------
+
+        self.camera = CameraInterface(
+            self,
+            world
+        )
+
+        # -------------------------------------------------
+        # Load YOLO model
+        # -------------------------------------------------
+
+        self.model = YOLO(
+            '/home/buhle/Thesis-Project/yolov8n.pt'
+        )
+
+        # -------------------------------------------------
+        # ROS 2 publishers
+        # -------------------------------------------------
+
+        # YOLO annotated camera image
+        self.annotated_image_pub = self.create_publisher(
+            Image,
+            '/thesis/yolo/annotated_image',
+            10
+        )
+
+        # Number of detections in the current frame
+        self.detection_count_pub = self.create_publisher(
+            Int32,
+            '/thesis/yolo/detection_count',
+            10
+        )
+
+        # Current inference time in milliseconds
+        self.inference_time_pub = self.create_publisher(
+            Float32,
+            '/thesis/yolo/inference_time_ms',
+            10
+        )
+
+        # Current YOLO processing FPS
+        self.fps_pub = self.create_publisher(
+            Float32,
+            '/thesis/yolo/fps',
+            10
+        )
+
+        # -------------------------------------------------
+        # Performance counters
+        # -------------------------------------------------
+
+        self.frame_count = 0
+        self.inference_count = 0
+
+        self.start_time = time.monotonic()
+
+        self.inference_time_total = 0.0
+
+        # -------------------------------------------------
+        # Startup information
+        # -------------------------------------------------
+
+        self.get_logger().info(
+            'YOLO model loaded successfully.'
+        )
+
+        self.get_logger().info(
+            'Publishing YOLO annotated image on: '
+            '/thesis/yolo/annotated_image'
+        )
+
+        self.get_logger().info(
+            'Publishing detection count on: '
+            '/thesis/yolo/detection_count'
+        )
+
+        self.get_logger().info(
+            'Publishing inference time on: '
+            '/thesis/yolo/inference_time_ms'
+        )
+
+        self.get_logger().info(
+            'Publishing FPS on: '
+            '/thesis/yolo/fps'
+        )
+
+        self.get_logger().info(
+            f'Listening to camera from world: {world}'
+        )
+
+        # -------------------------------------------------
+        # Subscribe to Gazebo camera
+        # -------------------------------------------------
+
+        self.subscription = self.create_subscription(
+            Image,
+            self.camera.camera_topic,
+            self.image_callback,
+            10
+        )
+
+    def image_callback(self, msg):
+
+        # -------------------------------------------------
+        # ROS Image -> OpenCV
+        # -------------------------------------------------
+
+        try:
+
+            frame = self.bridge.imgmsg_to_cv2(
+                msg,
+                desired_encoding='bgr8'
+            )
+
+        except Exception as e:
+
+            self.get_logger().error(
+                f'Image conversion failed: {e}'
+            )
+
+            return
+
+        self.frame_count += 1
+
+        # -------------------------------------------------
+        # YOLO inference
+        # -------------------------------------------------
+
+        start = time.perf_counter()
+
+        results = list(
+            self.model.predict(
+                source=frame,
+                verbose=False,
+                conf=0.25
+            )
+        )
+
+        inference_time = (
+            time.perf_counter() - start
+        )
+
+        self.inference_time_total += inference_time
+        self.inference_count += 1
+
+        # -------------------------------------------------
+        # Get YOLO result
+        # -------------------------------------------------
+
+        result = results[0]
+
+        # Number of detected objects
+        detection_count = len(result.boxes)
+
+        # -------------------------------------------------
+        # Create annotated image
+        # -------------------------------------------------
+
+        annotated_frame = result.plot()
+
+        # -------------------------------------------------
+        # Calculate current inference FPS
+        # -------------------------------------------------
+
+        current_fps = (
+            1.0 / inference_time
+            if inference_time > 0
+            else 0.0
+        )
+
+        # -------------------------------------------------
+        # Publish annotated image
+        # -------------------------------------------------
+
+        try:
+
+            annotated_msg = (
+                self.bridge.cv2_to_imgmsg(
+                    annotated_frame,
+                    encoding='bgr8'
+                )
+            )
+
+            # Preserve the original camera timestamp
+            annotated_msg.header = msg.header
+
+            self.annotated_image_pub.publish(
+                annotated_msg
+            )
+
+        except Exception as e:
+
+            self.get_logger().error(
+                f'Failed to publish annotated image: {e}'
+            )
+
+        # -------------------------------------------------
+        # Publish detection count
+        # -------------------------------------------------
+
+        detection_msg = Int32()
+
+        detection_msg.data = detection_count
+
+        self.detection_count_pub.publish(
+            detection_msg
+        )
+
+        # -------------------------------------------------
+        # Publish inference time
+        # -------------------------------------------------
+
+        inference_msg = Float32()
+
+        inference_msg.data = float(
+            inference_time * 1000.0
+        )
+
+        self.inference_time_pub.publish(
+            inference_msg
+        )
+
+        # -------------------------------------------------
+        # Publish current FPS
+        # -------------------------------------------------
+
+        fps_msg = Float32()
+
+        fps_msg.data = float(
+            current_fps
+        )
+
+        self.fps_pub.publish(
+            fps_msg
+        )
+
+        # -------------------------------------------------
+        # Temporary OpenCV visualization
+        # -------------------------------------------------
+
+        #cv2.imshow(
+        #   'YOLO - Gazebo Camera',
+        #   annotated_frame
+        #)
+
+        #key = cv2.waitKey(1) & 0xFF
+
+        #if key == 27:
+
+        #    rclpy.shutdown()
+
+        # -------------------------------------------------
+        # Periodic performance report
+        # -------------------------------------------------
+
+        if self.frame_count % 50 == 0:
+
+            elapsed = (
+                time.monotonic()
+                - self.start_time
+            )
+
+            camera_fps = (
+                self.frame_count / elapsed
+            )
+
+            average_inference_ms = (
+                self.inference_time_total
+                / self.inference_count
+            ) * 1000.0
+
+            inference_fps = (
+                1000.0 / average_inference_ms
+                if average_inference_ms > 0
+                else 0.0
+            )
+
+            self.get_logger().info(
+                f'Frames: {self.frame_count} | '
+                f'Camera FPS: {camera_fps:.2f} | '
+                f'Inference: '
+                f'{average_inference_ms:.2f} ms | '
+                f'YOLO FPS: '
+                f'{inference_fps:.2f} | '
+                f'Detections: '
+                f'{detection_count}'
+            )
+
+
+def main():
+
+    # -----------------------------------------------------
+    # Check command-line arguments
+    # -----------------------------------------------------
+
+    if len(sys.argv) != 2:
+
+        print(
+            'Usage: '
+            'python3 yolo_camera_test.py <world>'
+        )
+
+        print(
+            'Example: '
+            'python3 yolo_camera_test.py exp_test'
+        )
+
+        return
+
+    world = sys.argv[1]
+
+    # -----------------------------------------------------
+    # Initialize ROS 2
+    # -----------------------------------------------------
+
+    rclpy.init()
+
+    node = YOLOCameraTest(
+        world
+    )
+
+    # -----------------------------------------------------
+    # Run node
+    # -----------------------------------------------------
+
+    try:
+
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+
+        pass
+
+    finally:
+
+        #cv2.destroyAllWindows()
+
+        node.destroy_node()
+
+        if rclpy.ok():
+
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+
+    main()
