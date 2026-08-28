@@ -119,7 +119,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree 2'>
+    <model name='tree_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -154,7 +154,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='Luke'>
+    <model name='human_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -189,7 +189,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='hilux van'>
+    <model name='vehicle_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

@@ -1,0 +1,31 @@
+classes:
+  vegetation: 0
+  building: 1
+  vehicle: 2
+  human: 3
+  infrastructure: 4
+  terrain: 5
+
+object_types:
+  tree: vegetation
+  bush: vegetation
+  shrub: vegetation
+
+  house: building
+  apartment_complex: building
+  shed: building
+
+  car: vehicle
+  van: vehicle
+  truck: vehicle
+  vehicle: vehicle
+  
+  person: human
+  human: human
+
+  utility_pole: infrastructure
+  streetlight: infrastructure
+  sign: infrastructure
+
+  rock: terrain
+  

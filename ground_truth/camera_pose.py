@@ -1,0 +1,79 @@
+import numpy as np
+
+from scipy.spatial.transform import Rotation
+
+
+class CameraPose:
+    """Convert the drone pose into the fixed camera pose."""
+
+    def __init__(self):
+        # X500 camera mount: 0.1 m above the drone origin.
+        self.camera_position_body = np.array(
+            [0.0, 0.0, 0.1],
+            dtype=float,
+        )
+
+        # X500 camera mount: points down (pitch = 90 degrees).
+        self.camera_rotation_body = Rotation.from_euler(
+            "xyz",
+            [0.0, 1.5707, 0.0],
+        )
+
+        # Latest pose received from Gazebo / MAVROS.
+        self.drone_position_world = None
+        self.drone_rotation_world = None
+
+    def update_drone_pose(
+        self,
+        position,
+        orientation,
+    ):
+        """Store a world position and quaternion ``[x, y, z, w]``."""
+        self.drone_position_world = np.asarray(position, dtype=float)
+        self.drone_rotation_world = Rotation.from_quat(orientation)
+
+    @property
+    def pose_available(self):
+        """True after both parts of the drone pose are available."""
+        return self.drone_position_world is not None and self.drone_rotation_world is not None
+
+    @property
+    def camera_position_world(self):
+        """Camera position in world coordinates."""
+
+        if not self.pose_available:
+            return None
+
+        camera_offset = self.drone_rotation_world.apply(self.camera_position_body)
+        return self.drone_position_world + camera_offset
+
+    @property
+    def camera_rotation_world(self):
+        """Camera orientation in world coordinates."""
+
+        if not self.pose_available:
+            return None
+
+        return self.drone_rotation_world * self.camera_rotation_body
+
+    @property
+    def camera_quaternion_world(self):
+        """Camera orientation as ``[x, y, z, w]``."""
+
+        rotation = self.camera_rotation_world
+
+        if rotation is None:
+            return None
+
+        return rotation.as_quat()
+
+    @property
+    def camera_rpy_world(self):
+        """Camera roll, pitch and yaw in radians."""
+
+        rotation = self.camera_rotation_world
+
+        if rotation is None:
+            return None
+
+        return rotation.as_euler("xyz")

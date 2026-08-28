@@ -116,7 +116,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large tree'>
+    <model name='tree_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -151,7 +151,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large tree_0'>
+    <model name='tree_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -221,7 +221,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='hilux van'>
+    <model name='vehicle_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -256,7 +256,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large tree_1'>
+    <model name='tree_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -291,7 +291,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree_0'>
+    <model name='tree_004'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -326,7 +326,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree_1'>
+    <model name='tree_005'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -536,7 +536,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='hilux van_0'>
+    <model name='vehicle_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -571,7 +571,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='delivery truck'>
+    <model name='vehicle_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

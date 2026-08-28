@@ -127,7 +127,7 @@
       <self_collide>false</self_collide>
     </model>
 
-    <model name='large tree'>
+    <model name='tree_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -162,7 +162,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large tree_0'>
+    <model name='tree_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -235,7 +235,7 @@
     </model>
 
     
-    <model name='medium tree'>
+    <model name='tree_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -270,7 +270,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='hilux van'>
+    <model name='vehicle_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

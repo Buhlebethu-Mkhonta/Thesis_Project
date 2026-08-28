@@ -116,7 +116,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large tree'>
+    <model name='tree_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -151,7 +151,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree 2'>
+    <model name='tree_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -221,7 +221,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='hilux van'>
+    <model name='vehicle_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -256,7 +256,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='delivery truck'>
+    <model name='vehicle_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -291,7 +291,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with phone'>
+    <model name='human_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -326,7 +326,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with suitcase'>
+    <model name='human_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -361,7 +361,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with suitcase_1'>
+    <model name='human_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -396,7 +396,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with suitcase_2'>
+    <model name='human_004'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -431,7 +431,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with suitcase_3'>
+    <model name='human_005'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -466,7 +466,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='Luke'>
+    <model name='human_006'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -571,7 +571,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree 2_0'>
+    <model name='tree_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -746,7 +746,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='male with suitcase_0'>
+    <model name='human_007'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -956,7 +956,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='medium tree 2_0_1'>
+    <model name='tree_004'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

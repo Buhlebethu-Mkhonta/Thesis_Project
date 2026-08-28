@@ -1,4 +1,5 @@
 from sensor_msgs.msg import Image, CameraInfo
+import numpy as np
 
 from rclpy.qos import ( 
             QoSProfile,
@@ -119,5 +120,36 @@ class CameraInterface:
     def cy(self):
         """Return the vertical principal-point coordinate."""
         return self.camera_info.k[5]
+
+
+    @property
+    def camera_calibrated(self):
+        """
+        Returns True once valid camera calibration
+        information has been received.
+        """
+
+        return (
+            self.camera_info.width > 0
+            and self.camera_info.height > 0
+            and self.camera_info.k[0] > 0
+            and self.camera_info.k[4] > 0
+        )
+
+    @property
+    def camera_matrix(self):
+        """
+        Returns the 3x3 camera intrinsic matrix
+        from the current CameraInfo message.
+        """
+
+        return np.array(
+            [
+                [self.fx, 0.0, self.cx],
+                [0.0, self.fy, self.cy],
+                [0.0, 0.0, 1.0],
+            ],
+            dtype=float,
+        )
 
     

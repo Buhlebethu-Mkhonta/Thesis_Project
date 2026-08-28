@@ -1,0 +1,13 @@
+obstacles:
+
+  - id: tree_001
+    type: tree
+    class: vegetation
+
+  - id: human_001
+    type: person
+    class: human
+
+  - id: vehicle_001
+    type: van
+    class: vehicle

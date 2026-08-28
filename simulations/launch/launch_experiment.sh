@@ -161,7 +161,7 @@ echo ""
 echo "Waiting 20 seconds..."
 echo ""
 
-sleep 20
+sleep 10
 
 echo "Simulation stabilisation complete."
 
