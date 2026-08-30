@@ -3,9 +3,9 @@ import time
 import rclpy
 from rclpy.node import Node
 
-from config import FlightConfig
-from vehicle_state import VehicleState
-from mavros_interface import MavrosInterface
+from .config import FlightConfig
+from .vehicle_state import VehicleState
+from .mavros_interface import MavrosInterface
 
 
 class EmergencyLanding(Node):

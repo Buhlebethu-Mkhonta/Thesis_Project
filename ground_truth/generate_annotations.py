@@ -1,11 +1,10 @@
 
-import os
 from pathlib import Path
 
 import numpy as np
 
-from camera_pose import CameraPose
-from geometry import (
+from .camera_pose import CameraPose
+from .geometry import (
     create_bbox_corners,
     rotation_matrix_from_rpy,
     world_to_camera,
@@ -13,7 +12,7 @@ from geometry import (
     bounding_box_from_points,
     bbox_to_yolo,
 )
-from object_extractor import ObjectExtractor
+from .object_extractor import ObjectExtractor
 
 
 class GroundTruthGenerator:
@@ -230,12 +229,10 @@ def main():
         print("  No visible obstacles.")
 
     output_path = (
-        "~/Thesis-Project/"
-        "datasets/annotations/test.txt"
-    )
-
-    output_path = os.path.expanduser(
-        output_path
+        Path(__file__).resolve().parents[1]
+        / "datasets"
+        / "annotations"
+        / "test.txt"
     )
 
     generator.save_annotations(

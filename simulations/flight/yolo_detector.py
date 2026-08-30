@@ -1,5 +1,6 @@
 import sys
 import time
+from pathlib import Path
 
 import cv2
 import rclpy
@@ -11,7 +12,7 @@ from std_msgs.msg import Int32, Float32
 
 from ultralytics import YOLO
 
-from camera_interface import CameraInterface
+from .camera_interface import CameraInterface
 
 
 class YOLOCameraTest(Node):
@@ -36,7 +37,7 @@ class YOLOCameraTest(Node):
         # -------------------------------------------------
 
         self.model = YOLO(
-            '/home/buhle/Thesis-Project/yolov8n.pt'
+            str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolov8n.pt')
         )
 
         # -------------------------------------------------
@@ -323,12 +324,12 @@ def main():
 
         print(
             'Usage: '
-            'python3 yolo_camera_test.py <world>'
+            'python3 -m simulations.flight.yolo_detector <world>'
         )
 
         print(
             'Example: '
-            'python3 yolo_camera_test.py exp_test'
+            'python3 -m simulations.flight.yolo_detector exp_test'
         )
 
         return

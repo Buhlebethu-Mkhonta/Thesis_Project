@@ -8,7 +8,6 @@ source "$(dirname "$0")/env.sh"
 
 WORLD="${1:-test}"
 SCRIPT_DIR="$(dirname "$0")"
-FLIGHT_DIR="$SCRIPT_DIR/../flight"
 
 echo "========================================="
 echo " Emergency Landing Simulation Launcher"
@@ -101,7 +100,7 @@ echo "Gazebo ROS bridge is ready."
 echo "Launching YOLO detector..."
 
 gnome-terminal --tab --title="YOLO Detector" \
--- bash -c "cd '$FLIGHT_DIR' && uv run python yolo_detector.py '$WORLD'; exec bash"
+-- bash -c "cd '$THESIS_PROJECT' && uv run python -m simulations.flight.yolo_detector '$WORLD'; exec bash"
 
 # Wait for YOLO annotated image topic to become available
 until ros2 topic list 2>/dev/null | grep -q "^/thesis/yolo/annotated_image$"; do
@@ -176,7 +175,7 @@ echo "========================================="
 echo ""
 
 gnome-terminal --tab --title="Emergency Landing" \
--- bash -c "cd '$FLIGHT_DIR' && uv run python emergency_landing.py; exec bash"
+-- bash -c "cd '$THESIS_PROJECT' && uv run python -m simulations.flight.emergency_landing; exec bash"
 
 echo "Emergency landing controller started."
 
