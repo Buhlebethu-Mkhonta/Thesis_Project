@@ -21,6 +21,6 @@ Dense District: 100 × 100 m
 
 Landing zone
 ------------
-Radius: 5 m
-Diameter: 10 m
+Radius: 3 m
+Diameter: 6 m
 Physical marker: none

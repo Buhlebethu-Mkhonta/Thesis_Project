@@ -1,13 +1,57 @@
-obstacles:
+experiment:
+  id: thesis_primary_v1
 
-  - id: tree_001
-    type: tree
-    class: vegetation
+model:
+  family: yolo26
+  variant: n
+  device: cpu
+  weights: models/yolo/yolo26n_final.pt
+  confidence_threshold: null   # freeze after pilot
+  image_size: 640
 
-  - id: human_001
-    type: person
-    class: human
+camera:
+  config: configs/camera_config.yaml
+  fixed: true
 
-  - id: vehicle_001
-    type: van
-    class: vehicle
+flight:
+  initial_altitude_m: 20.0
+  stabilization_time_s: 5.0
+  evaluation_min_altitude_m: 5.0
+
+landing_zone:
+  geometry: circle
+  radius_m: 3.0
+  center:
+    x: 0.0
+    y: 0.0
+
+observation_area:
+  geometry: rectangle
+  width_m: 20.0
+  height_m: 20.0
+
+factors:
+  visual_condition:
+    - nominal
+    - reduced_visibility
+    - low_light
+
+  obstacle_density:
+    low:
+      count: 3
+    medium:
+      count: 6
+    high:
+      count: 9
+
+landing_status:
+  - clear
+  - blocked
+
+repetitions:
+  per_visual_density_condition: 6
+  clear: 3
+  blocked: 3
+
+randomization:
+  seed_required: true
