@@ -1,13 +1,10 @@
 <sdf version='1.10'>
   <world name='base_experiment'>
-
     <physics name='1ms' type='ignored'>
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
-
-
     <plugin name='gz::sim::systems::Physics' filename='gz-sim-physics-system'/>
     <plugin name='gz::sim::systems::UserCommands' filename='gz-sim-user-commands-system'/>
     <plugin name='gz::sim::systems::SceneBroadcaster' filename='gz-sim-scene-broadcaster-system'/>
@@ -89,14 +86,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>../models/props/30 x 30 ground plane.glb</uri>
+              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/30 x 30 ground plane.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>../models/props/30 x 30 ground plane.glb</uri>
+              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/30 x 30 ground plane.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -115,7 +112,7 @@
         </inertial>
         <enable_wind>false</enable_wind>
       </link>
-      <pose>0 0 0 1.5700000000000001 0 0</pose>
+      <pose>0 0 0.02 1.5700000000000001 0 0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
