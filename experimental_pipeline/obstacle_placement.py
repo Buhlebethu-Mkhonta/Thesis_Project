@@ -39,14 +39,8 @@ class ObstaclePlacementGenerator:
         self.observation_height_m = observation_height_m
         self.clearance_margin_m = clearance_margin_m
 
-    def generate(
-        self,
-        obstacle_density,
-        target_landing_status,
-    ):
-        obstacle_count = self._obstacle_count(
-            obstacle_density
-        )
+    def generate(self,obstacle_density,target_landing_status,):
+        obstacle_count = self._obstacle_count(obstacle_density)
 
         placements = []
 
