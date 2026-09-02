@@ -221,7 +221,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='vehicle_001'>
+    <model name='van_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -466,7 +466,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='human_006'>
+    <model name='person_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -606,7 +606,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='powerline pole'>
+    <model name='utility_pole_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -641,7 +641,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large rock'>
+    <model name='rock_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

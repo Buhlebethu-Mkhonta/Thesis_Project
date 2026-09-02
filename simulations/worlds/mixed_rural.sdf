@@ -186,7 +186,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large rock'>
+    <model name='rock_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -221,7 +221,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='vehicle_001'>
+    <model name='van_001'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -536,7 +536,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='vehicle_002'>
+    <model name='van_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -606,7 +606,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='small rock'>
+    <model name='rock_002'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -641,7 +641,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large rock_0'>
+    <model name='rock_003'>
       <link name='link'>
         <visual name='visual'>
           <geometry>
@@ -676,7 +676,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name='large rock_1'>
+    <model name='rock_004'>
       <link name='link'>
         <visual name='visual'>
           <geometry>

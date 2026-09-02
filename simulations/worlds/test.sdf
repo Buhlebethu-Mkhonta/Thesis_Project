@@ -95,7 +95,7 @@
     </model>
 
     <!-- Hilux van -->
-    <model name="vehicle_001">
+    <model name="van_001">
       <static>true</static>
       <pose>12.42 6.61 0 1.57 0 0</pose>
       <link name="link">

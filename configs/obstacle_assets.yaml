@@ -1,4 +1,50 @@
 assets:
-  medium_tree:
+  tree_01:
+    object_type: tree
     class: vegetation
-    mesh: simulations/models/props/mediu
+    mesh: simulations/models/vegetation/tree_01.glb
+    footprint_radius_m: null
+    z_m: null
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+  person_01:
+    object_type: person
+    class: human
+    mesh: simulations/models/human/person_01.glb
+    footprint_radius_m: null
+    z_m: null
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+  van_01:
+    object_type: van
+    class: vehicle
+    mesh: simulations/models/vehicle/van_01.glb
+    footprint_radius_m: null
+    z_m: null
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+  rock_01:
+    object_type: rock
+    class: terrain
+    mesh: simulations/models/terrain/rock_01.glb
+    footprint_radius_m: null
+    z_m: null
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+  pole_01:
+    object_type: utility_pole
+    class: infrastructure
+    mesh: simulations/models/infrastructure/pole_01.glb
+    footprint_radius_m: null
+    z_m: null
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
