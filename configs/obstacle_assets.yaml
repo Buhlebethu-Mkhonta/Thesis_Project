@@ -1,11 +1,11 @@
 assets:
-  tree_01:
+  tree_03:
     object_type: tree
     class: vegetation
-    mesh: simulations/models/vegetation/tree_01.glb
+    mesh: simulations/models/vegetation/tree_03.glb
     footprint_radius_m: null
     z_m: null
-    roll: 0.0
+    roll: 1.57
     pitch: 0.0
     yaw: 0.0
 

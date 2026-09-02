@@ -11,10 +11,10 @@ TAXONOMY_CONFIG_PATH = (
 )
 
 EXPECTED_ASSETS = {
-    "tree_01": {
+    "tree_03": {
         "object_type": "tree",
         "class": "vegetation",
-        "mesh": "simulations/models/vegetation/tree_01.glb",
+        "mesh": "simulations/models/vegetation/tree_03.glb",
     },
     "person_01": {
         "object_type": "person",
