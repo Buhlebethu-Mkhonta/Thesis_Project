@@ -89,14 +89,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/30 x 30 ground plane.glb</uri>
+              <uri>../models/props/30 x 30 ground plane.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/30 x 30 ground plane.glb</uri>
+              <uri>../models/props/30 x 30 ground plane.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -124,14 +124,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree 2.glb</uri>
+              <uri>../models/vegetation/tree_03.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree 2.glb</uri>
+              <uri>../models/vegetation/tree_03.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -159,14 +159,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/people/Luke.glb</uri>
+              <uri>../models/human/person_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/people/Luke.glb</uri>
+              <uri>../models/human/person_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -194,14 +194,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </collision>

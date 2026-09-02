@@ -14,10 +14,14 @@ object_types:
   house: building
   apartment_complex: building
   shed: building
+  building: building
+  shelter: building
+  barn: building
 
   car: vehicle
   van: vehicle
   truck: vehicle
+  bus: vehicle
   vehicle: vehicle
   
   person: human
@@ -26,6 +30,11 @@ object_types:
   utility_pole: infrastructure
   streetlight: infrastructure
   sign: infrastructure
+  pole: infrastructure
+  lamp: infrastructure
+  hydrant: infrastructure
+  bench: infrastructure
+  bin: infrastructure
 
   rock: terrain
   

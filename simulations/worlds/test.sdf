@@ -80,14 +80,14 @@
         <visual name="visual">
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/building 4.glb</uri>
+              <uri>../models/building/building_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name="collision">
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/building 4.glb</uri>
+              <uri>../models/building/building_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -102,14 +102,14 @@
         <visual name="visual">
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name="collision">
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </collision>

@@ -86,14 +86,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/100 x 100 grass plane.glb</uri>
+              <uri>../models/props/100 x 100 grass plane.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/100 x 100 grass plane.glb</uri>
+              <uri>../models/props/100 x 100 grass plane.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -121,14 +121,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -156,14 +156,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -191,14 +191,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -226,14 +226,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -261,14 +261,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large tree.glb</uri>
+              <uri>../models/vegetation/tree_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -296,14 +296,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
+              <uri>../models/vegetation/tree_02.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
+              <uri>../models/vegetation/tree_02.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -331,14 +331,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
+              <uri>../models/vegetation/tree_02.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/medium tree.glb</uri>
+              <uri>../models/vegetation/tree_02.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -366,14 +366,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -401,14 +401,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -436,14 +436,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -471,14 +471,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -506,14 +506,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small bush.glb</uri>
+              <uri>../models/vegetation/bush_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -541,14 +541,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/hilux van.glb</uri>
+              <uri>../models/vehicle/van_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -576,14 +576,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/delivery truck.glb</uri>
+              <uri>../models/vehicle/truck_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/vehicles/delivery truck.glb</uri>
+              <uri>../models/vehicle/truck_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -611,14 +611,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small rock.glb</uri>
+              <uri>../models/terrain/rock_03.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/small rock.glb</uri>
+              <uri>../models/terrain/rock_03.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -646,14 +646,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -681,14 +681,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/large rock.glb</uri>
+              <uri>../models/terrain/rock_01.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -716,14 +716,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/old american house.glb</uri>
+              <uri>../models/building/building_02.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/old american house.glb</uri>
+              <uri>../models/building/building_02.glb</uri>
             </mesh>
           </geometry>
         </collision>
@@ -751,14 +751,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/milstone asian house.glb</uri>
+              <uri>../models/building/building_01.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/buildings/milstone asian house.glb</uri>
+              <uri>../models/building/building_01.glb</uri>
             </mesh>
           </geometry>
         </collision>

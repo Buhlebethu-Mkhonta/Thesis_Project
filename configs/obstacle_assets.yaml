@@ -1,0 +1,4 @@
+assets:
+  medium_tree:
+    class: vegetation
+    mesh: simulations/models/props/mediu
