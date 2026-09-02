@@ -46,26 +46,7 @@ class RunMetadata:
     created_utc: str
 
     @classmethod
-    def create(
-        cls,
-        run_id,
-        scenario_id,
-        seed,
-        world,
-        visual_condition,
-        obstacle_density,
-        target_landing_status,
-        model_path,
-        confidence_threshold,
-        image_size,
-        device,
-        initial_altitude_m,
-        evaluation_min_altitude_m,
-        landing_zone_radius_m,
-        observation_area_width_m,
-        observation_area_height_m,
-        camera_config_path,
-    ) -> "RunMetadata":
+    def create(cls, run_id, scenario_id, seed, world, visual_condition, obstacle_density, target_landing_status, model_path, confidence_threshold, image_size, device, initial_altitude_m, evaluation_min_altitude_m, landing_zone_radius_m, observation_area_width_m, observation_area_height_m, camera_config_path) -> "RunMetadata":
         """Create metadata for a new experiment run.
 
         Args:
@@ -91,27 +72,7 @@ class RunMetadata:
             A new ``RunMetadata`` object containing all settings. The Git commit
             is set to ``"unknown"`` if it cannot be found.
         """
-        return cls(
-            run_id=run_id,
-            scenario_id=scenario_id,
-            seed=seed,
-            world=world,
-            visual_condition=visual_condition,
-            obstacle_density=obstacle_density,
-            target_landing_status=target_landing_status,
-            model_path=model_path,
-            confidence_threshold=confidence_threshold,
-            image_size=image_size,
-            device=device,
-            initial_altitude_m=initial_altitude_m,
-            evaluation_min_altitude_m=evaluation_min_altitude_m,
-            landing_zone_radius_m=landing_zone_radius_m,
-            observation_area_width_m=observation_area_width_m,
-            observation_area_height_m=observation_area_height_m,
-            camera_config_path=camera_config_path,
-            git_commit=cls._get_git_commit(),
-            created_utc=datetime.now(timezone.utc).isoformat(),
-        )
+        return cls(run_id=run_id, scenario_id=scenario_id, seed=seed, world=world, visual_condition=visual_condition, obstacle_density=obstacle_density, target_landing_status=target_landing_status, model_path=model_path, confidence_threshold=confidence_threshold, image_size=image_size, device=device, initial_altitude_m=initial_altitude_m, evaluation_min_altitude_m=evaluation_min_altitude_m, landing_zone_radius_m=landing_zone_radius_m, observation_area_width_m=observation_area_width_m, observation_area_height_m=observation_area_height_m, camera_config_path=camera_config_path, git_commit=cls._get_git_commit(), created_utc=datetime.now(timezone.utc).isoformat())
 
     def save(self, output_directory) -> Path:
         """Save the run information in ``run_metadata.json``.
@@ -134,11 +95,7 @@ class RunMetadata:
         metadata_path = output_directory / "run_metadata.json"
 
         with metadata_path.open("w", encoding="utf-8") as file:
-            json.dump(
-                asdict(self),
-                file,
-                indent=2,
-            )
+            json.dump(asdict(self), file, indent=2)
         return metadata_path
 
     @staticmethod
@@ -149,12 +106,7 @@ class RunMetadata:
             The Git commit ID, or ``"unknown"`` if Git cannot find it.
         """
         try:
-            result = subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
+            result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
             return result.stdout.strip()
         except (subprocess.SubprocessError, FileNotFoundError):
             return "unknown"

@@ -19,18 +19,7 @@ class FlightLogs:
         self.writer = csv.writer(self.file)
 
         # Add labels so each column in the file is easy to understand.
-        self.writer.writerow([
-            'timestamp',
-            'x',
-            'y',
-            'z',
-            'vx',
-            'vy',
-            'vz',
-            'mode',
-            'armed',
-            'landed'
-        ])
+        self.writer.writerow(['timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'mode', 'armed', 'landed'])
 
     def record(self, vehicle):
         """Save the drone's current state as one row in the CSV file."""

@@ -3,30 +3,9 @@ from experimental_pipeline.run_metadata import RunMetadata
 
 
 def test_run_manager_prepares_complete_run(tmp_path):
-    metadata = RunMetadata.create(
-        run_id="run_0001",
-        scenario_id="nominal_low_clear",
-        seed=1001,
-        world="exp_test",
-        visual_condition="nominal",
-        obstacle_density="low",
-        target_landing_status="clear",
-        model_path="models/yolo/yolov8n.pt",
-        confidence_threshold=0.25,
-        image_size=640,
-        device="cpu",
-        initial_altitude_m=20.0,
-        evaluation_min_altitude_m=5.0,
-        landing_zone_radius_m=3.0,
-        observation_area_width_m=20.0,
-        observation_area_height_m=20.0,
-        camera_config_path="configs/camera_config.yaml",
-    )
+    metadata = RunMetadata.create(run_id="run_0001", scenario_id="nominal_low_clear", seed=1001, world="exp_test", visual_condition="nominal", obstacle_density="low", target_landing_status="clear", model_path="models/yolo/yolov8n.pt", confidence_threshold=0.25, image_size=640, device="cpu", initial_altitude_m=20.0, evaluation_min_altitude_m=5.0, landing_zone_radius_m=3.0, observation_area_width_m=20.0, observation_area_height_m=20.0, camera_config_path="configs/camera_config.yaml")
 
-    manager = RunManager(
-        base_directory=tmp_path,
-        metadata=metadata,
-    )
+    manager = RunManager(base_directory=tmp_path, metadata=metadata)
 
     metadata_path = manager.prepare()
 

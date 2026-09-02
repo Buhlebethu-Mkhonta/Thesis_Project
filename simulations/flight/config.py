@@ -15,7 +15,7 @@ class FlightConfig:
 
     # Longest time allowed for takeoff.
     takeoff_timeout: float = 60.0
-    
+
     # Longest time allowed for landing.
     landing_timeout: float = 60.0
 

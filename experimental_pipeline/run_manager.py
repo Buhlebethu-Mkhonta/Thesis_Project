@@ -10,10 +10,7 @@ class RunManager:
     def __init__(self, base_directory, metadata):
         self.metadata = metadata
 
-        self.run_directory = RunDirectory(
-            base_directory=base_directory,
-            run_id=metadata.run_id,
-        )
+        self.run_directory = RunDirectory(base_directory=base_directory, run_id=metadata.run_id)
 
     def prepare(self):
         """
@@ -23,8 +20,6 @@ class RunManager:
 
         self.run_directory.create()
 
-        metadata_path = self.metadata.save(
-            self.run_directory.run_directory
-        )
+        metadata_path = self.metadata.save(self.run_directory.run_directory)
 
         return metadata_path

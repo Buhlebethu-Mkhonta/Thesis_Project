@@ -11,19 +11,7 @@ def create_bbox_corners(center, dimensions):
     hy = depth / 2.0
     hz = height / 2.0
 
-    return np.array(
-        [
-            [cx - hx, cy - hy, cz - hz],
-            [cx - hx, cy - hy, cz + hz],
-            [cx - hx, cy + hy, cz - hz],
-            [cx - hx, cy + hy, cz + hz],
-            [cx + hx, cy - hy, cz - hz],
-            [cx + hx, cy - hy, cz + hz],
-            [cx + hx, cy + hy, cz - hz],
-            [cx + hx, cy + hy, cz + hz],
-        ],
-        dtype=float,
-    )
+    return np.array([[cx - hx, cy - hy, cz - hz], [cx - hx, cy - hy, cz + hz], [cx - hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz + hz], [cx + hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz + hz], [cx + hx, cy + hy, cz - hz], [cx + hx, cy + hy, cz + hz], ], dtype=float)
 
 
 def rotation_matrix_from_rpy(roll, pitch, yaw):
@@ -38,29 +26,11 @@ def rotation_matrix_from_rpy(roll, pitch, yaw):
     cy = np.cos(yaw)
     sy = np.sin(yaw)
 
-    rx = np.array(
-        [
-            [1.0, 0.0, 0.0],
-            [0.0, cr, -sr],
-            [0.0, sr, cr],
-        ]
-    )
+    rx = np.array([[1.0, 0.0, 0.0], [0.0, cr, -sr], [0.0, sr, cr], ])
 
-    ry = np.array(
-        [
-            [cp, 0.0, sp],
-            [0.0, 1.0, 0.0],
-            [-sp, 0.0, cp],
-        ]
-    )
+    ry = np.array([[cp, 0.0, sp], [0.0, 1.0, 0.0], [-sp, 0.0, cp], ])
 
-    rz = np.array(
-        [
-            [cy, -sy, 0.0],
-            [sy, cy, 0.0],
-            [0.0, 0.0, 1.0],
-        ]
-    )
+    rz = np.array([[cy, -sy, 0.0], [sy, cy, 0.0], [0.0, 0.0, 1.0], ])
 
     return rz @ ry @ rx
 
@@ -73,34 +43,18 @@ def transform_points(points, rotation, translation):
 
     return (rotation @ points.T).T + translation
 
-def world_to_camera(
-    points_world,
-    camera_position,
-    camera_rotation,
-):
+def world_to_camera(points_world, camera_position, camera_rotation):
     """Convert world points to pinhole coordinates: right, down, forward."""
 
-    points_world = np.asarray(
-        points_world,
-        dtype=float,
-    )
+    points_world = np.asarray(points_world, dtype=float)
 
-    camera_position = np.asarray(
-        camera_position,
-        dtype=float,
-    )
+    camera_position = np.asarray(camera_position, dtype=float)
 
     translated = points_world - camera_position
     camera_link = camera_rotation.inv().apply(translated)
 
     # Gazebo link axes are forward, left, up; projection needs right, down, forward.
-    points_optical = np.column_stack(
-        (
-            -camera_link[:, 1],
-            -camera_link[:, 2],
-            camera_link[:, 0],
-        )
-    )
+    points_optical = np.column_stack((-camera_link[:, 1], -camera_link[:, 2], camera_link[:, 0],))
 
     return points_optical
 
@@ -133,11 +87,7 @@ def project_points(points_camera, camera_matrix):
     ]
 
 
-def bounding_box_from_points(
-    points_2d,
-    image_width,
-    image_height,
-):
+def bounding_box_from_points(points_2d, image_width, image_height):
     """Make a pixel box around points and clip it to the image."""
 
     if not points_2d:
@@ -159,11 +109,7 @@ def bounding_box_from_points(
     return x_min, y_min, x_max, y_max
 
 
-def bbox_to_yolo(
-    bbox,
-    image_width,
-    image_height,
-):
+def bbox_to_yolo(bbox, image_width, image_height):
     """Convert a pixel box to YOLO centre, width and height values."""
 
     x_min, y_min, x_max, y_max = bbox

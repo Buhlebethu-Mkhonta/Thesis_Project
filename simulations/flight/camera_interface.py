@@ -1,12 +1,7 @@
 from sensor_msgs.msg import Image, CameraInfo
 import numpy as np
 
-from rclpy.qos import ( 
-            QoSProfile,
-            ReliabilityPolicy,
-            HistoryPolicy,
-            DurabilityPolicy
-        )
+from rclpy.qos import (QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy)
 
 class CameraInterface:
     """
@@ -29,7 +24,7 @@ class CameraInterface:
         self.camera_topic = (
             f'/world/{world}/model/x500_mono_cam_down_0/'
             'link/camera_link/sensor/camera/image'
-        )
+       )
 
         # Store the recent camera image. None means no frame received yet
         self.latest_image = None
@@ -43,27 +38,11 @@ class CameraInterface:
 
         #create camera subscription
         #Gazebo uses the Best_reliabilty for cemara topics
-        qos = QoSProfile(
-            reliability=ReliabilityPolicy.BEST_EFFORT,
-            durability=DurabilityPolicy.VOLATILE,
-            history=HistoryPolicy.KEEP_LAST,
-            depth=10
-        )
-        node.create_subscription(
-            Image,
-            self.camera_topic,
-            self.image_callback,
-            qos
-        )
+        qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE, history=HistoryPolicy.KEEP_LAST, depth=10)
+        node.create_subscription(Image, self.camera_topic, self.image_callback, qos)
 
         #Camera information topic
-        node.create_subscription(
-            CameraInfo,
-            f'/world/{world}/model/x500_mono_cam_down_0/'
-            'link/camera_link/sensor/camera/camera_info',
-            self.camera_info_callback,
-            qos
-        )
+        node.create_subscription(CameraInfo, f'/world/{world}/model/x500_mono_cam_down_0/' 'link/camera_link/sensor/camera/camera_info', self.camera_info_callback, qos)
 
         self.node.get_logger().info(f'Camera Interface started for world: {world}')
         self.node.get_logger().info(f'Camera topic:{self.camera_topic}')
@@ -98,7 +77,7 @@ class CameraInterface:
     def image_height(self):
         if self.latest_image is None:
             return 0
-        
+
         return self.latest_image.height
 
     @property
@@ -129,12 +108,7 @@ class CameraInterface:
         information has been received.
         """
 
-        return (
-            self.camera_info.width > 0
-            and self.camera_info.height > 0
-            and self.camera_info.k[0] > 0
-            and self.camera_info.k[4] > 0
-        )
+        return (self.camera_info.width > 0 and self.camera_info.height > 0 and self.camera_info.k[0] > 0 and self.camera_info.k[4] > 0)
 
     @property
     def camera_matrix(self):
@@ -143,13 +117,5 @@ class CameraInterface:
         from the current CameraInfo message.
         """
 
-        return np.array(
-            [
-                [self.fx, 0.0, self.cx],
-                [0.0, self.fy, self.cy],
-                [0.0, 0.0, 1.0],
-            ],
-            dtype=float,
-        )
+        return np.array([[self.fx, 0.0, self.cx], [0.0, self.fy, self.cy], [0.0, 0.0, 1.0], ], dtype=float)
 
-    

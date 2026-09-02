@@ -27,50 +27,29 @@ class YOLOCameraTest(Node):
         # Camera interface
         # -------------------------------------------------
 
-        self.camera = CameraInterface(
-            self,
-            world
-        )
+        self.camera = CameraInterface(self, world)
 
         # -------------------------------------------------
         # Load YOLO model
         # -------------------------------------------------
 
-        self.model = YOLO(
-            str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolov8n.pt')
-        )
+        self.model = YOLO(str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolov8n.pt'))
 
         # -------------------------------------------------
         # ROS 2 publishers
         # -------------------------------------------------
 
         # YOLO annotated camera image
-        self.annotated_image_pub = self.create_publisher(
-            Image,
-            '/thesis/yolo/annotated_image',
-            10
-        )
+        self.annotated_image_pub = self.create_publisher(Image, '/thesis/yolo/annotated_image', 10)
 
         # Number of detections in the current frame
-        self.detection_count_pub = self.create_publisher(
-            Int32,
-            '/thesis/yolo/detection_count',
-            10
-        )
+        self.detection_count_pub = self.create_publisher(Int32, '/thesis/yolo/detection_count', 10)
 
         # Current inference time in milliseconds
-        self.inference_time_pub = self.create_publisher(
-            Float32,
-            '/thesis/yolo/inference_time_ms',
-            10
-        )
+        self.inference_time_pub = self.create_publisher(Float32, '/thesis/yolo/inference_time_ms', 10)
 
         # Current YOLO processing FPS
-        self.fps_pub = self.create_publisher(
-            Float32,
-            '/thesis/yolo/fps',
-            10
-        )
+        self.fps_pub = self.create_publisher(Float32, '/thesis/yolo/fps', 10)
 
         # -------------------------------------------------
         # Performance counters
@@ -87,44 +66,23 @@ class YOLOCameraTest(Node):
         # Startup information
         # -------------------------------------------------
 
-        self.get_logger().info(
-            'YOLO model loaded successfully.'
-        )
+        self.get_logger().info('YOLO model loaded successfully.')
 
-        self.get_logger().info(
-            'Publishing YOLO annotated image on: '
-            '/thesis/yolo/annotated_image'
-        )
+        self.get_logger().info('Publishing YOLO annotated image on: ' '/thesis/yolo/annotated_image')
 
-        self.get_logger().info(
-            'Publishing detection count on: '
-            '/thesis/yolo/detection_count'
-        )
+        self.get_logger().info('Publishing detection count on: ' '/thesis/yolo/detection_count')
 
-        self.get_logger().info(
-            'Publishing inference time on: '
-            '/thesis/yolo/inference_time_ms'
-        )
+        self.get_logger().info('Publishing inference time on: ' '/thesis/yolo/inference_time_ms')
 
-        self.get_logger().info(
-            'Publishing FPS on: '
-            '/thesis/yolo/fps'
-        )
+        self.get_logger().info('Publishing FPS on: ' '/thesis/yolo/fps')
 
-        self.get_logger().info(
-            f'Listening to camera from world: {world}'
-        )
+        self.get_logger().info(f'Listening to camera from world: {world}')
 
         # -------------------------------------------------
         # Subscribe to Gazebo camera
         # -------------------------------------------------
 
-        self.subscription = self.create_subscription(
-            Image,
-            self.camera.camera_topic,
-            self.image_callback,
-            10
-        )
+        self.subscription = self.create_subscription(Image, self.camera.camera_topic, self.image_callback, 10)
 
     def image_callback(self, msg):
 
@@ -134,16 +92,11 @@ class YOLOCameraTest(Node):
 
         try:
 
-            frame = self.bridge.imgmsg_to_cv2(
-                msg,
-                desired_encoding='bgr8'
-            )
+            frame = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
 
         except Exception as e:
 
-            self.get_logger().error(
-                f'Image conversion failed: {e}'
-            )
+            self.get_logger().error(f'Image conversion failed: {e}')
 
             return
 
@@ -155,17 +108,11 @@ class YOLOCameraTest(Node):
 
         start = time.perf_counter()
 
-        results = list(
-            self.model.predict(
-                source=frame,
-                verbose=False,
-                conf=0.25
-            )
-        )
+        results = list(self.model.predict(source=frame, verbose=False, conf=0.25))
 
         inference_time = (
             time.perf_counter() - start
-        )
+       )
 
         self.inference_time_total += inference_time
         self.inference_count += 1
@@ -193,7 +140,7 @@ class YOLOCameraTest(Node):
             1.0 / inference_time
             if inference_time > 0
             else 0.0
-        )
+       )
 
         # -------------------------------------------------
         # Publish annotated image
@@ -202,24 +149,17 @@ class YOLOCameraTest(Node):
         try:
 
             annotated_msg = (
-                self.bridge.cv2_to_imgmsg(
-                    annotated_frame,
-                    encoding='bgr8'
-                )
-            )
+                self.bridge.cv2_to_imgmsg(annotated_frame, encoding='bgr8')
+           )
 
             # Preserve the original camera timestamp
             annotated_msg.header = msg.header
 
-            self.annotated_image_pub.publish(
-                annotated_msg
-            )
+            self.annotated_image_pub.publish(annotated_msg)
 
         except Exception as e:
 
-            self.get_logger().error(
-                f'Failed to publish annotated image: {e}'
-            )
+            self.get_logger().error(f'Failed to publish annotated image: {e}')
 
         # -------------------------------------------------
         # Publish detection count
@@ -229,9 +169,7 @@ class YOLOCameraTest(Node):
 
         detection_msg.data = detection_count
 
-        self.detection_count_pub.publish(
-            detection_msg
-        )
+        self.detection_count_pub.publish(detection_msg)
 
         # -------------------------------------------------
         # Publish inference time
@@ -239,13 +177,9 @@ class YOLOCameraTest(Node):
 
         inference_msg = Float32()
 
-        inference_msg.data = float(
-            inference_time * 1000.0
-        )
+        inference_msg.data = float(inference_time * 1000.0)
 
-        self.inference_time_pub.publish(
-            inference_msg
-        )
+        self.inference_time_pub.publish(inference_msg)
 
         # -------------------------------------------------
         # Publish current FPS
@@ -253,13 +187,9 @@ class YOLOCameraTest(Node):
 
         fps_msg = Float32()
 
-        fps_msg.data = float(
-            current_fps
-        )
+        fps_msg.data = float(current_fps)
 
-        self.fps_pub.publish(
-            fps_msg
-        )
+        self.fps_pub.publish(fps_msg)
 
         # -------------------------------------------------
         # Temporary OpenCV visualization
@@ -285,33 +215,24 @@ class YOLOCameraTest(Node):
             elapsed = (
                 time.monotonic()
                 - self.start_time
-            )
+           )
 
             camera_fps = (
                 self.frame_count / elapsed
-            )
+           )
 
             average_inference_ms = (
                 self.inference_time_total
                 / self.inference_count
-            ) * 1000.0
+           ) * 1000.0
 
             inference_fps = (
                 1000.0 / average_inference_ms
                 if average_inference_ms > 0
                 else 0.0
-            )
+           )
 
-            self.get_logger().info(
-                f'Frames: {self.frame_count} | '
-                f'Camera FPS: {camera_fps:.2f} | '
-                f'Inference: '
-                f'{average_inference_ms:.2f} ms | '
-                f'YOLO FPS: '
-                f'{inference_fps:.2f} | '
-                f'Detections: '
-                f'{detection_count}'
-            )
+            self.get_logger().info(f'Frames: {self.frame_count} | ' f'Camera FPS: {camera_fps:.2f} | ' f'Inference: ' f'{average_inference_ms:.2f} ms | ' f'YOLO FPS: ' f'{inference_fps:.2f} | ' f'Detections: ' f'{detection_count}')
 
 
 def main():
@@ -322,15 +243,9 @@ def main():
 
     if len(sys.argv) != 2:
 
-        print(
-            'Usage: '
-            'python3 -m simulations.flight.yolo_detector <world>'
-        )
+        print('Usage: ' 'python3 -m simulations.flight.yolo_detector <world>')
 
-        print(
-            'Example: '
-            'python3 -m simulations.flight.yolo_detector exp_test'
-        )
+        print('Example: ' 'python3 -m simulations.flight.yolo_detector exp_test')
 
         return
 
@@ -342,9 +257,7 @@ def main():
 
     rclpy.init()
 
-    node = YOLOCameraTest(
-        world
-    )
+    node = YOLOCameraTest(world)
 
     # -----------------------------------------------------
     # Run node

@@ -8,26 +8,16 @@ class CameraPose:
 
     def __init__(self):
         # X500 camera mount: 0.1 m above the drone origin.
-        self.camera_position_body = np.array(
-            [0.0, 0.0, 0.1],
-            dtype=float,
-        )
+        self.camera_position_body = np.array([0.0, 0.0, 0.1], dtype=float)
 
         # X500 camera mount: points down (pitch = 90 degrees).
-        self.camera_rotation_body = Rotation.from_euler(
-            "xyz",
-            [0.0, 1.5707, 0.0],
-        )
+        self.camera_rotation_body = Rotation.from_euler("xyz", [0.0, 1.5707, 0.0])
 
         # Latest pose received from Gazebo / MAVROS.
         self.drone_position_world = None
         self.drone_rotation_world = None
 
-    def update_drone_pose(
-        self,
-        position,
-        orientation,
-    ):
+    def update_drone_pose(self, position, orientation):
         """Store a world position and quaternion ``[x, y, z, w]``."""
         self.drone_position_world = np.asarray(position, dtype=float)
         self.drone_rotation_world = Rotation.from_quat(orientation)

@@ -3,10 +3,7 @@ from ground_truth.generate_annotations import GroundTruthGenerator
 
 def test_generate_and_save_annotations(tmp_path):
     generator = GroundTruthGenerator()
-    generator.update_camera_pose(
-        [-0.032033, -0.002058, 19.965100],
-        [-0.0014079822, -0.0025484024, 0.1162504017, 0.9932156701],
-    )
+    generator.update_camera_pose([-0.032033, -0.002058, 19.965100], [-0.0014079822, -0.0025484024, 0.1162504017, 0.9932156701])
     objects = [
         {
             "name": "tree_001",

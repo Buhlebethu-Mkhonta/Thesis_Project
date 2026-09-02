@@ -3,25 +3,8 @@ import pytest
 from ground_truth.object_extractor import ObjectExtractor
 
 
-@pytest.mark.parametrize(
-    "model_name, expected_type, expected_class",
-    [
-        ("tree_001", "tree", "vegetation"),
-        ("person_001", "person", "human"),
-        ("van_001", "van", "vehicle"),
-        ("rock_001", "rock", "terrain"),
-        (
-            "utility_pole_001",
-            "utility_pole",
-            "infrastructure",
-        ),
-    ],
-)
-def test_extract_object_recognizes_primary_instance_names(
-    model_name,
-    expected_type,
-    expected_class,
-):
+@pytest.mark.parametrize("model_name, expected_type, expected_class", [("tree_001", "tree", "vegetation"), ("person_001", "person", "human"), ("van_001", "van", "vehicle"), ("rock_001", "rock", "terrain"), ("utility_pole_001", "utility_pole", "infrastructure",), ])
+def test_extract_object_recognizes_primary_instance_names(model_name, expected_type, expected_class):
     obstacle = ObjectExtractor().extract_object(model_name)
 
     assert obstacle is not None

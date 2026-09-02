@@ -15,26 +15,31 @@ EXPECTED_ASSETS = {
         "object_type": "tree",
         "class": "vegetation",
         "mesh": "simulations/models/vegetation/tree_03.glb",
+        "footprint_radius_m": 6.33,
+        "z_m": 0.021,
+        "roll": 1.5708,
+        "pitch": 0.0,
+        "yaw": 0.0,
     },
     "person_01": {
         "object_type": "person",
         "class": "human",
         "mesh": "simulations/models/human/person_01.glb",
+        "footprint_radius_m": 0.43,
+        "z_m": 0.001,
+        "roll": 1.5708,
+        "pitch": 0.0,
+        "yaw": 0.0,
     },
     "van_01": {
         "object_type": "van",
         "class": "vehicle",
         "mesh": "simulations/models/vehicle/van_01.glb",
-    },
-    "rock_01": {
-        "object_type": "rock",
-        "class": "terrain",
-        "mesh": "simulations/models/terrain/rock_01.glb",
-    },
-    "pole_01": {
-        "object_type": "utility_pole",
-        "class": "infrastructure",
-        "mesh": "simulations/models/infrastructure/pole_01.glb",
+        "footprint_radius_m": 3.08,
+        "z_m": 0.002,
+        "roll": 1.5708,
+        "pitch": 0.0,
+        "yaw": 0.0,
     },
 }
 
@@ -60,8 +65,11 @@ def test_primary_asset_configuration_is_complete(assets):
         assert asset["object_type"] == expected["object_type"]
         assert asset["class"] == expected["class"]
         assert asset["mesh"] == expected["mesh"]
-        assert asset["footprint_radius_m"] is None
-        assert asset["z_m"] is None
+        assert asset["footprint_radius_m"] == expected["footprint_radius_m"]
+        assert asset["z_m"] == expected["z_m"]
+        assert asset["roll"] == expected["roll"]
+        assert asset["pitch"] == expected["pitch"]
+        assert asset["yaw"] == expected["yaw"]
 
 
 def test_primary_asset_taxonomy_is_consistent(assets, object_types):

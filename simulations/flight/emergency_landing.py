@@ -20,9 +20,7 @@ class EmergencyLanding(Node):
         self.vehicle = VehicleState(self)
         self.mavros = MavrosInterface(self)
 
-        self.get_logger().info(
-            'Emergency landing experiment initialised.'
-        )
+        self.get_logger().info('Emergency landing experiment initialised.')
 
     # ---------------------------------------------------------
     # Wait helper
@@ -48,20 +46,12 @@ class EmergencyLanding(Node):
 
     def wait_for_connection(self):
 
-        self.get_logger().info(
-            'Waiting for MAVROS/PX4 connection...'
-        )
+        self.get_logger().info('Waiting for MAVROS/PX4 connection...')
 
-        success = self.wait_until(
-            lambda: self.vehicle.is_connected,
-            10.0,
-            'MAVROS/PX4 connection timeout.'
-        )
+        success = self.wait_until(lambda: self.vehicle.is_connected, 10.0, 'MAVROS/PX4 connection timeout.')
 
         if success:
-            self.get_logger().info(
-                'MAVROS/PX4 connection established.'
-            )
+            self.get_logger().info('MAVROS/PX4 connection established.')
 
         return success
 
@@ -71,42 +61,23 @@ class EmergencyLanding(Node):
 
     def takeoff(self):
 
-        self.get_logger().info(
-            f'Taking off to '
-            f'{self.config.target_altitude:.1f} m...'
-        )
+        self.get_logger().info(f'Taking off to ' f'{self.config.target_altitude:.1f} m...')
 
         # Arm vehicle.
         if not self.mavros.arm():
-            self.get_logger().error(
-                'Failed to arm vehicle.'
-            )
+            self.get_logger().error('Failed to arm vehicle.')
             return False
 
         # Request PX4 automatic takeoff.
         if not self.mavros.set_mode('AUTO.TAKEOFF'):
-            self.get_logger().error(
-                'Failed to enter AUTO.TAKEOFF.'
-            )
+            self.get_logger().error('Failed to enter AUTO.TAKEOFF.')
             return False
 
         # Wait until target altitude is reached.
-        success = self.wait_until(
-            lambda:
-                abs(
-                    self.vehicle.altitude
-                    - self.config.target_altitude
-                ) <= self.config.altitude_tolerance,
-
-            self.config.takeoff_timeout,
-
-            'Takeoff timeout: target altitude was not reached.'
-        )
+        success = self.wait_until(lambda: abs(self.vehicle.altitude - self.config.target_altitude) <= self.config.altitude_tolerance, self.config.takeoff_timeout, 'Takeoff timeout: target altitude was not reached.')
 
         if success:
-            self.get_logger().info(
-                'Target altitude reached.'
-            )
+            self.get_logger().info('Target altitude reached.')
 
         return success
 
@@ -116,26 +87,18 @@ class EmergencyLanding(Node):
 
     def stabilize(self):
 
-        self.get_logger().info(
-            f'Stabilising for '
-            f'{self.config.stabilization_time:.1f} seconds...'
-        )
+        self.get_logger().info(f'Stabilising for ' f'{self.config.stabilization_time:.1f} seconds...')
 
         start = time.monotonic()
 
         while (
             time.monotonic() - start
             < self.config.stabilization_time
-        ):
+       ):
 
-            rclpy.spin_once(
-                self,
-                timeout_sec=0.1
-            )
+            rclpy.spin_once(self, timeout_sec=0.1)
 
-        self.get_logger().info(
-            'Stabilisation period complete.'
-        )
+        self.get_logger().info('Stabilisation period complete.')
 
         return True
 
@@ -145,21 +108,13 @@ class EmergencyLanding(Node):
 
     def trigger_emergency(self):
 
-        self.get_logger().info(
-            '========================================'
-        )
+        self.get_logger().info('========================================')
 
-        self.get_logger().info(
-            'EMERGENCY LANDING TRIGGERED'
-        )
+        self.get_logger().info('EMERGENCY LANDING TRIGGERED')
 
-        self.get_logger().info(
-            'Requesting PX4 AUTO.LAND...'
-        )
+        self.get_logger().info('Requesting PX4 AUTO.LAND...')
 
-        self.get_logger().info(
-            '========================================'
-        )
+        self.get_logger().info('========================================')
 
         return self.mavros.set_mode('AUTO.LAND')
 
@@ -169,22 +124,12 @@ class EmergencyLanding(Node):
 
     def wait_for_landing(self):
 
-        self.get_logger().info(
-            'Waiting for vehicle to land...'
-        )
+        self.get_logger().info('Waiting for vehicle to land...')
 
-        success = self.wait_until(
-            lambda: self.vehicle.is_landed,
-
-            self.config.landing_timeout,
-
-            'Landing timeout: landed state was not detected.'
-        )
+        success = self.wait_until(lambda: self.vehicle.is_landed, self.config.landing_timeout, 'Landing timeout: landed state was not detected.')
 
         if success:
-            self.get_logger().info(
-                'Landing detected.'
-            )
+            self.get_logger().info('Landing detected.')
 
         return success
 
@@ -194,29 +139,17 @@ class EmergencyLanding(Node):
 
     def confirm_disarmed(self):
 
-        self.get_logger().info(
-            'Waiting for vehicle to disarm...'
-        )
+        self.get_logger().info('Waiting for vehicle to disarm...')
 
-        success = self.wait_until(
-            lambda: not self.vehicle.is_armed,
-
-            10.0,
-
-            'Vehicle did not automatically disarm.'
-        )
+        success = self.wait_until(lambda: not self.vehicle.is_armed, 10.0, 'Vehicle did not automatically disarm.')
 
         if success:
-            self.get_logger().info(
-                'Vehicle disarmed.'
-            )
+            self.get_logger().info('Vehicle disarmed.')
             return True
 
         # If PX4 did not automatically disarm,
         # request disarming through MAVROS.
-        self.get_logger().info(
-            'Sending manual DISARM command...'
-        )
+        self.get_logger().info('Sending manual DISARM command...')
 
         return self.mavros.disarm()
 
@@ -231,64 +164,51 @@ class EmergencyLanding(Node):
             (
                 'Connection',
                 self.wait_for_connection
-            ),
+           ),
 
             (
                 'Takeoff',
                 self.takeoff
-            ),
+           ),
 
             (
                 'Stabilisation',
                 self.stabilize
-            ),
+           ),
 
             (
                 'Emergency trigger',
                 self.trigger_emergency
-            ),
+           ),
 
             (
                 'Landing',
                 self.wait_for_landing
-            ),
+           ),
 
             (
                 'Disarm',
                 self.confirm_disarmed
-            ),
+           ),
         ]
 
         for name, step in steps:
 
-            self.get_logger().info(
-                f'--- {name} ---'
-            )
+            self.get_logger().info(f'--- {name} ---')
 
             if not step():
 
-                self.get_logger().error(
-                    f'FAILED at step: {name}'
-                )
+                self.get_logger().error(f'FAILED at step: {name}')
 
                 return False
 
-        self.get_logger().info(
-            '========================================'
-        )
+        self.get_logger().info('========================================')
 
-        self.get_logger().info(
-            'EMERGENCY LANDING TEST PASSED'
-        )
+        self.get_logger().info('EMERGENCY LANDING TEST PASSED')
 
-        self.get_logger().info(
-            'Takeoff -> Stabilisation -> Emergency '
-            '-> Landing -> Disarm'
-        )
+        self.get_logger().info('Takeoff -> Stabilisation -> Emergency ' '-> Landing -> Disarm')
 
-        self.get_logger().info(
-            '========================================'
-        )
+        self.get_logger().info('========================================')
 
         return True
 
@@ -309,21 +229,15 @@ def main():
 
         if success:
 
-            node.get_logger().info(
-                'Emergency landing experiment PASSED.'
-            )
+            node.get_logger().info('Emergency landing experiment PASSED.')
 
         else:
 
-            node.get_logger().error(
-                'Emergency landing experiment FAILED.'
-            )
+            node.get_logger().error('Emergency landing experiment FAILED.')
 
     except KeyboardInterrupt:
 
-        node.get_logger().info(
-            'Emergency landing interrupted.'
-        )
+        node.get_logger().info('Emergency landing interrupted.')
 
     finally:
 

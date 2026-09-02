@@ -2,10 +2,7 @@ from experimental_pipeline.run_directory import RunDirectory
 
 
 def test_run_directory_structure_is_created(tmp_path):
-    run = RunDirectory(
-        base_directory=tmp_path,
-        run_id="run_0001",
-    )
+    run = RunDirectory(base_directory=tmp_path, run_id="run_0001")
 
     run.create()
 

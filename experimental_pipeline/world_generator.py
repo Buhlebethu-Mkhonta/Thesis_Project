@@ -1,0 +1,110 @@
+from copy import deepcopy
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+from experimental_pipeline.asset_config import load_obstacle_assets
+from experimental_pipeline.obstacle_placement import ObstaclePlacementGenerator
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+DEFAULT_BASE_WORLD = REPOSITORY_ROOT / "simulations" / "worlds" / "base_experiment.sdf"
+
+DEFAULT_OUTPUT_DIRECTORY = REPOSITORY_ROOT / "simulations" / "worlds" / "generated"
+
+
+GENERATED_MODEL_PREFIX = "generated_obstacle_"
+
+
+def _build_model_element(obstacle_id, asset_id, asset, x, y):
+    model = ET.Element("model", {"name": f"{GENERATED_MODEL_PREFIX}{obstacle_id}"})
+
+    link = ET.SubElement(model, "link", {"name": "link"})
+
+    visual = ET.SubElement(link, "visual", {"name": "visual"})
+
+    visual_geometry = ET.SubElement(visual, "geometry")
+
+    visual_mesh = ET.SubElement(visual_geometry, "mesh")
+
+    visual_uri = ET.SubElement(visual_mesh, "uri")
+
+    mesh_path = Path(asset["mesh"])
+    visual_uri.text = f"../{mesh_path.relative_to('simulations')}"
+
+    collision = ET.SubElement(link, "collision", {"name": "collision"})
+
+    collision_geometry = ET.SubElement(collision, "geometry")
+
+    collision_mesh = ET.SubElement(collision_geometry, "mesh")
+
+    collision_uri = ET.SubElement(collision_mesh, "uri")
+
+    collision_uri.text = visual_uri.text
+
+    pose = ET.SubElement(model, "pose")
+
+    pose.text = (
+        f"{x} "
+        f"{y} "
+        f"{asset['z_m']} "
+        f"{asset['roll']} "
+        f"{asset['pitch']} "
+        f"{asset['yaw']}"
+   )
+
+    static = ET.SubElement(model, "static")
+
+    static.text = "true"
+
+    self_collide = ET.SubElement(model, "self_collide")
+
+    self_collide.text = "false"
+
+    return model
+
+
+def generate_world(scenario, seed, output_path=None, base_world_path=None):
+    assets = load_obstacle_assets()
+
+    asset_footprints = {
+        asset_id: asset["footprint_radius_m"]
+        for asset_id, asset in assets.items()
+    }
+
+    generator = ObstaclePlacementGenerator(seed=seed, asset_footprints=asset_footprints)
+
+    placements = generator.generate(scenario)
+
+    base_world_path = Path(base_world_path) if base_world_path is not None else DEFAULT_BASE_WORLD
+
+    tree = ET.parse(base_world_path)
+    root = tree.getroot()
+
+    world = root.find("world")
+
+    if world is None:
+        raise ValueError(f"No <world> element found in {base_world_path}")
+
+    for placement in placements:
+        asset = assets[placement.asset_id]
+
+        model = _build_model_element(obstacle_id=placement.obstacle_id, asset_id=placement.asset_id, asset=asset, x=placement.x, y=placement.y)
+
+        world.append(model)
+
+    if output_path is None:
+        DEFAULT_OUTPUT_DIRECTORY.mkdir(parents=True, exist_ok=True)
+
+        output_path = DEFAULT_OUTPUT_DIRECTORY / f"{scenario.scenario_id}_seed_{seed}.sdf"
+    else:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    world.set("name", output_path.stem)
+
+    ET.indent(tree, space="  ")
+
+    tree.write(output_path, encoding="utf-8", xml_declaration=True)
+
+    return output_path

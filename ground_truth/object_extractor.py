@@ -8,15 +8,7 @@ import yaml
 class GroundTruthObject:
     """A Gazebo model matched to a YOLO class."""
 
-    def __init__(
-        self,
-        model_name,
-        object_type,
-        semantic_class,
-        class_id,
-        position=None,
-        orientation=None,
-    ):
+    def __init__(self, model_name, object_type, semantic_class, class_id, position=None, orientation=None):
         self.model_name = model_name
         self.object_type = object_type
         self.semantic_class = semantic_class
@@ -25,14 +17,7 @@ class GroundTruthObject:
         self.orientation = orientation
 
     def __repr__(self):
-        return (
-            f"GroundTruthObject("
-            f"model='{self.model_name}', "
-            f"type='{self.object_type}', "
-            f"class='{self.semantic_class}', "
-            f"class_id={self.class_id}, "
-            f"position={self.position})"
-        )
+        return (f"GroundTruthObject(" f"model='{self.model_name}', " f"type='{self.object_type}', " f"class='{self.semantic_class}', " f"class_id={self.class_id}, " f"position={self.position})")
 
 
 class ObjectExtractor:
@@ -54,9 +39,7 @@ class ObjectExtractor:
         """Load the class IDs and model-type mapping from YAML."""
 
         if not self.taxonomy_path.exists():
-            raise FileNotFoundError(
-                f"Taxonomy file not found: {self.taxonomy_path}"
-            )
+            raise FileNotFoundError(f"Taxonomy file not found: {self.taxonomy_path}")
 
         with self.taxonomy_path.open("r", encoding="utf-8") as file:
             taxonomy = yaml.safe_load(file)
@@ -68,14 +51,10 @@ class ObjectExtractor:
         self.object_types = taxonomy.get("object_types", {})
 
         if not self.classes:
-            raise ValueError(
-                "No 'classes' section found in taxonomy."
-            )
+            raise ValueError("No 'classes' section found in taxonomy.")
 
         if not self.object_types:
-            raise ValueError(
-                "No 'object_types' section found in taxonomy."
-            )
+            raise ValueError("No 'object_types' section found in taxonomy.")
 
     def identify_object_type(self, model_name):
         """Return the configured type, ignoring a trailing instance number."""
@@ -95,7 +74,7 @@ class ObjectExtractor:
                 or name_without_id.startswith(normalized_type + "_")
                 or name_without_id.startswith(normalized_type + "-")
                 or normalized_type in name_without_id.split("_")
-            ):
+           ):
                 return object_type
 
         return None
@@ -108,12 +87,7 @@ class ObjectExtractor:
         """Return the YOLO ID for a semantic class."""
         return self.classes.get(semantic_class)
 
-    def extract_object(
-        self,
-        model_name,
-        position=None,
-        orientation=None,
-    ):
+    def extract_object(self, model_name, position=None, orientation=None):
         """Return a classified obstacle, or ``None`` for an unknown model."""
 
         object_type = self.identify_object_type(model_name)
@@ -131,14 +105,7 @@ class ObjectExtractor:
         if class_id is None:
             return None
 
-        return GroundTruthObject(
-            model_name=model_name,
-            object_type=object_type,
-            semantic_class=semantic_class,
-            class_id=class_id,
-            position=position,
-            orientation=orientation,
-        )
+        return GroundTruthObject(model_name=model_name, object_type=object_type, semantic_class=semantic_class, class_id=class_id, position=position, orientation=orientation)
 
     def extract_objects(self, models):
         """Classify all recognised models in a Gazebo model list."""
@@ -152,11 +119,7 @@ class ObjectExtractor:
             if not model_name:
                 continue
 
-            obstacle = self.extract_object(
-                model_name=model_name,
-                position=model.get("position"),
-                orientation=model.get("orientation"),
-            )
+            obstacle = self.extract_object(model_name=model_name, position=model.get("position"), orientation=model.get("orientation"))
 
             if obstacle is not None:
                 objects.append(obstacle)
@@ -176,8 +139,4 @@ class ObjectExtractor:
         for object_type, semantic_class in self.object_types.items():
             class_id = self.classes.get(semantic_class)
 
-            print(
-                f"  {object_type:20s}"
-                f" -> {semantic_class:15s}"
-                f" -> {class_id}"
-            )
+            print(f"  {object_type:20s}" f" -> {semantic_class:15s}" f" -> {class_id}")

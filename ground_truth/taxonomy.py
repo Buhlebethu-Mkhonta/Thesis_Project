@@ -25,7 +25,7 @@ class ObstacleTaxonomy:
 
         if semantic_class is None:
             raise ValueError(f"Unknown object type: {object_type}")
-        
+
         return self.classes[semantic_class]
 
     def get_semantic_class(self, object_type):
@@ -47,10 +47,10 @@ class ObstacleTaxonomy:
         for class_name, value in self.classes.items():
             if value == class_id:
                 return class_name
-            
+
         raise ValueError(f"Unknown class ID: {class_id}")
 
-    
+
     def get_all_classes(self):
         """
         Return all semantic classes and their YOLO IDs.

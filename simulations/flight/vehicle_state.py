@@ -15,12 +15,7 @@ class VehicleState:
     def __init__(self, node):
 
         # Use the same message settings that MAVROS uses for telemetry.
-        qos = QoSProfile(
-            reliability=ReliabilityPolicy.BEST_EFFORT,
-            durability=DurabilityPolicy.VOLATILE,
-            history=HistoryPolicy.KEEP_LAST,
-            depth=10
-        )
+        qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE, history=HistoryPolicy.KEEP_LAST, depth=10)
 
         # Start with empty messages until MAVROS sends real data.
         self.state = State()
@@ -29,36 +24,16 @@ class VehicleState:
         self.twist = TwistStamped()
 
         # Listen for the connection, arming, and flight-mode state.
-        node.create_subscription(
-            State,
-            '/mavros/state',
-            self.state_callback,
-            qos
-        )
+        node.create_subscription(State, '/mavros/state', self.state_callback, qos)
 
         # Listen for whether the drone is on the ground or in the air.
-        node.create_subscription(
-            ExtendedState,
-            '/mavros/extended_state',
-            self.extended_state_callback,
-            qos
-        )
+        node.create_subscription(ExtendedState, '/mavros/extended_state', self.extended_state_callback, qos)
 
         # Listen for the drone's local position.
-        node.create_subscription(
-            PoseStamped,
-            '/mavros/local_position/pose',
-            self.pose_callback,
-            qos
-        )
+        node.create_subscription(PoseStamped, '/mavros/local_position/pose', self.pose_callback, qos)
 
         # Listen for the drone's local velocity.
-        node.create_subscription(
-            TwistStamped,
-            '/mavros/local_position/velocity_local',
-            self.velocity_callback,
-            qos
-        )
+        node.create_subscription(TwistStamped, '/mavros/local_position/velocity_local', self.velocity_callback, qos)
 
     def state_callback(self, msg):
         """Keep the newest basic drone-state message."""
@@ -88,7 +63,7 @@ class VehicleState:
 
     @property
     def vertical_velocity(self):
-        """ 
+        """
         Returns the current vertical velocity of drone in meters
         """
         return self.twist.twist.linear.z
