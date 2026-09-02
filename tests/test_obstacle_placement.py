@@ -5,24 +5,31 @@ from experimental_pipeline.obstacle_placement import (
 )
 
 from experimental_pipeline.scenario import (
+    Scenario,
+    VisualCondition,
     ObstacleDensity,
     TargetLandingStatus,
 )
+
+
+def scenario(
+    obstacle_density=ObstacleDensity.LOW,
+    target_landing_status=TargetLandingStatus.CLEAR,
+):
+    return Scenario(
+        visual_condition=VisualCondition.NOMINAL,
+        obstacle_density=obstacle_density,
+        target_landing_status=target_landing_status,
+    )
 
 
 def test_same_seed_produces_same_layout():
     generator_a = ObstaclePlacementGenerator(seed=1001)
     generator_b = ObstaclePlacementGenerator(seed=1001)
 
-    placements_a = generator_a.generate(
-        obstacle_density=ObstacleDensity.LOW,
-        target_landing_status=TargetLandingStatus.CLEAR,
-    )
+    placements_a = generator_a.generate(scenario())
 
-    placements_b = generator_b.generate(
-        obstacle_density=ObstacleDensity.LOW,
-        target_landing_status=TargetLandingStatus.CLEAR,
-    )
+    placements_b = generator_b.generate(scenario())
 
     assert placements_a == placements_b
 
@@ -30,10 +37,7 @@ def test_same_seed_produces_same_layout():
 def test_low_density_generates_three_obstacles():
     generator = ObstaclePlacementGenerator(seed=1001)
 
-    placements = generator.generate(
-        obstacle_density=ObstacleDensity.LOW,
-        target_landing_status=TargetLandingStatus.CLEAR,
-    )
+    placements = generator.generate(scenario())
 
     assert len(placements) == 3
 
@@ -47,8 +51,7 @@ def test_clear_layout_has_no_obstacle_inside_landing_zone():
     )
 
     placements = generator.generate(
-        obstacle_density=ObstacleDensity.HIGH,
-        target_landing_status=TargetLandingStatus.CLEAR,
+        scenario(obstacle_density=ObstacleDensity.HIGH)
     )
 
     for obstacle in placements:
@@ -69,8 +72,7 @@ def test_blocked_layout_has_obstacle_inside_landing_zone():
     )
 
     placements = generator.generate(
-        obstacle_density=ObstacleDensity.LOW,
-        target_landing_status=TargetLandingStatus.BLOCKED,
+        scenario(target_landing_status=TargetLandingStatus.BLOCKED)
     )
 
     inside_zone = [

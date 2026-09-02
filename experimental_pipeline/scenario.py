@@ -16,7 +16,7 @@ class ObstacleDensity(str, Enum):
 class TargetLandingStatus(str, Enum):
     """Enum for target landing statuses."""
     CLEAR = "clear"
-    BLOCKED = "obstructed"
+    BLOCKED = "blocked"
 
 OBSTACLE_COUNTS = {
     ObstacleDensity.LOW: 3,

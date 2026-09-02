@@ -3,7 +3,7 @@ import random
 import math
 
 from experimental_pipeline.scenario import (
-    ObstacleDensity,
+    Scenario,
     TargetLandingStatus,
 )
 
@@ -39,19 +39,17 @@ class ObstaclePlacementGenerator:
         self.observation_height_m = observation_height_m
         self.clearance_margin_m = clearance_margin_m
 
-    def generate(self,obstacle_density,target_landing_status,):
-        obstacle_count = self._obstacle_count(obstacle_density)
-
+    def generate(self, scenario: Scenario):
         placements = []
 
-        if target_landing_status == TargetLandingStatus.BLOCKED:
+        if scenario.target_landing_status == TargetLandingStatus.BLOCKED:
             placements.append(
                 self._generate_blocking_obstacle(
                     obstacle_id="obstacle_001"
                 )
             )
 
-        while len(placements) < obstacle_count:
+        while len(placements) < scenario.obstacle_count:
             obstacle_id = (
                 f"obstacle_{len(placements) + 1:03d}"
             )
@@ -63,15 +61,6 @@ class ObstaclePlacementGenerator:
             placements.append(placement)
 
         return placements
-
-    def _obstacle_count(self, density):
-        counts = {
-            ObstacleDensity.LOW: 3,
-            ObstacleDensity.MEDIUM: 6,
-            ObstacleDensity.HIGH: 9,
-        }
-
-        return counts[density]
 
     def _generate_blocking_obstacle(self, obstacle_id):
         angle = self.rng.uniform(
