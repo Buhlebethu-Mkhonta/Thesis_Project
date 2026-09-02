@@ -249,7 +249,7 @@ def test_generated_world_preserves_ground_models(
     }
 
     assert "ground_plane" in model_names
-    assert "30 x 30 ground plane" in model_names
+    assert "100 x 100 grass plane" in model_names
 
 
 def test_generated_world_preserves_sun(
