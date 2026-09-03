@@ -186,7 +186,7 @@ echo "ROS 2 daemon restarted."
 
 echo ""
 echo "========================================="
-echo " Thesis Simulation Stack Stopped"
+echo " Thesis Simsfulation Stack Stopped"
 echo "========================================="
 echo ""
 echo "Emergency Landing  : Stopped"
