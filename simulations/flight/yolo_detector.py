@@ -2,6 +2,7 @@
 
 import sys
 import time
+import csv
 from pathlib import Path
 
 import cv2
@@ -20,11 +21,22 @@ from .camera_interface import CameraInterface
 class YOLOCameraTest(Node):
     """Detect objects in camera frames and publish images and performance data."""
 
-    def __init__(self, world):
+    def __init__(self, world,run_directory=None):
         """Initialize camera input, the YOLO model, and result publishers."""
         super().__init__('yolo_camera_test')
 
         self.world = world
+
+        self.run_directory = (
+            Path(run_directory)
+            if run_directory is not None
+            else None
+        )
+
+        self.frames_directory = None
+        self.predictions_file = None
+        self. timing_file = None
+        self.timing_writer = None
         self.bridge = CvBridge()
 
         # -------------------------------------------------
@@ -39,6 +51,44 @@ class YOLOCameraTest(Node):
 
         self.model = YOLO(str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolo26n.pt'))
 
+        if self.run_directory is not None:
+            self.frames_directory = self.run_directory / "frames"
+            predictions_directory = self.run_directory / "predictions"
+            timing_directory = self.run_directory / "timing"    
+            self.frames_directory.mkdir(parents=True, exist_ok=True)
+            predictions_directory.mkdir(parents=True, exist_ok=True)
+            timing_directory.mkdir(parents=True, exist_ok=True)
+            self.predictions_file = open(
+                predictions_directory / "predictions.csv", mode="w", newline=""
+            )
+            self.predictions_writer = csv.writer(self.predictions_file)
+
+            self.predictions_writer.writerow([
+                "frame_id",
+                "sim_time_sec",
+                "sim_time_nanosec",
+                "class_id",
+                "class_name",
+                "confidence",
+                "x1",
+                "y1",
+                "x2",
+                "y2",
+            ])
+
+            self.timing_file = open(
+                timing_directory / "timing.csv", mode="w", newline=""
+            )
+
+            self.timing_writer = csv.writer(self.timing_file)
+            self.timing_writer.writerow([
+                "frame_id",
+                "sim_time_sec",
+                "sim_time_nanosec",
+                "inference_time_ms",
+                "fps",
+                "detection_count",
+            ])
         # -------------------------------------------------
         # ROS 2 publishers
         # -------------------------------------------------
@@ -107,6 +157,11 @@ class YOLOCameraTest(Node):
 
         self.frame_count += 1
 
+        frame_id = self.frame_count
+
+        sim_sec = msg.header.stamp.sec
+        sim_nanosec = msg.header.stamp.nanosec
+
         # -------------------------------------------------
         # YOLO inference
         # -------------------------------------------------
@@ -127,6 +182,51 @@ class YOLOCameraTest(Node):
         # -------------------------------------------------
 
         result = results[0]
+        if self.frames_directory is not None:
+            frame_path = (self.frames_directory/ f"frame_{frame_id:06d}.png")
+
+            success = cv2.imwrite(
+                str(frame_path),
+                frame,
+            )
+
+            if not success:
+                self.get_logger().error(f"Failed to save frame: {frame_path}")
+
+        if self.predictions_writer is not None:
+            for box in result.boxes:
+                class_id = int(
+                    box.cls[0].item()
+                )
+
+                confidence = float(
+                    box.conf[0].item()
+                )
+
+                x1, y1, x2, y2 = (
+                    box.xyxy[0]
+                    .cpu()
+                    .tolist()
+                )
+
+                class_name = self.model.names[
+                    class_id
+                ]
+
+                self.predictions_writer.writerow([
+                    frame_id,
+                    sim_sec,
+                    sim_nanosec,
+                    class_id,
+                    class_name,
+                    confidence,
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                ])
+
+            self.predictions_file.flush()
 
         # Number of detected objects
         detection_count = len(result.boxes)
@@ -146,6 +246,17 @@ class YOLOCameraTest(Node):
             if inference_time > 0
             else 0.0
        )
+        if self.timing_writer is not None:
+            self.timing_writer.writerow([
+                frame_id,
+                sim_sec,
+                sim_nanosec,
+                inference_time * 1000.0,
+                current_fps,
+                detection_count,
+            ])
+
+            self.timing_file.flush()
 
         # -------------------------------------------------
         # Publish annotated image
@@ -239,6 +350,14 @@ class YOLOCameraTest(Node):
 
             self.get_logger().info(f'Frames: {self.frame_count} | ' f'Camera FPS: {camera_fps:.2f} | ' f'Inference: ' f'{average_inference_ms:.2f} ms | ' f'YOLO FPS: ' f'{inference_fps:.2f} | ' f'Detections: ' f'{detection_count}')
 
+    def close_recording_files(self):
+        """Close experiment recording files if recording is enabled."""
+
+        if self.predictions_file is not None:
+            self.predictions_file.close()
+
+        if self.timing_file is not None:
+            self.timing_file.close()
 
 def main():
     """Start the detector node for the world named on the command line."""
@@ -249,13 +368,17 @@ def main():
 
     if len(sys.argv) != 2:
 
-        print('Usage: ' 'python3 -m simulations.flight.yolo_detector <world>')
-
-        print('Example: ' 'python3 -m simulations.flight.yolo_detector exp_test')
+        print(
+            "Usage: "
+            "python3 -m simulations.flight.yolo_detector "
+            "<world> [run_directory]"
+        )
 
         return
 
     world = sys.argv[1]
+
+    run_directory = sys.argv[2] if len(sys.argv) == 3 else None
 
     # -----------------------------------------------------
     # Initialize ROS 2
@@ -263,7 +386,10 @@ def main():
 
     rclpy.init()
 
-    node = YOLOCameraTest(world)
+    node = YOLOCameraTest(
+        world=world,
+        run_directory=run_directory
+    )
 
     # -----------------------------------------------------
     # Run node
@@ -280,6 +406,7 @@ def main():
     finally:
 
         #cv2.destroyAllWindows()
+        node.close_recording_files()
 
         node.destroy_node()
 

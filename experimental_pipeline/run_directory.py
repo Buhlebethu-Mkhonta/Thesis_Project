@@ -35,6 +35,7 @@ class RunDirectory:
         self.predictions_directory = self.run_directory / "predictions"
         self.telemetry_directory = self.run_directory / "telemetry"
         self.timing_directory = self.run_directory / "timing"
+        self.world_directory = self.run_directory / "world"
 
 
     def create(self) -> Path:
@@ -56,6 +57,7 @@ class RunDirectory:
             self.predictions_directory,
             self.telemetry_directory,
             self.timing_directory,
+            self.world_directory,
         ]
 
         for directory in directories:
