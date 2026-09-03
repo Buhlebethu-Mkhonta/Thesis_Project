@@ -4,6 +4,7 @@ import time
 
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import Bool
 
 from .config import FlightConfig
 from .vehicle_state import VehicleState
@@ -24,7 +25,9 @@ class EmergencyLanding(Node):
         self.vehicle = VehicleState(self)
         self.mavros = MavrosInterface(self)
 
-        self.get_logger().info('Emergency landing experiment initialised.')
+        self.recording_pub = self.create_publisher(Bool, "/thesis/experiment/recording_active",10,)
+
+        self.get_logger().info('Emergency landing experiment initialized.')
 
     # ---------------------------------------------------------
     # Wait helper
@@ -111,6 +114,26 @@ class EmergencyLanding(Node):
         return True
 
     # ---------------------------------------------------------
+    # Start recorder
+    # ---------------------------------------------------------
+
+    def set_recording_active(self,active: bool):
+        """Tells the experiment recorders whether the evaluation window is active or not."""
+
+        msg = Bool()
+        msg.data = active
+
+        self.recording_pub.publish(msg)
+
+        state = "STARTED" if active else "STOPPED"
+
+        self.get_logger().info(f'Recording Experiment {state}...')
+
+        msg = Bool()
+        msg.data = True
+        self.recording_pub.publish(msg)
+
+    # ---------------------------------------------------------
     # Emergency trigger
     # ---------------------------------------------------------
 
@@ -125,7 +148,14 @@ class EmergencyLanding(Node):
 
         self.get_logger().info('========================================')
 
-        return self.mavros.set_mode('AUTO.LAND')
+        self.set_recording_active(True)
+
+        success = self.mavros.set_mode('AUTO.LAND')
+
+        if not success:
+            self.set_recording_active
+
+        return success
 
     # ---------------------------------------------------------
     # Landing
@@ -140,6 +170,8 @@ class EmergencyLanding(Node):
 
         if success:
             self.get_logger().info('Landing detected.')
+
+        self.set_recording_active
 
         return success
 

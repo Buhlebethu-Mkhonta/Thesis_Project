@@ -11,7 +11,7 @@ from rclpy.node import Node
 
 from cv_bridge import CvBridge
 from sensor_msgs.msg import Image
-from std_msgs.msg import Int32, Float32
+from std_msgs.msg import Bool, Int32, Float32
 
 from ultralytics import YOLO
 
@@ -39,6 +39,12 @@ class YOLOCameraTest(Node):
         self.timing_writer = None
         self.predictions_writer = None
         self.bridge = CvBridge()
+
+        #Inference and experimental recording remain disbaled
+        #Until the emergency landing is triggered
+        self.record_active = (
+            self.run_directory is None
+        )
 
         # -------------------------------------------------
         # Camera interface
@@ -106,6 +112,15 @@ class YOLOCameraTest(Node):
         # Current YOLO processing FPS
         self.fps_pub = self.create_publisher(Float32, '/thesis/yolo/fps', 10)
 
+        self.recording_subscription =(
+            self.create_subscription(
+                Bool,
+                "/thesis/experiment/record_active",
+                self.recording_status_callback,
+                10,
+            )
+        )
+
         # -------------------------------------------------
         # Performance counters
         # -------------------------------------------------
@@ -139,9 +154,32 @@ class YOLOCameraTest(Node):
 
         self.subscription = self.create_subscription(Image, self.camera.camera_topic, self.image_callback, 10)
 
+    def recording_status_callback(self, msg):
+        """Enable or disable inference for the evaluation window."""
+
+        previous_state = self.record_active
+
+        self.record_active = msg.data
+
+        if (
+            self.record_active
+            and not previous_state
+        ):
+            self.get_logger().info(
+                "Emergency evaluation window STARTED."
+            )
+
+        elif (
+            not self.record_active
+            and previous_state
+        ):
+            self.get_logger().info(
+                "Emergency evaluation window STOPPED."
+            )
     def image_callback(self, msg):
         """Run inference for one ROS image and publish its results and timing."""
-
+        if not self.record_active:
+            return
         # -------------------------------------------------
         # ROS Image -> OpenCV
         # -------------------------------------------------
