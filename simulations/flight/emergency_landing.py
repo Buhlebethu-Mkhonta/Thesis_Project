@@ -1,5 +1,7 @@
 """Run the ROS 2 takeoff-to-emergency-landing experiment sequence."""
 
+import sys
+from pathlib import Path
 import time
 
 import rclpy
@@ -9,12 +11,13 @@ from std_msgs.msg import Bool
 from .config import FlightConfig
 from .vehicle_state import VehicleState
 from .mavros_interface import MavrosInterface
+from .logger import FlightLogs
 
 
 class EmergencyLanding(Node):
     """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
-    def __init__(self):
+    def __init__(self,run_directory=None):
         """Initialize the ROS node and its vehicle and MAVROS interfaces."""
         super().__init__('emergency_landing')
 
@@ -24,6 +27,21 @@ class EmergencyLanding(Node):
         # Interfaces to the simulated vehicle and PX4.
         self.vehicle = VehicleState(self)
         self.mavros = MavrosInterface(self)
+
+        self.run_directory = (
+            Path(run_directory)
+            if run_directory is not None
+            else None
+        )
+
+        self.flight_logs = None
+
+        if self.run_directory is not None:
+
+            telemetry_directory = self.run_directory / "telemetry"
+            telemetry_directory.mkdir(parents=True, exist_ok=True)
+
+            self.flight_logs = FlightLogs( telemetry_directory / "flight.csv")
 
         # Experiment recording trigger.
         self.recording_pub = self.create_publisher(
@@ -220,15 +238,43 @@ class EmergencyLanding(Node):
             'Waiting for vehicle to land...'
         )
 
-        success = self.wait_until(
-            lambda: self.vehicle.is_landed,
-            self.config.landing_timeout,
-            'Landing timeout: landed state was not detected.'
-        )
+        start = time.monotonic()
+
+        success = False
+
+        while (
+            time.monotonic() - start
+            < self.config.landing_timeout
+        ):
+
+            rclpy.spin_once(
+                self,
+                timeout_sec=0.1
+            )
+
+            if self.flight_logs is not None:
+                self.flight_logs.record(
+                    self.vehicle
+                )
+
+            if self.vehicle.is_landed:
+                success = True
+                break
 
         if success:
             self.get_logger().info(
                 'Landing detected.'
+            )
+            if self.flight_logs is not None:
+                self.flight_logs.record(
+                    self.vehicle,
+                    force=True
+                )
+
+        else:
+
+            self.get_logger().error(
+                'Landing timeout: landed state was not detected.'
             )
 
         # End the evaluation window whether landing
@@ -349,9 +395,25 @@ class EmergencyLanding(Node):
 def main():
     """Initialize ROS 2, execute the experiment, and clean up the node."""
 
+    if len(sys.argv) not in (1, 2):
+        print(
+            "Usage: "
+            "python -m simulations.flight.emergency_landing "
+            "[<run_directory>]"
+        )
+        return
+
+    run_directory = (
+        sys.argv[1]
+        if len(sys.argv) == 2
+        else None
+    )
+
     rclpy.init()
 
-    node = EmergencyLanding()
+    node = EmergencyLanding(
+        run_directory=run_directory
+    )
 
     try:
 
@@ -376,6 +438,9 @@ def main():
         )
 
     finally:
+
+        if node.flight_logs is not None:
+            node.flight_logs.file.close()
 
         node.destroy_node()
 

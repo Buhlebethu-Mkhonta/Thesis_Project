@@ -1,33 +1,62 @@
 """
-Module Records the state of the simulated drone during each experiment.
-Logs will be kept in CSV Format
+Module records the state of the simulated drone during each experiment.
+Logs are stored in CSV format.
 """
 
-import csv  # Used to save the flight data in a CSV file.
-import time  # Used to add the current time to each record.
+import csv
 
 
-# Save the drone's flight data while the test is running.
 class FlightLogs:
     """Write timestamped vehicle state samples to a CSV file."""
 
     def __init__(self, path):
         """Create a CSV file for the drone's flight data."""
-        # Open a new file that we can write flight data into.
-        self.file = open(path, 'w', newline='')
 
-        # Create the tool that writes rows into the CSV file.
+        self.file = open(
+            path,
+            'w',
+            newline='',
+            encoding='utf-8'
+        )
+
         self.writer = csv.writer(self.file)
 
-        # Add labels so each column in the file is easy to understand.
-        self.writer.writerow(['timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'mode', 'armed', 'landed'])
-
-    def record(self, vehicle):
-        """Save the drone's current state as one row in the CSV file."""
-
-        # Write the latest position, movement, and PX4 state.
         self.writer.writerow([
-            time.time(),
+            'sim_time_sec',
+            'sim_time_nanosec',
+            'x',
+            'y',
+            'z',
+            'vx',
+            'vy',
+            'vz',
+            'mode',
+            'armed',
+            'landed'
+        ])
+
+        self.last_timestamp = None
+
+    def record(self, vehicle, force=False):
+        """Save the drone's latest state if it has a new timestamp."""
+
+        stamp = vehicle.pose.header.stamp
+
+        timestamp = (
+            stamp.sec,
+            stamp.nanosec
+        )
+
+        # Do not save the same telemetry sample more than once.
+        if timestamp == self.last_timestamp and not force:
+            return False
+
+        self.last_timestamp = timestamp
+
+        self.writer.writerow([
+            stamp.sec,
+            stamp.nanosec,
+
             # Current position.
             vehicle.pose.pose.position.x,
             vehicle.pose.pose.position.y,
@@ -44,10 +73,11 @@ class FlightLogs:
             vehicle.is_landed
         ])
 
-        # Save the row now so it is not lost if the program stops.
         self.file.flush()
+
+        return True
 
     def close(self):
         """Close the CSV file when logging is finished."""
-        # Release the file after we are done writing to it.
+
         self.file.close()

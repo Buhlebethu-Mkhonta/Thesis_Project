@@ -6,7 +6,7 @@ model:
   variant: n
   device: cpu
   weights: models/yolo/yolo26n_final.pt
-  confidence_threshold: null   # freeze after pilot
+  confidence_threshold: 0.25  
   image_size: 640
 
 camera:
@@ -49,9 +49,7 @@ landing_status:
   - blocked
 
 repetitions:
-  per_visual_density_condition: 6
-  clear: 3
-  blocked: 3
-
+  per_condition: 3
+  
 randomization:
   seed_required: true
