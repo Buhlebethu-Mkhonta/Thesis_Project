@@ -1,3 +1,5 @@
+"""Expose semantic classes and YOLO IDs from an obstacle taxonomy file."""
+
 from pathlib import Path
 
 import yaml
@@ -8,6 +10,7 @@ class ObstacleTaxonomy:
     """
 
     def __init__(self,config_path):
+        """Load class IDs and object-type mappings from ``config_path``."""
         config_path = Path(config_path)
 
         with config_path.open("r", encoding="utf-8") as file:

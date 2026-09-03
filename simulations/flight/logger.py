@@ -9,6 +9,7 @@ import time  # Used to add the current time to each record.
 
 # Save the drone's flight data while the test is running.
 class FlightLogs:
+    """Write timestamped vehicle state samples to a CSV file."""
 
     def __init__(self, path):
         """Create a CSV file for the drone's flight data."""

@@ -1,3 +1,5 @@
+"""Run the ROS 2 takeoff-to-emergency-landing experiment sequence."""
+
 import time
 
 import rclpy
@@ -9,8 +11,10 @@ from .mavros_interface import MavrosInterface
 
 
 class EmergencyLanding(Node):
+    """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
     def __init__(self):
+        """Initialize the ROS node and its vehicle and MAVROS interfaces."""
         super().__init__('emergency_landing')
 
         # Load flight parameters from the central configuration.
@@ -27,6 +31,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def wait_until(self, condition, timeout, timeout_message):
+        """Process ROS events until ``condition`` succeeds or time expires."""
 
         start = time.monotonic()
 
@@ -45,6 +50,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def wait_for_connection(self):
+        """Wait briefly for MAVROS to report an active PX4 connection."""
 
         self.get_logger().info('Waiting for MAVROS/PX4 connection...')
 
@@ -60,6 +66,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def takeoff(self):
+        """Arm, request automatic takeoff, and wait for target altitude."""
 
         self.get_logger().info(f'Taking off to ' f'{self.config.target_altitude:.1f} m...')
 
@@ -86,6 +93,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def stabilize(self):
+        """Keep processing ROS events during the configured hover period."""
 
         self.get_logger().info(f'Stabilising for ' f'{self.config.stabilization_time:.1f} seconds...')
 
@@ -107,6 +115,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def trigger_emergency(self):
+        """Trigger the emergency response by requesting automatic landing."""
 
         self.get_logger().info('========================================')
 
@@ -123,6 +132,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def wait_for_landing(self):
+        """Wait for MAVROS to report that the vehicle has landed."""
 
         self.get_logger().info('Waiting for vehicle to land...')
 
@@ -138,6 +148,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def confirm_disarmed(self):
+        """Wait for automatic disarming, then request it manually if needed."""
 
         self.get_logger().info('Waiting for vehicle to disarm...')
 
@@ -158,6 +169,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def run(self):
+        """Run each experiment stage in order and stop on the first failure."""
 
         steps = [
 
@@ -218,6 +230,7 @@ class EmergencyLanding(Node):
 # ---------------------------------------------------------
 
 def main():
+    """Initialize ROS 2, execute the experiment, and clean up the node."""
 
     rclpy.init()
 

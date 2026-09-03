@@ -1,3 +1,5 @@
+"""Tests for deterministic, density-aware, and geometrically valid placement."""
+
 import math
 
 from experimental_pipeline.obstacle_placement import (ObstaclePlacementGenerator)
@@ -13,10 +15,12 @@ ASSET_FOOTPRINTS = {
 
 
 def scenario(obstacle_density=ObstacleDensity.LOW, target_landing_status=TargetLandingStatus.CLEAR):
+    """Build a nominal scenario with optional density and landing status."""
     return Scenario(visual_condition=VisualCondition.NOMINAL, obstacle_density=obstacle_density, target_landing_status=target_landing_status)
 
 
 def test_same_seed_produces_same_layout():
+    """Equal seeds and settings produce identical obstacle placements."""
     generator_a = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     generator_b = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
@@ -28,6 +32,7 @@ def test_same_seed_produces_same_layout():
 
 
 def test_low_density_generates_three_obstacles():
+    """Low-density scenarios contain three obstacles."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario())
@@ -36,6 +41,7 @@ def test_low_density_generates_three_obstacles():
 
 
 def test_medium_density_generates_six_obstacles():
+    """Medium-density scenarios contain six obstacles."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.MEDIUM))
@@ -44,6 +50,7 @@ def test_medium_density_generates_six_obstacles():
 
 
 def test_high_density_generates_nine_obstacles():
+    """High-density scenarios contain nine obstacles."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.HIGH))
@@ -52,6 +59,7 @@ def test_high_density_generates_nine_obstacles():
 
 
 def test_medium_density_uses_balanced_asset_assignment():
+    """Medium density completes two cycles through the configured assets."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.MEDIUM))
@@ -72,6 +80,7 @@ def test_medium_density_uses_balanced_asset_assignment():
 
 
 def test_high_density_uses_balanced_asset_assignment():
+    """High density completes three cycles through the configured assets."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.HIGH))
@@ -95,6 +104,7 @@ def test_high_density_uses_balanced_asset_assignment():
 
 
 def test_clear_layout_respects_obstacle_footprints():
+    """Clear layouts keep every full footprint beyond the safety margin."""
     landing_zone_radius = 3.0
     clearance_margin = 0.5
 
@@ -115,6 +125,7 @@ def test_clear_layout_respects_obstacle_footprints():
 
 
 def test_blocked_layout_has_geometric_overlap_with_landing_zone():
+    """Blocked layouts contain at least one footprint-zone intersection."""
     landing_zone_radius = 3.0
 
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS, landing_zone_radius_m=landing_zone_radius)
@@ -135,6 +146,7 @@ def test_blocked_layout_has_geometric_overlap_with_landing_zone():
 
 
 def test_placement_contains_asset_and_footprint_information():
+    """Placements retain their asset IDs and calibrated footprint radii."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario())
@@ -146,6 +158,7 @@ def test_placement_contains_asset_and_footprint_information():
 
 
 def test_different_seeds_produce_different_layouts():
+    """Changing the random seed changes the generated layout."""
     generator_a = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     generator_b = ObstaclePlacementGenerator(seed=1002, asset_footprints=ASSET_FOOTPRINTS)

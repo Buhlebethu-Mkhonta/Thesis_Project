@@ -1,3 +1,5 @@
+"""Tests for converting Gazebo coordinates into camera optical coordinates."""
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 

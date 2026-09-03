@@ -1,3 +1,5 @@
+"""Generate reproducible obstacle positions for experimental scenarios."""
+
 from dataclasses import dataclass
 import random
 import math
@@ -27,6 +29,7 @@ class ObstaclePlacementGenerator:
     """
 
     def __init__(self, seed, asset_footprints=None, landing_zone_radius_m=3.0, observation_width_m=20.0, observation_height_m=20.0, clearance_margin_m=0.5):
+        """Configure deterministic placement and landing-zone constraints."""
         # Use an independent random-number generator so placement is repeatable
         # for a given seed and does not affect Python's global random state.
         self.seed = seed
@@ -80,6 +83,7 @@ class ObstaclePlacementGenerator:
         return placements
 
     def _generate_blocking_obstacle(self, obstacle_id, asset_id, footprint_radius_m):
+        """Place one obstacle so its footprint intersects the landing zone."""
         # Pick a direction from the landing-zone center in radians.
         angle = self.rng.uniform(0.0, 2.0 * math.pi)
 
@@ -100,6 +104,7 @@ class ObstaclePlacementGenerator:
         return ObstaclePlacement(obstacle_id=obstacle_id, asset_id=asset_id, footprint_radius_m=footprint_radius_m, x=x, y=y)
 
     def _generate_clear_position(self, obstacle_id, asset_id, footprint_radius_m):
+        """Sample a position whose footprint clears the protected landing zone."""
         # The observation area is centered at (0, 0), so its coordinate bounds
         # extend by half of each configured dimension in both directions.
         half_width = self.observation_width_m / 2.0

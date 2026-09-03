@@ -1,15 +1,16 @@
+"""Convert ROS camera messages and save them as timestamped PNG frames."""
+
 import os
 import time
 
 import cv2
 from cv_bridge import CvBridge
 
-# Class to save camera frames as image files
 class CameraRecorder:
+    """Persist incoming ROS camera frames as OpenCV image files."""
+
     def __init__(self,output_dir):
-        """
-        Save the camera frames as images.
-        """
+        """Prepare ``output_dir`` and the ROS-to-OpenCV image converter."""
 
         self.output_dir = output_dir
         self.bridge = CvBridge()  # Bridge to convert ROS image messages to OpenCV format
@@ -20,10 +21,7 @@ class CameraRecorder:
 
 
     def record(self,image_msg):
-        """
-        Converts the ROS Image messages into openCV images and the saves them
-        to disk
-        """
+        """Convert and save one ROS image, returning whether it succeeded."""
 
         # Convert ROS image message to OpenCV format
         try:

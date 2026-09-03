@@ -1,3 +1,5 @@
+"""Tests that obstacle asset metadata is complete and taxonomy-consistent."""
+
 from pathlib import Path
 
 import pytest
@@ -46,17 +48,20 @@ EXPECTED_ASSETS = {
 
 @pytest.fixture(scope="module")
 def assets():
+    """Load the obstacle asset mapping once for this test module."""
     with ASSET_CONFIG_PATH.open(encoding="utf-8") as config_file:
         return yaml.safe_load(config_file)["assets"]
 
 
 @pytest.fixture(scope="module")
 def object_types():
+    """Load the taxonomy's object-type mapping once for this test module."""
     with TAXONOMY_CONFIG_PATH.open(encoding="utf-8") as config_file:
         return yaml.safe_load(config_file)["object_types"]
 
 
 def test_primary_asset_configuration_is_complete(assets):
+    """Primary assets exactly match their expected meshes and calibration."""
     assert set(assets) == set(EXPECTED_ASSETS)
 
     for asset_id, expected in EXPECTED_ASSETS.items():
@@ -73,6 +78,7 @@ def test_primary_asset_configuration_is_complete(assets):
 
 
 def test_primary_asset_taxonomy_is_consistent(assets, object_types):
+    """Each asset's semantic class agrees with the shared taxonomy."""
     for asset in assets.values():
         object_type = asset["object_type"]
 

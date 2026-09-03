@@ -1,3 +1,5 @@
+"""Geometry helpers for projecting 3D simulation data into camera images."""
+
 import numpy as np
 
 

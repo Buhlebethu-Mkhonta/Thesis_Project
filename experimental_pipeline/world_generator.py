@@ -1,3 +1,5 @@
+"""Build Gazebo SDF worlds from scenario settings and obstacle assets."""
+
 from copy import deepcopy
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -17,6 +19,7 @@ GENERATED_MODEL_PREFIX = "generated_obstacle_"
 
 
 def _build_model_element(obstacle_id, asset_id, asset, x, y):
+    """Create an SDF model element for one static obstacle mesh."""
     model = ET.Element("model", {"name": f"{GENERATED_MODEL_PREFIX}{obstacle_id}"})
 
     link = ET.SubElement(model, "link", {"name": "link"})
@@ -65,6 +68,11 @@ def _build_model_element(obstacle_id, asset_id, asset, x, y):
 
 
 def generate_world(scenario, seed, output_path=None, base_world_path=None):
+    """Generate and save a deterministic SDF world for one scenario and seed.
+
+    The base world's environment and plugins are preserved while generated
+    obstacle model elements are appended. The resulting path is returned.
+    """
     assets = load_obstacle_assets()
 
     asset_footprints = {

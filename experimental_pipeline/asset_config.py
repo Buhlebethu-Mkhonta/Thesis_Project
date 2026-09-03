@@ -1,3 +1,5 @@
+"""Load and validate the obstacle assets used by generated experiment worlds."""
+
 from pathlib import Path
 
 import yaml
@@ -10,6 +12,12 @@ DEFAULT_ASSET_CONFIG_PATH = (
 
 
 def load_obstacle_assets(config_path=None):
+    """Return validated obstacle definitions from a YAML configuration file.
+
+    The default project configuration is used when config_path is omitted.
+    A ValueError is raised when an asset is missing placement or calibration
+    data required by the world generator.
+    """
     path = (
         Path(config_path)
         if config_path is not None
@@ -50,6 +58,7 @@ def load_obstacle_assets(config_path=None):
 
 
 def load_asset_footprints(config_path=None):
+    """Return each configured asset ID and its calibrated footprint radius."""
     assets = load_obstacle_assets(config_path)
 
     return {

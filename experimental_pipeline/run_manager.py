@@ -1,3 +1,5 @@
+"""Coordinate creation and metadata initialization for an experiment run."""
+
 from experimental_pipeline.run_directory import RunDirectory
 
 
@@ -8,6 +10,7 @@ class RunManager:
     """
 
     def __init__(self, base_directory, metadata):
+        """Associate run metadata with its intended output directory tree."""
         self.metadata = metadata
 
         self.run_directory = RunDirectory(base_directory=base_directory, run_id=metadata.run_id)

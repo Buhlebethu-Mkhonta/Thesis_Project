@@ -1,9 +1,11 @@
+"""Central configuration values for the emergency-landing flight sequence."""
+
 from dataclasses import dataclass
 
 
-# Keep the flight settings in one place.
 @dataclass
 class FlightConfig:
+    """Collect target, timeout, stabilization, and logging flight settings."""
 
     # Height the drone should reach, in metres.
     target_altitude: float = 20

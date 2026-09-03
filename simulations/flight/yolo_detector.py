@@ -1,3 +1,5 @@
+"""Run YOLO inference on Gazebo camera frames and publish ROS 2 results."""
+
 import sys
 import time
 from pathlib import Path
@@ -16,8 +18,10 @@ from .camera_interface import CameraInterface
 
 
 class YOLOCameraTest(Node):
+    """Detect objects in camera frames and publish images and performance data."""
 
     def __init__(self, world):
+        """Initialize camera input, the YOLO model, and result publishers."""
         super().__init__('yolo_camera_test')
 
         self.world = world
@@ -33,7 +37,7 @@ class YOLOCameraTest(Node):
         # Load YOLO model
         # -------------------------------------------------
 
-        self.model = YOLO(str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolov8n.pt'))
+        self.model = YOLO(str(Path(__file__).resolve().parents[2] / 'models' / 'yolo' / 'yolo26n.pt'))
 
         # -------------------------------------------------
         # ROS 2 publishers
@@ -85,6 +89,7 @@ class YOLOCameraTest(Node):
         self.subscription = self.create_subscription(Image, self.camera.camera_topic, self.image_callback, 10)
 
     def image_callback(self, msg):
+        """Run inference for one ROS image and publish its results and timing."""
 
         # -------------------------------------------------
         # ROS Image -> OpenCV
@@ -236,6 +241,7 @@ class YOLOCameraTest(Node):
 
 
 def main():
+    """Start the detector node for the world named on the command line."""
 
     # -----------------------------------------------------
     # Check command-line arguments

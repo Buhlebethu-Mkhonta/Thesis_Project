@@ -1,3 +1,5 @@
+"""Define the controlled conditions that make up an experiment scenario."""
+
 from dataclasses import dataclass
 from enum import Enum
 
@@ -38,10 +40,10 @@ class Scenario:
 
     @property
     def obstacle_count(self):
+        """Return the number of obstacles assigned to this density level."""
         return OBSTACLE_COUNTS[self.obstacle_density]
 
     @property
     def scenario_id(self):
         """Returns a unique identifier for the scenario."""
         return f"{self.visual_condition.value}_{self.obstacle_density.value}_{self.target_landing_status.value}"
-

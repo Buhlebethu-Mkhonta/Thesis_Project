@@ -1,3 +1,5 @@
+"""Classify Gazebo model instances using the configured obstacle taxonomy."""
+
 import os
 import re
 from pathlib import Path
@@ -9,6 +11,7 @@ class GroundTruthObject:
     """A Gazebo model matched to a YOLO class."""
 
     def __init__(self, model_name, object_type, semantic_class, class_id, position=None, orientation=None):
+        """Store a model's simulation identity, class, and optional pose."""
         self.model_name = model_name
         self.object_type = object_type
         self.semantic_class = semantic_class
@@ -17,6 +20,7 @@ class GroundTruthObject:
         self.orientation = orientation
 
     def __repr__(self):
+        """Return a concise representation useful in logs and debugging."""
         return (f"GroundTruthObject(" f"model='{self.model_name}', " f"type='{self.object_type}', " f"class='{self.semantic_class}', " f"class_id={self.class_id}, " f"position={self.position})")
 
 
@@ -24,6 +28,7 @@ class ObjectExtractor:
     """Map Gazebo names such as ``tree_001`` to YOLO classes."""
 
     def __init__(self, taxonomy_path=None):
+        """Load the default taxonomy or a caller-supplied YAML taxonomy."""
 
         if taxonomy_path is None:
             taxonomy_path = Path(__file__).resolve().parents[1] / "configs" / "obstacle_classes.yaml"

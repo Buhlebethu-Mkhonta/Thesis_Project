@@ -1,7 +1,10 @@
+"""Tests for loading and validating configured obstacle assets."""
+
 from experimental_pipeline.asset_config import (load_obstacle_assets, load_asset_footprints)
 
 
 def test_obstacle_assets_load_from_default_config():
+    """The default configuration exposes every primary obstacle asset."""
     assets = load_obstacle_assets()
 
     assert set(assets) == {
@@ -12,6 +15,7 @@ def test_obstacle_assets_load_from_default_config():
 
 
 def test_asset_footprints_load_from_default_config():
+    """Footprint loading returns the calibrated radius for each asset."""
     footprints = load_asset_footprints()
 
     assert footprints == {
@@ -22,6 +26,7 @@ def test_asset_footprints_load_from_default_config():
 
 
 def test_loaded_assets_are_fully_calibrated():
+    """Every loaded asset has the placement calibration required for worlds."""
     assets = load_obstacle_assets()
 
     for asset in assets.values():

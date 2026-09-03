@@ -1,73 +1,65 @@
+"""Subscribe to Gazebo camera images and intrinsic calibration data."""
+
 from sensor_msgs.msg import Image, CameraInfo
 import numpy as np
 
 from rclpy.qos import (QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy)
 
 class CameraInterface:
-    """
-    THis class subscribes to the camera image topic for
-    selected world and then stores the latest camera frame
-    """
+    """Store the latest image and calibration from a world's Gazebo camera."""
 
     def __init__(self,node,world):
-        """
-        node: The ROS2 node that will be used
-        World: Nma eof the simulated world that os currently being simulated
-        """
+        """Create camera subscriptions through ``node`` for ``world``."""
 
         self.node = node
         self.world = world
 
-        #the cemara topic has the nae of the world.
-        #{world} allows for code reusabilty for all worlds without changing the topic
+        # The world name is part of Gazebo's camera topic, allowing the same
+        # interface to work with every generated experiment world.
 
         self.camera_topic = (
             f'/world/{world}/model/x500_mono_cam_down_0/'
             'link/camera_link/sensor/camera/image'
        )
 
-        # Store the recent camera image. None means no frame received yet
+        # ``None`` indicates that no camera frame has arrived yet.
         self.latest_image = None
 
-        #Count the number of camera  frames received
+        # Count every received frame for monitoring and diagnostics.
         self.frame_count = 0
 
-        # Store the most recent Camera calibration Information
+        # Store the most recent intrinsic camera calibration.
         self.camera_info = CameraInfo()
 
 
-        #create camera subscription
-        #Gazebo uses the Best_reliabilty for cemara topics
+        # Gazebo camera streams use best-effort delivery rather than blocking
+        # while waiting for dropped sensor messages.
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE, history=HistoryPolicy.KEEP_LAST, depth=10)
         node.create_subscription(Image, self.camera_topic, self.image_callback, qos)
 
-        #Camera information topic
+        # Subscribe separately to the camera's intrinsic calibration topic.
         node.create_subscription(CameraInfo, f'/world/{world}/model/x500_mono_cam_down_0/' 'link/camera_link/sensor/camera/camera_info', self.camera_info_callback, qos)
 
         self.node.get_logger().info(f'Camera Interface started for world: {world}')
         self.node.get_logger().info(f'Camera topic:{self.camera_topic}')
 
     def image_callback(self,msg):
-        """
-        THis function is called when when a new image is gotten from gazebo,and the
-        latest images replaces the previous one.
-        """
+        """Replace the stored frame when Gazebo publishes a new image."""
         self.latest_image =msg
         self.frame_count += 1
 
     def camera_info_callback(self,msg):
-        """Called when new camera calibration information is received"""
+        """Store newly received camera calibration information."""
         self.camera_info = msg
 
     @property
     def image_received(self):
-        """
-        Returns True if one or more images have been received
-        """
+        """Return whether at least one image has been received."""
         return self.latest_image is not None
 
     @property
     def image_width(self):
+        """Return the latest image width, or zero before the first frame."""
         if self.latest_image is None:
             return 0
 
@@ -75,6 +67,7 @@ class CameraInterface:
 
     @property
     def image_height(self):
+        """Return the latest image height, or zero before the first frame."""
         if self.latest_image is None:
             return 0
 
@@ -82,12 +75,12 @@ class CameraInterface:
 
     @property
     def fx(self):
-        """Returns horizontal focal length"""
+        """Return the horizontal focal length in pixels."""
         return self.camera_info.k[0]
 
     @property
     def fy(self):
-        """Returns vertical focal length of the camera"""
+        """Return the vertical focal length in pixels."""
         return self.camera_info.k[4]
 
     @property
@@ -103,19 +96,12 @@ class CameraInterface:
 
     @property
     def camera_calibrated(self):
-        """
-        Returns True once valid camera calibration
-        information has been received.
-        """
+        """Return whether valid image dimensions and focal lengths are known."""
 
         return (self.camera_info.width > 0 and self.camera_info.height > 0 and self.camera_info.k[0] > 0 and self.camera_info.k[4] > 0)
 
     @property
     def camera_matrix(self):
-        """
-        Returns the 3x3 camera intrinsic matrix
-        from the current CameraInfo message.
-        """
+        """Return the 3-by-3 intrinsic matrix from the latest calibration."""
 
         return np.array([[self.fx, 0.0, self.cx], [0.0, self.fy, self.cy], [0.0, 0.0, 1.0], ], dtype=float)
-

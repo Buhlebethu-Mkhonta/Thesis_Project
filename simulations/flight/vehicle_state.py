@@ -1,3 +1,5 @@
+"""Subscribe to MAVROS telemetry and expose the latest vehicle state."""
+
 from mavros_msgs.msg import State, ExtendedState  # Drone state messages from MAVROS.
 from geometry_msgs.msg import PoseStamped, TwistStamped  # Position and velocity messages.
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
@@ -13,6 +15,7 @@ class VehicleState:
     """
 
     def __init__(self, node):
+        """Create telemetry subscriptions using the supplied ROS 2 node."""
 
         # Use the same message settings that MAVROS uses for telemetry.
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE, history=HistoryPolicy.KEEP_LAST, depth=10)
@@ -63,9 +66,7 @@ class VehicleState:
 
     @property
     def vertical_velocity(self):
-        """
-        Returns the current vertical velocity of drone in meters
-        """
+        """Return the drone's current vertical velocity in metres per second."""
         return self.twist.twist.linear.z
 
     @property

@@ -86,14 +86,14 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/100 x 100 grass plane.glb</uri>
+              <uri>../models/props/100 x 100 grass plane.glb</uri>
             </mesh>
           </geometry>
         </visual>
         <collision name='collision'>
           <geometry>
             <mesh>
-              <uri>file:///home/buhle/Thesis-Project/simulations/models/props/100 x 100 grass plane.glb</uri>
+              <uri>../models/props/100 x 100 grass plane.glb</uri>
             </mesh>
           </geometry>
         </collision>

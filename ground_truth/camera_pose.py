@@ -1,3 +1,5 @@
+"""Transform simulated drone poses into world-space camera poses."""
+
 import numpy as np
 
 from scipy.spatial.transform import Rotation
@@ -7,6 +9,7 @@ class CameraPose:
     """Convert the drone pose into the fixed camera pose."""
 
     def __init__(self):
+        """Initialize the fixed X500 camera mount and empty drone pose."""
         # X500 camera mount: 0.1 m above the drone origin.
         self.camera_position_body = np.array([0.0, 0.0, 0.1], dtype=float)
 

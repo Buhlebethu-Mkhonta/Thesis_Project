@@ -1,3 +1,4 @@
+"""Project simulated obstacles into images and save YOLO annotations."""
 
 from pathlib import Path
 
@@ -12,6 +13,7 @@ class GroundTruthGenerator:
     """Turn Gazebo obstacle positions into YOLO annotations."""
 
     def __init__(self, image_width=640, image_height=480, horizontal_fov=np.deg2rad(90.0), taxonomy_path=None):
+        """Configure image geometry, camera pose tracking, and object taxonomy."""
         self.image_width = image_width
         self.image_height = image_height
 

@@ -1,8 +1,11 @@
+"""Send vehicle arming and mode requests through MAVROS services."""
+
 import rclpy
 from mavros_msgs.srv import CommandBool, SetMode
 
 
 class MavrosInterface:
+    """Wrap the MAVROS service clients used by the flight experiment."""
 
     def __init__(self, node):
         """

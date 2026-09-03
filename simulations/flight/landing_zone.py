@@ -1,3 +1,5 @@
+"""Represent a candidate landing zone and its current safety assessment."""
+
 from dataclasses import dataclass
 from enum import Enum
 
@@ -23,14 +25,13 @@ class LandingZone:
     status: LandingZoneStatus = LandingZoneStatus.UNKNOWN
 
     def mark_clear(self):
-        """Markes the landing zone clear of no obstacles are found"""
+        """Mark the landing zone clear when no obstacles are found."""
         self.status = LandingZoneStatus.CLEAR
 
     def mark_blocked(self):
-        """Marks landing zone as blocked if obstacles are detected"""
+        """Mark the landing zone blocked when obstacles are detected."""
         self.status = LandingZoneStatus.BLOCKED
 
     def is_safe(self):
-        """Returns true if the landing zone is considered to be safe for landing"""
+        """Return whether the landing zone is currently safe for landing."""
         return self.status == LandingZoneStatus.CLEAR
-
