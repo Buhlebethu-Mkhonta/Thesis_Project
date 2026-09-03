@@ -35,8 +35,9 @@ class YOLOCameraTest(Node):
 
         self.frames_directory = None
         self.predictions_file = None
-        self. timing_file = None
+        self.timing_file = None
         self.timing_writer = None
+        self.predictions_writer = None
         self.bridge = CvBridge()
 
         # -------------------------------------------------
@@ -59,7 +60,7 @@ class YOLOCameraTest(Node):
             predictions_directory.mkdir(parents=True, exist_ok=True)
             timing_directory.mkdir(parents=True, exist_ok=True)
             self.predictions_file = open(
-                predictions_directory / "predictions.csv", mode="w", newline=""
+                predictions_directory / "predictions.csv", mode="w", newline="",encoding="utf-8"
             )
             self.predictions_writer = csv.writer(self.predictions_file)
 
@@ -77,7 +78,7 @@ class YOLOCameraTest(Node):
             ])
 
             self.timing_file = open(
-                timing_directory / "timing.csv", mode="w", newline=""
+                timing_directory / "inference.csv", mode="w", newline="", encoding="utf-8"
             )
 
             self.timing_writer = csv.writer(self.timing_file)
@@ -366,7 +367,7 @@ def main():
     # Check command-line arguments
     # -----------------------------------------------------
 
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2,3):
 
         print(
             "Usage: "
