@@ -192,45 +192,6 @@ class EmergencyLanding(Node):
     # Emergency trigger
     # ---------------------------------------------------------
 
-    def trigger_emergency(self):
-        """Trigger the emergency response by requesting automatic landing."""
-
-        self.get_logger().info(
-            '========================================'
-        )
-
-        self.get_logger().info(
-            'EMERGENCY LANDING TRIGGERED'
-        )
-
-        self.get_logger().info(
-            'Requesting PX4 AUTO.LAND...'
-        )
-
-        self.get_logger().info(
-            '========================================'
-        )
-
-        # Start the evaluation window before requesting
-        # automatic landing so the first descent frames
-        # are not missed.
-        self.set_record_active(True)
-
-        success = self.mavros.set_mode(
-            'AUTO.LAND'
-        )
-
-        # Stop recording if the emergency landing
-        # command fails.
-        if not success:
-            self.set_record_active(False)
-
-        return success
-
-    # ---------------------------------------------------------
-    # Landing
-    # ---------------------------------------------------------
-
     def wait_for_landing(self):
         """Wait for MAVROS to report that the vehicle has landed."""
 
@@ -242,6 +203,8 @@ class EmergencyLanding(Node):
 
         success = False
 
+        evaluation_active = True
+
         while (
             time.monotonic() - start
             < self.config.landing_timeout
@@ -252,20 +215,45 @@ class EmergencyLanding(Node):
                 timeout_sec=0.1
             )
 
+            # Keep telemetry running all the way to touchdown.
             if self.flight_logs is not None:
                 self.flight_logs.record(
                     self.vehicle
                 )
 
+            # Stop detector evaluation once the drone
+            # reaches the minimum evaluation altitude.
+            if (
+                evaluation_active
+                and self.vehicle.altitude
+                <= self.config.evaluation_min_altitude
+            ):
+
+                self.get_logger().info(
+                    f'Minimum evaluation altitude reached: '
+                    f'{self.vehicle.altitude:.2f} m'
+                )
+
+                self.set_record_active(False)
+
+                evaluation_active = False
+
+            # Continue monitoring the vehicle until
+            # actual landing is detected.
             if self.vehicle.is_landed:
+
                 success = True
+
                 break
 
         if success:
+
             self.get_logger().info(
                 'Landing detected.'
             )
+
             if self.flight_logs is not None:
+
                 self.flight_logs.record(
                     self.vehicle,
                     force=True
@@ -277,9 +265,12 @@ class EmergencyLanding(Node):
                 'Landing timeout: landed state was not detected.'
             )
 
-        # End the evaluation window whether landing
-        # succeeds or times out.
-        self.set_record_active(False)
+        # Safety fallback:
+        # ensure recording is stopped if the vehicle never
+        # crossed the configured altitude threshold.
+        if evaluation_active:
+
+            self.set_record_active(False)
 
         return success
 

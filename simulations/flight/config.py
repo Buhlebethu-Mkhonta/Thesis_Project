@@ -23,3 +23,6 @@ class FlightConfig:
 
     # Time between saved flight records.
     log_interval: float = 0.05
+
+    #Lowest altitude used for detector evaluation
+    evaluation_min_altitude: float = 5.0

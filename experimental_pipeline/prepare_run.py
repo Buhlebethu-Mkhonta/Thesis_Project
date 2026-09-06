@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--visual-condition", required=True)
     parser.add_argument("--obstacle-density",required=True)
-    parser.add_argument("--landing-zone",required=True)
+    parser.add_argument("--landing-status",required=True)
     parser.add_argument("--run-directory", required=True)
 
     args = parser.parse_args()
