@@ -8,14 +8,18 @@ from pathlib import Path
 import cv2
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import (
+    QoSProfile,
+    ReliabilityPolicy,
+    HistoryPolicy,
+    DurabilityPolicy,
+)
 
 from cv_bridge import CvBridge
 from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Int32, Float32
 
 from ultralytics import YOLO
-
-from .camera_interface import CameraInterface
 
 
 class YOLOCameraTest(Node):
@@ -54,10 +58,13 @@ class YOLOCameraTest(Node):
 
 
         # -------------------------------------------------
-        # Camera interface
+        # Gazebo camera topic
         # -------------------------------------------------
 
-        self.camera = CameraInterface(self,world)
+        self.camera_topic = (
+            f"/world/{world}/model/x500_mono_cam_down_0/"
+            "link/camera_link/sensor/camera/image"
+        )
 
 
         # -------------------------------------------------
@@ -286,11 +293,19 @@ class YOLOCameraTest(Node):
         # Subscribe to Gazebo camera
         # -------------------------------------------------
 
+        # Keep only the newest pending frame while inference is busy.
+        camera_qos = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE,
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+        )
+
         self.subscription = self.create_subscription(
             Image,
-            self.camera.camera_topic,
+            self.camera_topic,
             self.image_callback,
-            10
+            camera_qos
         )
 
 
