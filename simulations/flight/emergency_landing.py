@@ -17,8 +17,9 @@ from .logger import FlightLogs
 class EmergencyLanding(Node):
     """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
-    def __init__(self,run_directory=None):
+    def __init__(self, run_directory=None):
         """Initialize the ROS node and its vehicle and MAVROS interfaces."""
+
         super().__init__('emergency_landing')
 
         # Load flight parameters from the central configuration.
@@ -38,10 +39,18 @@ class EmergencyLanding(Node):
 
         if self.run_directory is not None:
 
-            telemetry_directory = self.run_directory / "telemetry"
-            telemetry_directory.mkdir(parents=True, exist_ok=True)
+            telemetry_directory = (
+                self.run_directory / "telemetry"
+            )
 
-            self.flight_logs = FlightLogs( telemetry_directory / "flight.csv")
+            telemetry_directory.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            self.flight_logs = FlightLogs(
+                telemetry_directory / "flight.csv"
+            )
 
         # Experiment recording trigger.
         self.recording_pub = self.create_publisher(
@@ -50,25 +59,41 @@ class EmergencyLanding(Node):
             10
         )
 
-        self.get_logger().info('Emergency landing experiment initialized.')
+        self.get_logger().info(
+            'Emergency landing experiment initialized.'
+        )
 
     # ---------------------------------------------------------
     # Wait helper
     # ---------------------------------------------------------
 
-    def wait_until(self, condition, timeout, timeout_message):
-        """Process ROS events until ``condition`` succeeds or time expires."""
+    def wait_until(
+        self,
+        condition,
+        timeout,
+        timeout_message
+    ):
+        """Process ROS events until condition succeeds or time expires."""
 
         start = time.monotonic()
 
-        while time.monotonic() - start < timeout:
+        while (
+            time.monotonic() - start
+            < timeout
+        ):
 
-            rclpy.spin_once(self, timeout_sec=0.1)
+            rclpy.spin_once(
+                self,
+                timeout_sec=0.1
+            )
 
             if condition():
                 return True
 
-        self.get_logger().error(timeout_message)
+        self.get_logger().error(
+            timeout_message
+        )
+
         return False
 
     # ---------------------------------------------------------
@@ -76,9 +101,11 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def wait_for_connection(self):
-        """Wait briefly for MAVROS to report an active PX4 connection."""
+        """Wait for MAVROS to report an active PX4 connection."""
 
-        self.get_logger().info('Waiting for MAVROS/PX4 connection...')
+        self.get_logger().info(
+            'Waiting for MAVROS/PX4 connection...'
+        )
 
         success = self.wait_until(
             lambda: self.vehicle.is_connected,
@@ -87,6 +114,7 @@ class EmergencyLanding(Node):
         )
 
         if success:
+
             self.get_logger().info(
                 'MAVROS/PX4 connection established.'
             )
@@ -107,16 +135,22 @@ class EmergencyLanding(Node):
 
         # Arm vehicle.
         if not self.mavros.arm():
+
             self.get_logger().error(
                 'Failed to arm vehicle.'
             )
+
             return False
 
         # Request PX4 automatic takeoff.
-        if not self.mavros.set_mode('AUTO.TAKEOFF'):
+        if not self.mavros.set_mode(
+            'AUTO.TAKEOFF'
+        ):
+
             self.get_logger().error(
                 'Failed to enter AUTO.TAKEOFF.'
             )
+
             return False
 
         # Wait until target altitude is reached.
@@ -130,6 +164,7 @@ class EmergencyLanding(Node):
         )
 
         if success:
+
             self.get_logger().info(
                 'Target altitude reached.'
             )
@@ -141,7 +176,7 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
 
     def stabilize(self):
-        """Keep processing ROS events during the configured hover period."""
+        """Keep processing ROS events during the hover period."""
 
         self.get_logger().info(
             f'Stabilising for '
@@ -170,13 +205,19 @@ class EmergencyLanding(Node):
     # Experiment recording trigger
     # ---------------------------------------------------------
 
-    def set_record_active(self, active: bool):
+    def set_record_active(
+        self,
+        active: bool
+    ):
         """Tell experiment recorders whether the evaluation window is active."""
 
         msg = Bool()
+
         msg.data = active
 
-        self.recording_pub.publish(msg)
+        self.recording_pub.publish(
+            msg
+        )
 
         state = (
             'STARTED'
@@ -190,6 +231,50 @@ class EmergencyLanding(Node):
 
     # ---------------------------------------------------------
     # Emergency trigger
+    # ---------------------------------------------------------
+
+    def trigger_emergency(self):
+        """Trigger the emergency response by requesting automatic landing."""
+
+        self.get_logger().info(
+            '========================================'
+        )
+
+        self.get_logger().info(
+            'EMERGENCY LANDING TRIGGERED'
+        )
+
+        self.get_logger().info(
+            'Requesting PX4 AUTO.LAND...'
+        )
+
+        self.get_logger().info(
+            '========================================'
+        )
+
+        # Start the evaluation window before requesting
+        # automatic landing so the first descent frames
+        # are not missed.
+        self.set_record_active(
+            True
+        )
+
+        success = self.mavros.set_mode(
+            'AUTO.LAND'
+        )
+
+        # Stop recording if the emergency landing
+        # command fails.
+        if not success:
+
+            self.set_record_active(
+                False
+            )
+
+        return success
+
+    # ---------------------------------------------------------
+    # Landing
     # ---------------------------------------------------------
 
     def wait_for_landing(self):
@@ -217,6 +302,7 @@ class EmergencyLanding(Node):
 
             # Keep telemetry running all the way to touchdown.
             if self.flight_logs is not None:
+
                 self.flight_logs.record(
                     self.vehicle
                 )
@@ -234,7 +320,9 @@ class EmergencyLanding(Node):
                     f'{self.vehicle.altitude:.2f} m'
                 )
 
-                self.set_record_active(False)
+                self.set_record_active(
+                    False
+                )
 
                 evaluation_active = False
 
@@ -266,11 +354,13 @@ class EmergencyLanding(Node):
             )
 
         # Safety fallback:
-        # ensure recording is stopped if the vehicle never
-        # crossed the configured altitude threshold.
+        # ensure recording is stopped if the vehicle
+        # never crossed the configured altitude threshold.
         if evaluation_active:
 
-            self.set_record_active(False)
+            self.set_record_active(
+                False
+            )
 
         return success
 
@@ -292,9 +382,11 @@ class EmergencyLanding(Node):
         )
 
         if success:
+
             self.get_logger().info(
                 'Vehicle disarmed.'
             )
+
             return True
 
         # If PX4 did not automatically disarm,
@@ -386,12 +478,17 @@ class EmergencyLanding(Node):
 def main():
     """Initialize ROS 2, execute the experiment, and clean up the node."""
 
-    if len(sys.argv) not in (1, 2):
+    if len(sys.argv) not in (
+        1,
+        2
+    ):
+
         print(
             "Usage: "
             "python -m simulations.flight.emergency_landing "
             "[<run_directory>]"
         )
+
         return
 
     run_directory = (
@@ -431,11 +528,13 @@ def main():
     finally:
 
         if node.flight_logs is not None:
-            node.flight_logs.file.close()
+
+            node.flight_logs.close()
 
         node.destroy_node()
 
         if rclpy.ok():
+
             rclpy.shutdown()
 
 

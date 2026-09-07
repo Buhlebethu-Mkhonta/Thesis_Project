@@ -1,0 +1,12 @@
+classes:
+  person: 0
+  vehicle: 1
+
+object_types:
+  person: person
+  human: person
+
+  car: vehicle
+  van: vehicle
+  truck: vehicle
+  vehicle: vehicle

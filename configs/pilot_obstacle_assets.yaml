@@ -1,0 +1,20 @@
+assets:
+  person_01:
+    object_type: person
+    class: person
+    mesh: simulations/models/human/person_01.glb
+    footprint_radius_m: 0.43
+    z_m: 0.001
+    roll: 1.5708
+    pitch: 0.0
+    yaw: 0.0
+
+  van_01:
+    object_type: van
+    class: vehicle
+    mesh: simulations/models/vehicle/van_01.glb
+    footprint_radius_m: 3.08
+    z_m: 0.002
+    roll: 1.5708
+    pitch: 0.0
+    yaw: 0.0

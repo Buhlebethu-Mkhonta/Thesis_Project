@@ -11,6 +11,16 @@ RUN_ID="${2:-}"
 
 SCRIPT_DIR="$(dirname "$0")"
 
+
+#===============================================================================================
+# Experimental detector configuration
+#===============================================================================================
+
+MODEL_PATH="models/yolo/visdrone_person_vehicle_pilot.pt"
+
+MODEL_FILE="$THESIS_PROJECT/$MODEL_PATH"
+
+
 #===============================================================================================
 # Check arguments
 #===============================================================================================
@@ -28,9 +38,28 @@ if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
     echo ""
 
     exit 1
+
 fi
 
+
+#===============================================================================================
+# Verify model exists
+#===============================================================================================
+
+if [ ! -f "$MODEL_FILE" ]; then
+
+    echo ""
+    echo "Error: YOLO model not found:"
+    echo "$MODEL_FILE"
+    echo ""
+
+    exit 1
+
+fi
+
+
 RUN_DIR="$THESIS_PROJECT/results/$RUN_ID"
+
 
 #===============================================================================================
 # Extract scenario metadata from world name
@@ -40,11 +69,13 @@ SEED="${WORLD##*_seed_}"
 
 SCENARIO_ID="${WORLD%_seed_*}"
 
+
 if [[ "$SCENARIO_ID" == reduced_visibility_* ]]; then
 
     VISUAL_CONDITION="reduced_visibility"
 
     REMAINDER="${SCENARIO_ID#reduced_visibility_}"
+
 
 elif [[ "$SCENARIO_ID" == low_light_* ]]; then
 
@@ -52,11 +83,13 @@ elif [[ "$SCENARIO_ID" == low_light_* ]]; then
 
     REMAINDER="${SCENARIO_ID#low_light_}"
 
+
 elif [[ "$SCENARIO_ID" == nominal_* ]]; then
 
     VISUAL_CONDITION="nominal"
 
     REMAINDER="${SCENARIO_ID#nominal_}"
+
 
 else
 
@@ -64,11 +97,14 @@ else
     echo "$WORLD"
 
     exit 1
+
 fi
+
 
 OBSTACLE_DENSITY="${REMAINDER%%_*}"
 
 LANDING_STATUS="${REMAINDER##*_}"
+
 
 #===============================================================================================
 # Validate scenario metadata
@@ -89,6 +125,7 @@ case "$OBSTACLE_DENSITY" in
 
 esac
 
+
 case "$LANDING_STATUS" in
 
     clear|blocked)
@@ -104,13 +141,16 @@ case "$LANDING_STATUS" in
 
 esac
 
+
 if ! [[ "$SEED" =~ ^[0-9]+$ ]]; then
 
     echo "Error: invalid seed extracted from world name:"
     echo "$SEED"
 
     exit 1
+
 fi
+
 
 #===============================================================================================
 # Experiment information
@@ -130,8 +170,11 @@ echo "Obstacle density   : $OBSTACLE_DENSITY"
 echo "Landing status     : $LANDING_STATUS"
 echo "Seed               : $SEED"
 echo ""
+echo "YOLO model         : $MODEL_PATH"
+echo ""
 echo "========================================="
 echo ""
+
 
 #===============================================================================================
 # Prepare run directory
@@ -145,23 +188,33 @@ if [ -d "$RUN_DIR" ]; then
     echo "Refusing to overwrite experimental data."
 
     exit 1
+
 fi
 
+
 mkdir -p "$RUN_DIR/frames"
+
 mkdir -p "$RUN_DIR/ground_truth"
+
 mkdir -p "$RUN_DIR/predictions"
+
 mkdir -p "$RUN_DIR/telemetry"
+
 mkdir -p "$RUN_DIR/timing"
+
 mkdir -p "$RUN_DIR/world"
+
 
 echo "Run directory prepared."
 echo ""
+
 
 #===============================================================================================
 # Preserve exact generated world
 #===============================================================================================
 
 WORLD_FILE="$THESIS_PROJECT/simulations/worlds/$WORLD.sdf"
+
 
 if [ ! -f "$WORLD_FILE" ]; then
 
@@ -171,12 +224,16 @@ if [ ! -f "$WORLD_FILE" ]; then
     rm -rf "$RUN_DIR"
 
     exit 1
+
 fi
+
 
 cp "$WORLD_FILE" "$RUN_DIR/world/"
 
+
 echo "World snapshot saved."
 echo ""
+
 
 #===============================================================================================
 # Save run metadata
@@ -184,7 +241,9 @@ echo ""
 
 echo "Creating run metadata..."
 
+
 cd "$THESIS_PROJECT"
+
 
 uv run python -m experimental_pipeline.prepare_run \
     --run-id "$RUN_ID" \
@@ -194,7 +253,9 @@ uv run python -m experimental_pipeline.prepare_run \
     --visual-condition "$VISUAL_CONDITION" \
     --obstacle-density "$OBSTACLE_DENSITY" \
     --landing-status "$LANDING_STATUS" \
+    --model-path "$MODEL_PATH" \
     --run-directory "$RUN_DIR"
+
 
 if [ $? -ne 0 ]; then
 
@@ -204,10 +265,13 @@ if [ $? -ne 0 ]; then
     rm -rf "$RUN_DIR"
 
     exit 1
+
 fi
+
 
 echo "Run metadata created."
 echo ""
+
 
 #===============================================================================================
 # Launch Gazebo
@@ -215,8 +279,10 @@ echo ""
 
 echo "Launching Gazebo..."
 
+
 gnome-terminal --tab --title="Gazebo" \
 -- bash -c "$SCRIPT_DIR/launch_gazebo.sh '$WORLD'; exec bash"
+
 
 if gz world -l >/dev/null 2>&1; then
 
@@ -240,8 +306,10 @@ else
 
 fi
 
+
 echo "Gazebo is ready."
 echo ""
+
 
 #===============================================================================================
 # Launch PX4
@@ -249,8 +317,10 @@ echo ""
 
 echo "Launching PX4..."
 
+
 gnome-terminal --tab --title="PX4" \
 -- bash -c "$SCRIPT_DIR/launch_px4.sh '$WORLD'; exec bash"
+
 
 until pgrep -f "/build/px4_sitl_default/bin/px4" >/dev/null 2>&1; do
 
@@ -260,6 +330,7 @@ until pgrep -f "/build/px4_sitl_default/bin/px4" >/dev/null 2>&1; do
 
 done
 
+
 echo "PX4 process is running."
 
 sleep 3
@@ -267,14 +338,17 @@ sleep 3
 echo "PX4 is ready."
 echo ""
 
+
 #===============================================================================================
 # Launch MAVROS
 #===============================================================================================
 
 echo "Launching MAVROS..."
 
+
 gnome-terminal --tab --title="MAVROS" \
 -- bash -c "$SCRIPT_DIR/launch_mavros.sh; exec bash"
+
 
 until ros2 topic echo --once /mavros/state 2>/dev/null \
     | grep -q "connected: true"; do
@@ -285,8 +359,10 @@ until ros2 topic echo --once /mavros/state 2>/dev/null \
 
 done
 
+
 echo "MAVROS is connected."
 echo ""
+
 
 #===============================================================================================
 # Launch Gazebo ROS Bridge
@@ -294,10 +370,13 @@ echo ""
 
 echo "Launching Gazebo ROS bridge..."
 
+
 gnome-terminal --tab --title="Gazebo ROS Bridge" \
 -- bash -c "$SCRIPT_DIR/launch_bridge.sh '$WORLD'; exec bash"
 
+
 CAMERA_TOPIC="/world/$WORLD/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image"
+
 
 until ros2 topic list 2>/dev/null \
     | grep -q "^$CAMERA_TOPIC$"; do
@@ -308,9 +387,12 @@ until ros2 topic list 2>/dev/null \
 
 done
 
+
 echo "Gazebo ROS bridge is ready."
+
 echo "Camera topic available."
 echo ""
+
 
 #===============================================================================================
 # Launch QGroundControl
@@ -318,8 +400,10 @@ echo ""
 
 echo "Launching QGroundControl..."
 
+
 gnome-terminal --tab --title="QGroundControl" \
 -- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
+
 
 echo "Waiting for QGroundControl startup..."
 
@@ -328,14 +412,17 @@ sleep 5
 echo "QGroundControl startup period complete."
 echo ""
 
+
 #===============================================================================================
 # Launch Foxglove Bridge
 #===============================================================================================
 
 echo "Launching Foxglove Bridge..."
 
+
 gnome-terminal --tab --title="Foxglove Bridge" \
 -- bash -c "$SCRIPT_DIR/launch_foxglove.sh; exec bash"
+
 
 echo "Waiting for Foxglove Bridge startup..."
 
@@ -344,18 +431,24 @@ sleep 3
 echo "Foxglove Bridge is ready."
 echo ""
 
+
 #===============================================================================================
 # Launch YOLO Detector
 #===============================================================================================
 
 echo "Launching YOLO detector in experiment recording mode..."
 
+echo "Model: $MODEL_PATH"
+
+
 gnome-terminal --tab --title="YOLO Detector" \
 -- bash -c "cd '$THESIS_PROJECT' && \
 uv run python -m simulations.flight.yolo_detector \
 '$WORLD' \
-'$RUN_DIR'; \
+'$RUN_DIR' \
+'$MODEL_PATH'; \
 exec bash"
+
 
 until ros2 node list 2>/dev/null \
     | grep -q "^/yolo_camera_test$"; do
@@ -366,7 +459,9 @@ until ros2 node list 2>/dev/null \
 
 done
 
+
 echo "YOLO node detected."
+
 
 until ros2 topic list 2>/dev/null \
     | grep -q "^/thesis/yolo/annotated_image$"; do
@@ -377,7 +472,9 @@ until ros2 topic list 2>/dev/null \
 
 done
 
+
 echo "YOLO output topics detected."
+
 
 #===============================================================================================
 # Verify recording trigger subscription
@@ -392,9 +489,13 @@ while true; do
         | awk '/Subscription count:/ {print $3}'
     )
 
+
     if [ "$SUBSCRIPTION_COUNT" = "1" ]; then
+
         break
+
     fi
+
 
     echo "Waiting for YOLO record_active subscription..."
 
@@ -402,8 +503,10 @@ while true; do
 
 done
 
+
 echo "YOLO record_active subscription confirmed."
 echo ""
+
 
 #===============================================================================================
 # Simulation Stabilisation
@@ -413,17 +516,22 @@ echo "========================================="
 echo " Simulation Stabilisation"
 echo "========================================="
 echo ""
+
 echo "Allowing PX4, sensors, MAVROS,"
 echo "QGroundControl, Foxglove and YOLO"
 echo "to fully initialise."
 echo ""
+
 echo "Waiting 10 seconds..."
 echo ""
 
+
 sleep 10
+
 
 echo "Simulation stabilisation complete."
 echo ""
+
 
 #===============================================================================================
 # Final pre-flight checks
@@ -431,13 +539,16 @@ echo ""
 
 echo "Running final pre-flight checks..."
 
+
 if ! ros2 node list 2>/dev/null \
     | grep -q "^/yolo_camera_test$"; then
 
     echo "Error: YOLO node disappeared."
 
     exit 1
+
 fi
+
 
 if ! ros2 topic list 2>/dev/null \
     | grep -q "^$CAMERA_TOPIC$"; then
@@ -445,7 +556,9 @@ if ! ros2 topic list 2>/dev/null \
     echo "Error: camera topic disappeared."
 
     exit 1
+
 fi
+
 
 SUBSCRIPTION_COUNT=$(
     ros2 topic info \
@@ -454,12 +567,15 @@ SUBSCRIPTION_COUNT=$(
     | awk '/Subscription count:/ {print $3}'
 )
 
+
 if [ "$SUBSCRIPTION_COUNT" != "1" ]; then
 
     echo "Error: YOLO is not subscribed to record_active."
 
     exit 1
+
 fi
+
 
 if ! ros2 topic echo --once /mavros/state 2>/dev/null \
     | grep -q "connected: true"; then
@@ -467,10 +583,13 @@ if ! ros2 topic echo --once /mavros/state 2>/dev/null \
     echo "Error: MAVROS is no longer connected to PX4."
 
     exit 1
+
 fi
+
 
 echo "Final pre-flight checks PASSED."
 echo ""
+
 
 #===============================================================================================
 # Launch Emergency Landing
@@ -481,14 +600,17 @@ echo " Starting Emergency Landing Experiment"
 echo "========================================="
 echo ""
 
+
 gnome-terminal --tab --title="Emergency Landing" \
 -- bash -c "cd '$THESIS_PROJECT' && \
 uv run python -m simulations.flight.emergency_landing \
 '$RUN_DIR'; \
 exec bash"
 
+
 echo "Emergency landing controller started."
 echo ""
+
 
 #===============================================================================================
 # Final Status
@@ -498,22 +620,42 @@ echo "========================================="
 echo " Experiment Started"
 echo "========================================="
 echo ""
+
 echo "World              : $WORLD"
+
 echo "Scenario           : $SCENARIO_ID"
+
 echo "Run ID             : $RUN_ID"
+
 echo "Seed               : $SEED"
+
 echo "Run directory      : $RUN_DIR"
+
+echo "YOLO model         : $MODEL_PATH"
+
 echo ""
+
 echo "Gazebo             : Running"
+
 echo "PX4                : Running"
+
 echo "MAVROS             : Connected"
+
 echo "Gazebo ROS Bridge  : Running"
+
 echo "QGroundControl     : Running"
+
 echo "Foxglove Bridge    : Running"
+
 echo "YOLO Detector      : Recording mode"
+
 echo "Emergency Landing  : Running"
+
 echo ""
+
 echo "YOLO recording and telemetry will begin"
 echo "during the emergency evaluation window."
+
 echo ""
+
 echo "========================================="
