@@ -1,4 +1,4 @@
-"""Tests for calibrated experimental obstacle geometry."""
+"""Tests for independently measured experimental asset geometry metadata."""
 
 import numpy as np
 
@@ -9,7 +9,7 @@ ASSET_CONFIG = "configs/obstacle_assets.yaml"
 
 
 def test_assets_contain_mesh_bounds():
-    """Every experimental obstacle must contain calibrated local mesh bounds."""
+    """Every asset retains measured bounds for validation and audit only."""
 
     assets = load_obstacle_assets(ASSET_CONFIG)
 
@@ -21,7 +21,7 @@ def test_assets_contain_mesh_bounds():
 
 
 def test_asset_dimensions_match_bounds():
-    """Stored centres and dimensions must be derived from the measured bounds."""
+    """Audit metadata centres and dimensions must match the measured bounds."""
 
     assets = load_obstacle_assets(ASSET_CONFIG)
 

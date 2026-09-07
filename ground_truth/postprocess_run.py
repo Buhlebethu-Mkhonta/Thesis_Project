@@ -525,7 +525,7 @@ def find_world_file(run_directory):
 
 
 def load_world_obstacles(world_path,asset_config_path):
-    """Load generated obstacles and calibrated geometry from an SDF world."""
+    """Load generated obstacles and their configured mesh identities."""
 
     assets = load_obstacle_assets(
         asset_config_path
@@ -578,16 +578,6 @@ def load_world_obstacles(world_path,asset_config_path):
             asset_id
         ]
 
-        if "bbox_min_m" not in asset:
-            raise ValueError(
-                f"Asset '{asset_id}' has no bbox_min_m calibration."
-            )
-
-        if "bbox_max_m" not in asset:
-            raise ValueError(
-                f"Asset '{asset_id}' has no bbox_max_m calibration."
-            )
-
         pose_text = model.findtext(
             "pose"
         )
@@ -619,8 +609,6 @@ def load_world_obstacles(world_path,asset_config_path):
                 pitch,
                 yaw,
             ],
-            "bbox_min_m":asset["bbox_min_m"],
-            "bbox_max_m":asset["bbox_max_m"],
         })
 
     if not obstacles:
@@ -732,7 +720,8 @@ def process_run(
                 "horizontal_fov_degrees"
             ]
         ),
-        taxonomy_path=taxonomy_path
+        taxonomy_path=taxonomy_path,
+        asset_config_path=asset_config_path,
     )
 
     output_directory = prepare_output_directory(

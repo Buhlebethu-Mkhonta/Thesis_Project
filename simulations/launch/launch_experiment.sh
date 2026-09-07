@@ -11,6 +11,18 @@ RUN_ID="${2:-}"
 
 SCRIPT_DIR="$(dirname "$0")"
 
+MONITORING_ENABLED="${THESIS_MONITORING:-0}"
+
+
+if [ "$MONITORING_ENABLED" != "0" ] \
+    && [ "$MONITORING_ENABLED" != "1" ]; then
+
+    echo "Error: THESIS_MONITORING must be 0 or 1."
+
+    exit 1
+
+fi
+
 
 #===============================================================================================
 # Experimental detector configuration
@@ -35,6 +47,9 @@ if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
     echo "./simulations/launch/launch_experiment.sh \\"
     echo "  nominal_low_clear_seed_1001 \\"
     echo "  run_0001"
+    echo ""
+    echo "Optional development monitoring:"
+    echo "THESIS_MONITORING=1 ./simulations/launch/launch_experiment.sh <world> <run_id>"
     echo ""
 
     exit 1
@@ -171,6 +186,7 @@ echo "Landing status     : $LANDING_STATUS"
 echo "Seed               : $SEED"
 echo ""
 echo "YOLO model         : $MODEL_PATH"
+echo "Monitoring         : $MONITORING_ENABLED"
 echo ""
 echo "========================================="
 echo ""
@@ -395,41 +411,49 @@ echo ""
 
 
 #===============================================================================================
-# Launch QGroundControl
+# Launch optional development monitoring
 #===============================================================================================
 
-echo "Launching QGroundControl..."
+if [ "$MONITORING_ENABLED" = "1" ]; then
+
+    echo "Launching QGroundControl..."
 
 
-gnome-terminal --tab --title="QGroundControl" \
--- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
+    gnome-terminal --tab --title="QGroundControl" \
+    -- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
 
 
-echo "Waiting for QGroundControl startup..."
-
-sleep 5
-
-echo "QGroundControl startup period complete."
-echo ""
+    echo "Waiting for QGroundControl startup..."
 
 
-#===============================================================================================
-# Launch Foxglove Bridge
-#===============================================================================================
+    sleep 5
 
-echo "Launching Foxglove Bridge..."
-
-
-gnome-terminal --tab --title="Foxglove Bridge" \
--- bash -c "$SCRIPT_DIR/launch_foxglove.sh; exec bash"
+    echo "QGroundControl startup period complete."
+    echo ""
 
 
-echo "Waiting for Foxglove Bridge startup..."
+    echo "Launching Foxglove Bridge..."
 
-sleep 3
 
-echo "Foxglove Bridge is ready."
-echo ""
+    gnome-terminal --tab --title="Foxglove Bridge" \
+    -- bash -c "$SCRIPT_DIR/launch_foxglove.sh; exec bash"
+
+
+    echo "Waiting for Foxglove Bridge startup..."
+
+
+    sleep 3
+
+    echo "Foxglove Bridge is ready."
+    echo ""
+
+else
+
+    echo "Development monitoring disabled."
+    echo "QGroundControl, Foxglove and annotated YOLO images will not start."
+    echo ""
+
+fi
 
 
 #===============================================================================================
@@ -443,6 +467,7 @@ echo "Model: $MODEL_PATH"
 
 gnome-terminal --tab --title="YOLO Detector" \
 -- bash -c "cd '$THESIS_PROJECT' && \
+THESIS_MONITORING='$MONITORING_ENABLED' \
 uv run python -m simulations.flight.yolo_detector \
 '$WORLD' \
 '$RUN_DIR' \
@@ -464,7 +489,7 @@ echo "YOLO node detected."
 
 
 until ros2 topic list 2>/dev/null \
-    | grep -q "^/thesis/yolo/annotated_image$"; do
+    | grep -q "^/thesis/yolo/inference_time_ms$"; do
 
     echo "Waiting for YOLO output topics..."
 
@@ -517,9 +542,12 @@ echo " Simulation Stabilisation"
 echo "========================================="
 echo ""
 
-echo "Allowing PX4, sensors, MAVROS,"
-echo "QGroundControl, Foxglove and YOLO"
+echo "Allowing PX4, sensors, MAVROS and YOLO"
 echo "to fully initialise."
+
+if [ "$MONITORING_ENABLED" = "1" ]; then
+    echo "Development monitoring is also enabled."
+fi
 echo ""
 
 echo "Waiting 10 seconds..."
@@ -643,9 +671,15 @@ echo "MAVROS             : Connected"
 
 echo "Gazebo ROS Bridge  : Running"
 
-echo "QGroundControl     : Running"
-
-echo "Foxglove Bridge    : Running"
+if [ "$MONITORING_ENABLED" = "1" ]; then
+    echo "QGroundControl     : Running"
+    echo "Foxglove Bridge    : Running"
+    echo "YOLO visualization : Enabled"
+else
+    echo "QGroundControl     : Disabled"
+    echo "Foxglove Bridge    : Disabled"
+    echo "YOLO visualization : Disabled"
+fi
 
 echo "YOLO Detector      : Recording mode"
 

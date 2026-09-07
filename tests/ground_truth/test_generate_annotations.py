@@ -1,4 +1,6 @@
-"""Integration tests for generating and saving YOLO ground-truth labels."""
+"""Integration tests for convex-hull YOLO ground-truth labels."""
+
+import pytest
 
 from ground_truth.generate_annotations import GroundTruthGenerator
 
@@ -6,23 +8,22 @@ from ground_truth.generate_annotations import GroundTruthGenerator
 def test_generate_and_save_annotations(tmp_path):
     """Visible simulated objects produce normalized labels saved to disk."""
     generator = GroundTruthGenerator()
-    generator.update_camera_pose([-0.032033, -0.002058, 19.965100], [-0.0014079822, -0.0025484024, 0.1162504017, 0.9932156701])
+    generator.update_camera_pose(
+        [0.0,0.0,20.0],
+        [0.0,0.0,0.0,1.0],
+    )
     objects = [
         {
-            "name": "tree_001",
-            "position": [-6.96, 7.33, 2.0],
-            "dimensions": [1.5, 1.5, 4.0],
+            "name":"generated_obstacle_person_01_obstacle_001",
+            "asset_id":"person_01",
+            "position":[0.0,0.0,0.001],
+            "orientation_rpy":[1.5708,0.0,0.0],
         },
         {
-            "name": "human_001",
-            "position": [-10.79, -2.14, 0.9],
-            "dimensions": [0.6, 0.6, 1.8],
-        },
-        {
-            "name": "vehicle_001",
-            "position": [-6.16, -7.55, 0.04],
-            "dimensions": [2.0, 4.5, 1.8],
-            "orientation_rpy": [1.5708, 0.0, 0.0],
+            "name":"generated_obstacle_van_01_obstacle_002",
+            "asset_id":"van_01",
+            "position":[4.0,0.0,0.002],
+            "orientation_rpy":[1.5708,0.0,0.0],
         },
     ]
 
@@ -36,3 +37,66 @@ def test_generate_and_save_annotations(tmp_path):
 
     assert output_path.exists()
     assert len(output_path.read_text(encoding="utf-8").splitlines()) == len(annotations)
+
+
+def test_measured_bbox_metadata_does_not_change_convex_hull_annotation():
+    """Audit bounds cannot replace or alter the configured mesh convex hull."""
+
+    generator = GroundTruthGenerator()
+    generator.update_camera_pose([0.0,0.0,20.0], [0.0,0.0,0.0,1.0])
+    object_data = {
+        "name":"generated_obstacle_person_01_obstacle_001",
+        "asset_id":"person_01",
+        "position":[0.0,0.0,0.001],
+        "orientation_rpy":[1.5708,0.0,0.0],
+    }
+
+    expected = generator.generate_annotation(object_data)
+    object_data.update({
+        "bbox_min_m":[-100.0,-100.0,-100.0],
+        "bbox_max_m":[100.0,100.0,100.0],
+        "dimensions":[200.0,200.0,200.0],
+    })
+
+    assert generator.generate_annotation(object_data) == expected
+
+
+def test_missing_mesh_fails_without_aabb_fallback(tmp_path):
+    """Unreadable mesh geometry reports context even when AABB data exists."""
+
+    missing_mesh = tmp_path / "missing_person.glb"
+    config_path = tmp_path / "assets.yaml"
+    config_path.write_text(
+        """assets:
+  person_01:
+    object_type: person
+    class: person
+    mesh: PLACEHOLDER
+    footprint_radius_m: 0.43
+    z_m: 0.001
+    roll: 1.5708
+    pitch: 0.0
+    yaw: 0.0
+""".replace("PLACEHOLDER", str(missing_mesh)),
+        encoding="utf-8",
+    )
+
+    generator = GroundTruthGenerator(asset_config_path=config_path)
+    generator.update_camera_pose([0.0,0.0,20.0], [0.0,0.0,0.0,1.0])
+    object_data = {
+        "name":"generated_obstacle_person_01_obstacle_001",
+        "asset_id":"person_01",
+        "position":[0.0,0.0,0.001],
+        "bbox_min_m":[-0.3,0.0,-0.3],
+        "bbox_max_m":[0.3,1.6,0.3],
+        "dimensions":[0.6,1.6,0.6],
+    }
+
+    with pytest.raises(RuntimeError) as error:
+        generator.generate_annotation(object_data)
+
+    message = str(error.value)
+    assert object_data["name"] in message
+    assert object_data["asset_id"] in message
+    assert str(missing_mesh) in message
+    assert isinstance(error.value.__cause__, FileNotFoundError)

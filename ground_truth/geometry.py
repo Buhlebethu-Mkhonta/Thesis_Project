@@ -2,56 +2,6 @@
 
 import numpy as np
 
-
-def create_bbox_corners(center,dimensions):
-    """Return the eight corners of a box centred at ``center``."""
-
-    cx,cy,cz = center
-    width,depth,height = dimensions
-
-    hx = width/2.0
-    hy = depth/2.0
-    hz = height/2.0
-
-    return np.array([
-        [cx-hx,cy-hy,cz-hz],
-        [cx-hx,cy-hy,cz+hz],
-        [cx-hx,cy+hy,cz-hz],
-        [cx-hx,cy+hy,cz+hz],
-        [cx+hx,cy-hy,cz-hz],
-        [cx+hx,cy-hy,cz+hz],
-        [cx+hx,cy+hy,cz-hz],
-        [cx+hx,cy+hy,cz+hz],
-    ],dtype=float)
-
-
-def create_bbox_corners_from_bounds(bbox_min,bbox_max):
-    """Return eight mesh-local corners from measured minimum and maximum bounds."""
-
-    bbox_min = np.asarray(bbox_min,dtype=float)
-    bbox_max = np.asarray(bbox_max,dtype=float)
-
-    if bbox_min.shape != (3,) or bbox_max.shape != (3,):
-        raise ValueError("Bounding-box minimum and maximum must contain three values.")
-
-    if np.any(bbox_max <= bbox_min):
-        raise ValueError("Bounding-box maximum must be greater than minimum on every axis.")
-
-    xmin,ymin,zmin = bbox_min
-    xmax,ymax,zmax = bbox_max
-
-    return np.array([
-        [xmin,ymin,zmin],
-        [xmin,ymin,zmax],
-        [xmin,ymax,zmin],
-        [xmin,ymax,zmax],
-        [xmax,ymin,zmin],
-        [xmax,ymin,zmax],
-        [xmax,ymax,zmin],
-        [xmax,ymax,zmax],
-    ],dtype=float)
-
-
 def rotation_matrix_from_rpy(roll,pitch,yaw):
     """Return the rotation matrix for roll, pitch and yaw in radians."""
 

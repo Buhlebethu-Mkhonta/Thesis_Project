@@ -13,8 +13,6 @@ from .camera_pose import CameraPose
 from .geometry import (
     bbox_to_yolo,
     bounding_box_from_points,
-    create_bbox_corners,
-    create_bbox_corners_from_bounds,
     project_points,
     rotation_matrix_from_rpy,
     transform_points,
@@ -137,22 +135,10 @@ class GroundTruthGenerator:
     def generate_object_bbox(
         self,
         position,
+        mesh_vertices_local,
         orientation_rpy=(0.0, 0.0, 0.0),
-        mesh_vertices_local=None,
-        bbox_min_m=None,
-        bbox_max_m=None,
-        dimensions=None,
     ):
-        """
-        Project one obstacle into an axis-aligned image bounding box.
-
-        Preferred geometry:
-            convex-hull vertices from the actual mesh.
-
-        Compatibility fallbacks:
-            measured mesh-local 3D bounding box;
-            legacy centred dimensions.
-        """
+        """Project one mesh convex hull into an image-aligned bounding box."""
 
         position = np.asarray(
             position,
@@ -167,94 +153,27 @@ class GroundTruthGenerator:
         )
 
 
-        # =========================================================
-        # Preferred path: actual mesh convex-hull vertices
-        # =========================================================
-
-        if mesh_vertices_local is not None:
-
-            points_local = np.asarray(
-                mesh_vertices_local,
-                dtype=float,
-            )
+        points_local = np.asarray(
+            mesh_vertices_local,
+            dtype=float,
+        )
 
 
-            if (
-                points_local.ndim != 2
-                or points_local.shape[1] != 3
-            ):
-
-                raise ValueError(
-                    "mesh_vertices_local must have shape (N, 3)."
-                )
-
-
-            points_world = transform_points(
-                points_local,
-                rotation,
-                position,
-            )
-
-
-        # =========================================================
-        # Fallback: measured mesh-local AABB
-        # =========================================================
-
-        elif (
-            bbox_min_m is not None
-            and bbox_max_m is not None
+        if (
+            points_local.ndim != 2
+            or points_local.shape[1] != 3
         ):
 
-            points_local = (
-                create_bbox_corners_from_bounds(
-                    bbox_min_m,
-                    bbox_max_m,
-                )
-            )
-
-
-            points_world = transform_points(
-                points_local,
-                rotation,
-                position,
-            )
-
-
-        # =========================================================
-        # Legacy compatibility: centred dimensions
-        # =========================================================
-
-        elif dimensions is not None:
-
-            points_world = (
-                create_bbox_corners(
-                    position,
-                    dimensions,
-                )
-            )
-
-
-            if (
-                orientation_rpy
-                != (0.0, 0.0, 0.0)
-            ):
-
-                points_world = (
-                    rotation
-                    @ (
-                        points_world
-                        - position
-                    ).T
-                ).T + position
-
-
-        else:
-
             raise ValueError(
-                "Object geometry requires mesh vertices, "
-                "bbox_min_m/bbox_max_m, "
-                "or legacy dimensions."
+                "mesh_vertices_local must have shape (N, 3)."
             )
+
+
+        points_world = transform_points(
+            points_local,
+            rotation,
+            position,
+        )
 
 
         # =========================================================
@@ -289,16 +208,25 @@ class GroundTruthGenerator:
         self,
         object_data,
     ):
-        """Return cached mesh hull vertices for a configured asset."""
+        """Return required cached mesh hull vertices for a configured asset."""
 
         asset_id = object_data.get(
             "asset_id"
         )
 
+        model_name = object_data.get(
+            "name",
+            "<unknown>",
+        )
+
 
         if asset_id is None:
 
-            return None
+            raise ValueError(
+                "Cannot load convex-hull geometry for obstacle "
+                f"'{model_name}': asset ID is missing; "
+                "mesh path is unavailable."
+            )
 
 
         asset = self.assets.get(
@@ -308,7 +236,11 @@ class GroundTruthGenerator:
 
         if asset is None:
 
-            return None
+            raise ValueError(
+                "Cannot load convex-hull geometry for obstacle "
+                f"'{model_name}': asset ID '{asset_id}' is not configured; "
+                "mesh path is unavailable."
+            )
 
 
         mesh_path = asset.get(
@@ -318,12 +250,22 @@ class GroundTruthGenerator:
 
         if not mesh_path:
 
-            return None
+            raise ValueError(
+                "Cannot load convex-hull geometry for obstacle "
+                f"'{model_name}', asset ID '{asset_id}': "
+                "mesh path is missing."
+            )
 
-
-        return load_convex_hull_vertices(
-            mesh_path
-        )
+        try:
+            return load_convex_hull_vertices(
+                mesh_path
+            )
+        except Exception as error:
+            raise RuntimeError(
+                "Failed to load convex-hull geometry for obstacle "
+                f"'{model_name}', asset ID '{asset_id}', "
+                f"mesh path '{mesh_path}': {error}"
+            ) from error
 
 
     def generate_annotation(
@@ -370,15 +312,6 @@ class GroundTruthGenerator:
             ],
             orientation_rpy=orientation_rpy,
             mesh_vertices_local=mesh_vertices_local,
-            bbox_min_m=object_data.get(
-                "bbox_min_m"
-            ),
-            bbox_max_m=object_data.get(
-                "bbox_max_m"
-            ),
-            dimensions=object_data.get(
-                "dimensions"
-            ),
         )
 
 

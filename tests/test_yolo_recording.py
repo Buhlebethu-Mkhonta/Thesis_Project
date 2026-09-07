@@ -79,7 +79,7 @@ def test_inference_csv_schema(tmp_path):
         "sim_time_sec",
         "sim_time_nanosec",
         "inference_time_ms",
-        "fps",
+        "inference_throughput_fps",
         "detection_count",
     ]
 

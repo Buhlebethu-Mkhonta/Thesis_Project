@@ -181,7 +181,7 @@ def create_fake_run(run_directory):
             "sim_time_sec",
             "sim_time_nanosec",
             "inference_time_ms",
-            "fps",
+            "inference_throughput_fps",
             "detection_count",
         ])
 

@@ -1,5 +1,6 @@
 """Run YOLO inference on Gazebo camera frames and publish ROS 2 results."""
 
+import os
 import sys
 import time
 import csv
@@ -23,9 +24,15 @@ from ultralytics import YOLO
 
 
 class YOLOCameraTest(Node):
-    """Detect objects in camera frames and publish images and performance data."""
+    """Detect objects, persist measurements, and optionally publish images."""
 
-    def __init__(self,world,run_directory=None,model_path=None):
+    def __init__(
+        self,
+        world,
+        run_directory=None,
+        model_path=None,
+        visualization_enabled=False,
+    ):
         """Initialize camera input, the YOLO model, and result publishers."""
 
         super().__init__("yolo_camera_test")
@@ -45,6 +52,10 @@ class YOLOCameraTest(Node):
         self.predictions_writer = None
 
         self.bridge = CvBridge()
+
+        self.visualization_enabled = bool(
+            visualization_enabled
+        )
 
 
         # -------------------------------------------------
@@ -194,7 +205,7 @@ class YOLOCameraTest(Node):
                 "sim_time_sec",
                 "sim_time_nanosec",
                 "inference_time_ms",
-                "fps",
+                "inference_throughput_fps",
                 "detection_count",
             ])
 
@@ -203,13 +214,19 @@ class YOLOCameraTest(Node):
         # ROS 2 publishers
         # -------------------------------------------------
 
-        self.annotated_image_pub = self.create_publisher(
-            Image,
-            "/thesis/yolo/annotated_image",
-            10
-        )
+        self.annotated_image_pub = None
+
+        if self.visualization_enabled:
+
+            self.annotated_image_pub = self.create_publisher(
+                Image,
+                "/thesis/yolo/annotated_image",
+                10
+            )
 
 
+        # These scalar topics are lightweight monitoring outputs. The CSV
+        # files in the run directory remain the authoritative measurements.
         self.detection_count_pub = self.create_publisher(
             Int32,
             "/thesis/yolo/detection_count",
@@ -224,9 +241,9 @@ class YOLOCameraTest(Node):
         )
 
 
-        self.fps_pub = self.create_publisher(
+        self.inference_throughput_pub = self.create_publisher(
             Float32,
-            "/thesis/yolo/fps",
+            "/thesis/yolo/inference_throughput_fps",
             10
         )
 
@@ -264,10 +281,18 @@ class YOLOCameraTest(Node):
             f"YOLO classes: {self.model.names}"
         )
 
-        self.get_logger().info(
-            "Publishing YOLO annotated image on: "
-            "/thesis/yolo/annotated_image"
-        )
+        if self.visualization_enabled:
+
+            self.get_logger().info(
+                "Publishing optional YOLO annotated image on: "
+                "/thesis/yolo/annotated_image"
+            )
+
+        else:
+
+            self.get_logger().info(
+                "Annotated-image rendering disabled for measurement mode."
+            )
 
         self.get_logger().info(
             "Publishing detection count on: "
@@ -280,8 +305,8 @@ class YOLOCameraTest(Node):
         )
 
         self.get_logger().info(
-            "Publishing FPS on: "
-            "/thesis/yolo/fps"
+            "Publishing inference throughput on: "
+            "/thesis/yolo/inference_throughput_fps"
         )
 
         self.get_logger().info(
@@ -480,17 +505,40 @@ class YOLOCameraTest(Node):
 
 
         # -------------------------------------------------
-        # Create annotated image
+        # Optional development visualization
         # -------------------------------------------------
 
-        annotated_frame = result.plot()
+        if self.visualization_enabled:
+
+            annotated_frame = result.plot()
+
+            try:
+
+                annotated_msg = self.bridge.cv2_to_imgmsg(
+                    annotated_frame,
+                    encoding="bgr8"
+                )
+
+
+                annotated_msg.header = msg.header
+
+
+                self.annotated_image_pub.publish(
+                    annotated_msg
+                )
+
+            except Exception as e:
+
+                self.get_logger().error(
+                    f"Failed to publish annotated image: {e}"
+                )
 
 
         # -------------------------------------------------
-        # Calculate current inference FPS
+        # Calculate current inference throughput
         # -------------------------------------------------
 
-        current_fps = (
+        inference_throughput_fps = (
             1.0 / inference_time
             if inference_time > 0
             else 0.0
@@ -508,38 +556,12 @@ class YOLOCameraTest(Node):
                 sim_sec,
                 sim_nanosec,
                 inference_time * 1000.0,
-                current_fps,
+                inference_throughput_fps,
                 detection_count,
             ])
 
 
             self.timing_file.flush()
-
-
-        # -------------------------------------------------
-        # Publish annotated image
-        # -------------------------------------------------
-
-        try:
-
-            annotated_msg = self.bridge.cv2_to_imgmsg(
-                annotated_frame,
-                encoding="bgr8"
-            )
-
-
-            annotated_msg.header = msg.header
-
-
-            self.annotated_image_pub.publish(
-                annotated_msg
-            )
-
-        except Exception as e:
-
-            self.get_logger().error(
-                f"Failed to publish annotated image: {e}"
-            )
 
 
         # -------------------------------------------------
@@ -571,17 +593,17 @@ class YOLOCameraTest(Node):
 
 
         # -------------------------------------------------
-        # Publish current FPS
+        # Publish current inference throughput
         # -------------------------------------------------
 
-        fps_msg = Float32()
+        throughput_msg = Float32()
 
-        fps_msg.data = float(
-            current_fps
+        throughput_msg.data = float(
+            inference_throughput_fps
         )
 
-        self.fps_pub.publish(
-            fps_msg
+        self.inference_throughput_pub.publish(
+            throughput_msg
         )
 
 
@@ -597,7 +619,7 @@ class YOLOCameraTest(Node):
             )
 
 
-            camera_fps = (
+            processed_frame_rate_fps = (
                 self.frame_count
                 / elapsed
             )
@@ -609,7 +631,7 @@ class YOLOCameraTest(Node):
             ) * 1000.0
 
 
-            inference_fps = (
+            average_inference_throughput_fps = (
                 1000.0 / average_inference_ms
                 if average_inference_ms > 0
                 else 0.0
@@ -618,9 +640,11 @@ class YOLOCameraTest(Node):
 
             self.get_logger().info(
                 f"Frames: {self.frame_count} | "
-                f"Camera FPS: {camera_fps:.2f} | "
+                f"Processed frame rate: "
+                f"{processed_frame_rate_fps:.2f} FPS | "
                 f"Inference: {average_inference_ms:.2f} ms | "
-                f"YOLO FPS: {inference_fps:.2f} | "
+                f"Inference throughput: "
+                f"{average_inference_throughput_fps:.2f} FPS | "
                 f"Detections: {detection_count}"
             )
 
@@ -675,6 +699,15 @@ def main():
     )
 
 
+    visualization_enabled = (
+        os.environ.get(
+            "THESIS_MONITORING",
+            "0",
+        )
+        == "1"
+    )
+
+
     # -----------------------------------------------------
     # Initialize ROS 2
     # -----------------------------------------------------
@@ -685,7 +718,8 @@ def main():
     node = YOLOCameraTest(
         world=world,
         run_directory=run_directory,
-        model_path=model_path
+        model_path=model_path,
+        visualization_enabled=visualization_enabled,
     )
 
 
