@@ -1,6 +1,8 @@
 """
-Module records the state of the simulated drone during each experiment.
-Logs are stored in CSV format.
+Record the state of the simulated drone during each experiment.
+
+Telemetry is stored in CSV format for later reconstruction of the
+vehicle and camera pose.
 """
 
 import csv
@@ -9,36 +11,41 @@ import csv
 class FlightLogs:
     """Write timestamped vehicle state samples to a CSV file."""
 
-    def __init__(self, path):
-        """Create a CSV file for the drone's flight data."""
+    def __init__(self,path):
+        """Create a CSV file for the drone's flight telemetry."""
 
         self.file = open(
             path,
-            'w',
-            newline='',
-            encoding='utf-8'
+            "w",
+            newline="",
+            encoding="utf-8"
         )
 
         self.writer = csv.writer(self.file)
 
         self.writer.writerow([
-            'sim_time_sec',
-            'sim_time_nanosec',
-            'x',
-            'y',
-            'z',
-            'vx',
-            'vy',
-            'vz',
-            'mode',
-            'armed',
-            'landed'
+            "sim_time_sec",
+            "sim_time_nanosec",
+            "x",
+            "y",
+            "z",
+            "qx",
+            "qy",
+            "qz",
+            "qw",
+            "vx",
+            "vy",
+            "vz",
+            "mode",
+            "armed",
+            "landed",
         ])
 
         self.last_timestamp = None
 
-    def record(self, vehicle, force=False):
-        """Save the drone's latest state if it has a new timestamp."""
+
+    def record(self,vehicle,force=False):
+        """Save the latest vehicle state when its pose timestamp changes."""
 
         stamp = vehicle.pose.header.stamp
 
@@ -47,37 +54,48 @@ class FlightLogs:
             stamp.nanosec
         )
 
-        # Do not save the same telemetry sample more than once.
+        # Avoid recording the same telemetry sample repeatedly.
         if timestamp == self.last_timestamp and not force:
             return False
 
         self.last_timestamp = timestamp
 
+        position = vehicle.pose.pose.position
+        orientation = vehicle.pose.pose.orientation
+        velocity = vehicle.twist.twist.linear
+
         self.writer.writerow([
             stamp.sec,
             stamp.nanosec,
 
-            # Current position.
-            vehicle.pose.pose.position.x,
-            vehicle.pose.pose.position.y,
-            vehicle.altitude,
+            # Vehicle position in the MAVROS local frame.
+            position.x,
+            position.y,
+            position.z,
 
-            # Current movement speed.
-            vehicle.twist.twist.linear.x,
-            vehicle.twist.twist.linear.y,
-            vehicle.velocity.z,
+            # Vehicle orientation quaternion in ROS order: x, y, z, w.
+            orientation.x,
+            orientation.y,
+            orientation.z,
+            orientation.w,
 
-            # Current PX4 state.
+            # Vehicle linear velocity.
+            velocity.x,
+            velocity.y,
+            velocity.z,
+
+            # PX4/MAVROS state.
             vehicle.mode,
             vehicle.is_armed,
-            vehicle.is_landed
+            vehicle.is_landed,
         ])
 
         self.file.flush()
 
         return True
 
+
     def close(self):
-        """Close the CSV file when logging is finished."""
+        """Close the telemetry CSV file."""
 
         self.file.close()

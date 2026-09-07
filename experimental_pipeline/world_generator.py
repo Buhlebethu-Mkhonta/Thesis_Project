@@ -29,10 +29,16 @@ GENERATED_MODEL_PREFIX = "generated_obstacle_"
 def _build_model_element(obstacle_id,asset_id,asset,x,y):
     """Create an SDF model element for one static obstacle mesh."""
 
+    # -----------------------------------------------------
+    # Preserve obstacle asset identity in the model name
+    # -----------------------------------------------------
+
+    model_name = f"{GENERATED_MODEL_PREFIX}{asset_id}_{obstacle_id}"
+
     model = ET.Element(
         "model",
         {
-            "name":f"{GENERATED_MODEL_PREFIX}{obstacle_id}"
+            "name":model_name
         }
     )
 
@@ -77,15 +83,9 @@ def _build_model_element(obstacle_id,asset_id,asset,x,y):
         "uri"
     )
 
+    mesh_path = Path(asset["mesh"])
 
-    mesh_path = Path(
-        asset["mesh"]
-    )
-
-
-    visual_uri.text = (
-        f"../{mesh_path.relative_to('simulations')}"
-    )
+    visual_uri.text = f"../{mesh_path.relative_to('simulations')}"
 
 
     # -----------------------------------------------------
@@ -115,7 +115,6 @@ def _build_model_element(obstacle_id,asset_id,asset,x,y):
         "uri"
     )
 
-
     collision_uri.text = visual_uri.text
 
 
@@ -127,7 +126,6 @@ def _build_model_element(obstacle_id,asset_id,asset,x,y):
         model,
         "pose"
     )
-
 
     pose.text = (
         f"{x} "
@@ -150,14 +148,12 @@ def _build_model_element(obstacle_id,asset_id,asset,x,y):
 
     static.text = "true"
 
-
     self_collide = ET.SubElement(
         model,
         "self_collide"
     )
 
     self_collide.text = "false"
-
 
     return model
 
@@ -171,21 +167,18 @@ def generate_world(
 ):
     """Generate and save a deterministic SDF world for one scenario and seed.
 
-    The base world's environment and plugins are preserved while generated
-    obstacle model elements are appended.
+    The base-world environment and plugins are preserved while generated
+    obstacle models are appended.
 
-    A custom obstacle asset configuration can be supplied for experiments
-    that use a restricted detector taxonomy.
+    A custom obstacle asset configuration may be supplied when an experiment
+    uses a restricted detector taxonomy.
     """
 
     # -----------------------------------------------------
     # Load obstacle assets
     # -----------------------------------------------------
 
-    assets = load_obstacle_assets(
-        asset_config_path
-    )
-
+    assets = load_obstacle_assets(asset_config_path)
 
     asset_footprints = {
         asset_id:asset["footprint_radius_m"]
@@ -202,10 +195,7 @@ def generate_world(
         asset_footprints=asset_footprints
     )
 
-
-    placements = generator.generate(
-        scenario
-    )
+    placements = generator.generate(scenario)
 
 
     # -----------------------------------------------------
@@ -218,25 +208,14 @@ def generate_world(
         else DEFAULT_BASE_WORLD
     )
 
-
-    tree = ET.parse(
-        base_world_path
-    )
-
+    tree = ET.parse(base_world_path)
 
     root = tree.getroot()
 
-
-    world = root.find(
-        "world"
-    )
-
+    world = root.find("world")
 
     if world is None:
-
-        raise ValueError(
-            f"No <world> element found in {base_world_path}"
-        )
+        raise ValueError(f"No <world> element found in {base_world_path}")
 
 
     # -----------------------------------------------------
@@ -245,10 +224,7 @@ def generate_world(
 
     for placement in placements:
 
-        asset = assets[
-            placement.asset_id
-        ]
-
+        asset = assets[placement.asset_id]
 
         model = _build_model_element(
             obstacle_id=placement.obstacle_id,
@@ -258,10 +234,7 @@ def generate_world(
             y=placement.y
         )
 
-
-        world.append(
-            model
-        )
+        world.append(model)
 
 
     # -----------------------------------------------------
@@ -275,19 +248,14 @@ def generate_world(
             exist_ok=True
         )
 
-
         output_path = (
             DEFAULT_OUTPUT_DIRECTORY
             / f"{scenario.scenario_id}_seed_{seed}.sdf"
         )
 
-
     else:
 
-        output_path = Path(
-            output_path
-        )
-
+        output_path = Path(output_path)
 
         output_path.parent.mkdir(
             parents=True,
@@ -314,12 +282,10 @@ def generate_world(
         space="  "
     )
 
-
     tree.write(
         output_path,
         encoding="utf-8",
         xml_declaration=True
     )
-
 
     return output_path

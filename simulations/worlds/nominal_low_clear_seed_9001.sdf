@@ -136,7 +136,7 @@
         <falloff>0</falloff>
       </spot>
     </light>
-    <model name="generated_obstacle_obstacle_001">
+    <model name="generated_obstacle_person_01_obstacle_001">
       <link name="link">
         <visual name="visual">
           <geometry>
@@ -157,7 +157,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name="generated_obstacle_obstacle_002">
+    <model name="generated_obstacle_van_01_obstacle_002">
       <link name="link">
         <visual name="visual">
           <geometry>
@@ -178,7 +178,7 @@
       <static>true</static>
       <self_collide>false</self_collide>
     </model>
-    <model name="generated_obstacle_obstacle_003">
+    <model name="generated_obstacle_person_01_obstacle_003">
       <link name="link">
         <visual name="visual">
           <geometry>
