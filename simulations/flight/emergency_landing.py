@@ -252,9 +252,17 @@ class EmergencyLanding(Node):
             '========================================'
         )
 
-        # Start the evaluation window before requesting
-        # automatic landing so the first descent frames
-        # are not missed.
+        # Save a telemetry sample immediately before the
+        # evaluation window opens. This provides a starting
+        # pose for post-run frame/telemetry interpolation.
+        if self.flight_logs is not None:
+            self.flight_logs.record(
+                self.vehicle,
+                force=True
+            )
+
+        # Start detector recording before requesting landing
+        # so the beginning of the descent is captured.
         self.set_record_active(
             True
         )
@@ -263,10 +271,7 @@ class EmergencyLanding(Node):
             'AUTO.LAND'
         )
 
-        # Stop recording if the emergency landing
-        # command fails.
         if not success:
-
             self.set_record_active(
                 False
             )
