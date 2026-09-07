@@ -13,19 +13,9 @@ TAXONOMY_CONFIG_PATH = (
 )
 
 EXPECTED_ASSETS = {
-    "tree_03": {
-        "object_type": "tree",
-        "class": "vegetation",
-        "mesh": "simulations/models/vegetation/tree_03.glb",
-        "footprint_radius_m": 6.33,
-        "z_m": 0.021,
-        "roll": 1.5708,
-        "pitch": 0.0,
-        "yaw": 0.0,
-    },
     "person_01": {
         "object_type": "person",
-        "class": "human",
+        "class": "person",
         "mesh": "simulations/models/human/person_01.glb",
         "footprint_radius_m": 0.43,
         "z_m": 0.001,

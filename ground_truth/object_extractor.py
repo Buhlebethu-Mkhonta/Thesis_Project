@@ -25,7 +25,7 @@ class GroundTruthObject:
 
 
 class ObjectExtractor:
-    """Map Gazebo names such as ``tree_001`` to YOLO classes."""
+    """Map Gazebo names such as ``person_001`` to YOLO classes."""
 
     def __init__(self, taxonomy_path=None):
         """Load the default taxonomy or a caller-supplied YAML taxonomy."""

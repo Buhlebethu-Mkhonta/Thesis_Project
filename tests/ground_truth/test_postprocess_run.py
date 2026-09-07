@@ -14,16 +14,16 @@ from ground_truth.postprocess_run import (
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
-PILOT_TAXONOMY = (
+TAXONOMY_CONFIG = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_classes.yaml"
+    / "obstacle_classes.yaml"
 )
 
-PILOT_ASSETS = (
+ASSET_CONFIG = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_assets.yaml"
+    / "obstacle_assets.yaml"
 )
 
 CAMERA_CONFIG = (
@@ -302,8 +302,8 @@ def test_complete_fake_run_generates_ground_truth(tmp_path):
 
     manifest = process_run(
         run_directory=run_directory,
-        taxonomy_path=PILOT_TAXONOMY,
-        asset_config_path=PILOT_ASSETS,
+        taxonomy_path=TAXONOMY_CONFIG,
+        asset_config_path=ASSET_CONFIG,
         camera_config_path=CAMERA_CONFIG,
         max_alignment_ms=100.0
     )

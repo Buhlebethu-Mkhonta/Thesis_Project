@@ -119,7 +119,7 @@ def test_ground_truth_accepts_measured_person_bounds():
     """Ground-truth generation must work without invented object dimensions."""
 
     generator = GroundTruthGenerator(
-        taxonomy_path="configs/pilot_obstacle_classes.yaml"
+        taxonomy_path="configs/obstacle_classes.yaml"
     )
 
     generator.update_camera_pose(

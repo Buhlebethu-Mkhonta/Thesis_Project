@@ -1,4 +1,4 @@
-"""Tests for pilot world generation and detector taxonomy compatibility."""
+"""Tests for experimental world generation and detector taxonomy compatibility."""
 
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,21 +18,21 @@ from ground_truth.object_extractor import ObjectExtractor
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
-PILOT_ASSET_CONFIG = (
+ASSET_CONFIG = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_assets.yaml"
+    / "obstacle_assets.yaml"
 )
 
-PILOT_TAXONOMY_CONFIG = (
+TAXONOMY_CONFIG = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_classes.yaml"
+    / "obstacle_classes.yaml"
 )
 
 
-def pilot_scenario():
-    """Return the nominal low-density clear pilot scenario."""
+def experiment_scenario():
+    """Return the nominal low-density clear experimental scenario."""
 
     return Scenario(
         visual_condition=VisualCondition.NOMINAL,
@@ -55,16 +55,16 @@ def generated_models(world_path):
     ]
 
 
-def test_pilot_world_contains_only_person_and_vehicle_assets(tmp_path):
-    """Pilot worlds must contain only detector-supported obstacle assets."""
+def test_world_contains_only_person_and_vehicle_assets(tmp_path):
+    """Experimental worlds must contain only detector-supported obstacle assets."""
 
-    output_path = tmp_path / "pilot_world.sdf"
+    output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(
-        scenario=pilot_scenario(),
+        scenario=experiment_scenario(),
         seed=9001,
         output_path=output_path,
-        asset_config_path=PILOT_ASSET_CONFIG,
+        asset_config_path=ASSET_CONFIG,
     )
 
     models = generated_models(output_path)
@@ -90,16 +90,16 @@ def test_pilot_world_contains_only_person_and_vehicle_assets(tmp_path):
     )
 
 
-def test_pilot_generated_model_names_preserve_asset_identity(tmp_path):
+def test_generated_model_names_preserve_asset_identity(tmp_path):
     """Generated model names must identify the source obstacle asset."""
 
-    output_path = tmp_path / "pilot_world.sdf"
+    output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(
-        scenario=pilot_scenario(),
+        scenario=experiment_scenario(),
         seed=9001,
         output_path=output_path,
-        asset_config_path=PILOT_ASSET_CONFIG,
+        asset_config_path=ASSET_CONFIG,
     )
 
     models = generated_models(output_path)
@@ -116,22 +116,22 @@ def test_pilot_generated_model_names_preserve_asset_identity(tmp_path):
     ]
 
 
-def test_pilot_generated_models_match_detector_taxonomy(tmp_path):
-    """Every generated pilot obstacle must map to the detector class IDs."""
+def test_generated_models_match_detector_taxonomy(tmp_path):
+    """Every generated experimental obstacle must map to the detector class IDs."""
 
-    output_path = tmp_path / "pilot_world.sdf"
+    output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(
-        scenario=pilot_scenario(),
+        scenario=experiment_scenario(),
         seed=9001,
         output_path=output_path,
-        asset_config_path=PILOT_ASSET_CONFIG,
+        asset_config_path=ASSET_CONFIG,
     )
 
     models = generated_models(output_path)
 
     extractor = ObjectExtractor(
-        PILOT_TAXONOMY_CONFIG
+        TAXONOMY_CONFIG
     )
 
     extracted_objects = [

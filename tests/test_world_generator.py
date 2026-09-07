@@ -171,9 +171,10 @@ def test_generated_world_contains_expected_meshes(
         for uri in tree.findall(".//mesh/uri")
     }
 
-    assert "../models/vegetation/tree_03.glb" in uris
-    assert "../models/human/person_01.glb" in uris
-    assert "../models/vehicle/van_01.glb" in uris
+    assert uris == {
+        "../models/human/person_01.glb",
+        "../models/vehicle/van_01.glb",
+    }
 
 
 def test_same_seed_generates_identical_worlds(

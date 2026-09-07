@@ -8,7 +8,6 @@ def test_obstacle_assets_load_from_default_config():
     assets = load_obstacle_assets()
 
     assert set(assets) == {
-        "tree_03",
         "person_01",
         "van_01",
     }
@@ -19,7 +18,6 @@ def test_asset_footprints_load_from_default_config():
     footprints = load_asset_footprints()
 
     assert footprints == {
-        "tree_03": 6.33,
         "person_01": 0.43,
         "van_01": 3.08,
     }

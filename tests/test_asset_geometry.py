@@ -1,17 +1,17 @@
-"""Tests for calibrated pilot obstacle geometry."""
+"""Tests for calibrated experimental obstacle geometry."""
 
 import numpy as np
 
 from experimental_pipeline.asset_config import load_obstacle_assets
 
 
-PILOT_ASSET_CONFIG = "configs/pilot_obstacle_assets.yaml"
+ASSET_CONFIG = "configs/obstacle_assets.yaml"
 
 
-def test_pilot_assets_contain_mesh_bounds():
-    """Every pilot obstacle must contain calibrated local mesh bounds."""
+def test_assets_contain_mesh_bounds():
+    """Every experimental obstacle must contain calibrated local mesh bounds."""
 
-    assets = load_obstacle_assets(PILOT_ASSET_CONFIG)
+    assets = load_obstacle_assets(ASSET_CONFIG)
 
     for asset_id,asset in assets.items():
         assert "bbox_min_m" in asset,f"{asset_id} missing bbox_min_m"
@@ -20,10 +20,10 @@ def test_pilot_assets_contain_mesh_bounds():
         assert "dimensions_m" in asset,f"{asset_id} missing dimensions_m"
 
 
-def test_pilot_asset_dimensions_match_bounds():
+def test_asset_dimensions_match_bounds():
     """Stored centres and dimensions must be derived from the measured bounds."""
 
-    assets = load_obstacle_assets(PILOT_ASSET_CONFIG)
+    assets = load_obstacle_assets(ASSET_CONFIG)
 
     for asset_id,asset in assets.items():
         bbox_min = np.array(asset["bbox_min_m"],dtype=float)
@@ -47,7 +47,7 @@ def test_pilot_asset_dimensions_match_bounds():
 def test_person_geometry_matches_assimp_measurement():
     """Person geometry must match the measured person mesh bounds."""
 
-    asset = load_obstacle_assets(PILOT_ASSET_CONFIG)["person_01"]
+    asset = load_obstacle_assets(ASSET_CONFIG)["person_01"]
 
     assert np.allclose(
         asset["bbox_min_m"],
@@ -63,7 +63,7 @@ def test_person_geometry_matches_assimp_measurement():
 def test_vehicle_geometry_matches_assimp_measurement():
     """Vehicle geometry must match the measured vehicle mesh bounds."""
 
-    asset = load_obstacle_assets(PILOT_ASSET_CONFIG)["van_01"]
+    asset = load_obstacle_assets(ASSET_CONFIG)["van_01"]
 
     assert np.allclose(
         asset["bbox_min_m"],

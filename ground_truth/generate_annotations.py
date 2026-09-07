@@ -38,7 +38,7 @@ REPOSITORY_ROOT = Path(
 DEFAULT_GT_ASSET_CONFIG_PATH = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_assets.yaml"
+    / "obstacle_assets.yaml"
 )
 
 

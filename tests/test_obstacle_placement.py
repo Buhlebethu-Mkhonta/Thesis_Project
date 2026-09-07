@@ -8,7 +8,6 @@ from experimental_pipeline.scenario import (Scenario, VisualCondition, ObstacleD
 
 
 ASSET_FOOTPRINTS = {
-    "tree_03": 6.33,
     "person_01": 0.43,
     "van_01": 3.08,
 }
@@ -59,7 +58,7 @@ def test_high_density_generates_nine_obstacles():
 
 
 def test_medium_density_uses_balanced_asset_assignment():
-    """Medium density completes two cycles through the configured assets."""
+    """Medium density completes three cycles through the configured assets."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.MEDIUM))
@@ -70,17 +69,17 @@ def test_medium_density_uses_balanced_asset_assignment():
     ]
 
     assert asset_ids == [
-        "tree_03",
         "person_01",
         "van_01",
-        "tree_03",
+        "person_01",
+        "van_01",
         "person_01",
         "van_01",
     ]
 
 
 def test_high_density_uses_balanced_asset_assignment():
-    """High density completes three cycles through the configured assets."""
+    """High density alternates assets, with five people and four vehicles."""
     generator = ObstaclePlacementGenerator(seed=1001, asset_footprints=ASSET_FOOTPRINTS)
 
     placements = generator.generate(scenario(obstacle_density=ObstacleDensity.HIGH))
@@ -91,15 +90,15 @@ def test_high_density_uses_balanced_asset_assignment():
     ]
 
     assert asset_ids == [
-        "tree_03",
         "person_01",
         "van_01",
-        "tree_03",
         "person_01",
         "van_01",
-        "tree_03",
         "person_01",
         "van_01",
+        "person_01",
+        "van_01",
+        "person_01",
     ]
 
 

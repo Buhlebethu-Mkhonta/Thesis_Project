@@ -23,13 +23,13 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TAXONOMY_PATH = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_classes.yaml"
+    / "obstacle_classes.yaml"
 )
 
 DEFAULT_ASSET_CONFIG_PATH = (
     REPOSITORY_ROOT
     / "configs"
-    / "pilot_obstacle_assets.yaml"
+    / "obstacle_assets.yaml"
 )
 
 DEFAULT_CAMERA_CONFIG_PATH = (

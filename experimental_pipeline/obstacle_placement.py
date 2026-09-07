@@ -61,7 +61,7 @@ class ObstaclePlacementGenerator:
             obstacle_id = f"obstacle_{index + 1:03d}"
 
             # Balanced deterministic assignment:
-            # tree, person, van, tree, person, van, ...
+            # person, van, person, van, ...
             asset_id = self.asset_ids[index % len(self.asset_ids)]
             footprint_radius_m = self.asset_footprints[asset_id]
 

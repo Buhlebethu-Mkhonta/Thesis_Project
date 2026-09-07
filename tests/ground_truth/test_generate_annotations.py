@@ -28,7 +28,7 @@ def test_generate_and_save_annotations(tmp_path):
 
     annotations = generator.generate_annotations(objects)
 
-    assert annotations
+    assert [annotation[0] for annotation in annotations] == [0, 1]
     assert all(0.0 <= value <= 1.0 for annotation in annotations for value in annotation[1:])
 
     output_path = tmp_path / "annotations" / "test.txt"

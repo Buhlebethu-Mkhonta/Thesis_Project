@@ -5,14 +5,45 @@ import pytest
 from ground_truth.object_extractor import ObjectExtractor
 
 
-@pytest.mark.parametrize("model_name, expected_type, expected_class", [("tree_001", "tree", "vegetation"), ("person_001", "person", "human"), ("van_001", "van", "vehicle"), ("rock_001", "rock", "terrain"), ("utility_pole_001", "utility_pole", "infrastructure",), ])
-def test_extract_object_recognizes_primary_instance_names(model_name, expected_type, expected_class):
+@pytest.mark.parametrize("model_name, expected_type, expected_class, expected_id", [
+    ("person_001", "person", "person", 0),
+    ("human_001", "human", "person", 0),
+    ("car_001", "car", "vehicle", 1),
+    ("van_001", "van", "vehicle", 1),
+    ("truck_001", "truck", "vehicle", 1),
+    ("vehicle_001", "vehicle", "vehicle", 1),
+])
+def test_extract_object_recognizes_primary_instance_names(model_name, expected_type, expected_class, expected_id):
     """Known instance names map to their configured type and class."""
     obstacle = ObjectExtractor().extract_object(model_name)
 
     assert obstacle is not None
     assert obstacle.object_type == expected_type
     assert obstacle.semantic_class == expected_class
+    assert obstacle.class_id == expected_id
+
+
+def test_default_taxonomy_contains_only_final_experiment_classes():
+    """The canonical taxonomy fixes both detector IDs and all supported aliases."""
+    extractor = ObjectExtractor()
+
+    assert extractor.classes == {"person": 0, "vehicle": 1}
+    assert extractor.object_types == {
+        "person": "person",
+        "human": "person",
+        "car": "vehicle",
+        "van": "vehicle",
+        "truck": "vehicle",
+        "vehicle": "vehicle",
+    }
+
+
+@pytest.mark.parametrize("model_name", [
+    "tree_001", "bush_001", "house_001", "rock_001", "utility_pole_001",
+])
+def test_extract_object_ignores_excluded_classes(model_name):
+    """Former generic-taxonomy objects are outside the final detector evaluation."""
+    assert ObjectExtractor().extract_object(model_name) is None
 
 
 def test_extract_objects_recognizes_configured_obstacles():
@@ -28,8 +59,7 @@ def test_extract_objects_recognizes_configured_obstacles():
     objects = extractor.extract_objects(models)
 
     assert [obj.model_name for obj in objects] == [
-        "tree_001",
         "human_001",
         "vehicle_001",
     ]
-    assert all(obj.class_id is not None for obj in objects)
+    assert [obj.class_id for obj in objects] == [0, 1]
