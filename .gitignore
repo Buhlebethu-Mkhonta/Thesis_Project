@@ -219,3 +219,6 @@ __marimo__/
 
 #Models folder
 simulations/models/
+
+# Results
+/results/

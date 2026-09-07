@@ -188,7 +188,9 @@ def load_telemetry(run_directory):
         "qw",
     }
 
-    records = []
+    records_by_timestamp = {}
+
+    duplicate_count = 0
 
     with telemetry_path.open(
         "r",
@@ -216,51 +218,117 @@ def load_telemetry(run_directory):
 
         for row in reader:
 
-            sec = int(row["sim_time_sec"])
-            nanosec = int(row["sim_time_nanosec"])
+            sec = int(
+                row["sim_time_sec"]
+            )
 
-            records.append({
-                "timestamp_ns":timestamp_to_ns(
-                    sec,
-                    nanosec
-                ),
+            nanosec = int(
+                row["sim_time_nanosec"]
+            )
+
+            timestamp_ns = timestamp_to_ns(
+                sec,
+                nanosec
+            )
+
+            position = np.array([
+                float(row["x"]),
+                float(row["y"]),
+                float(row["z"]),
+            ], dtype=float)
+
+            quaternion = np.array([
+                float(row["qx"]),
+                float(row["qy"]),
+                float(row["qz"]),
+                float(row["qw"]),
+            ], dtype=float)
+
+            record = {
+                "timestamp_ns":timestamp_ns,
                 "sim_time_sec":sec,
                 "sim_time_nanosec":nanosec,
-                "position":np.array([
-                    float(row["x"]),
-                    float(row["y"]),
-                    float(row["z"]),
-                ],dtype=float),
-                "quaternion":np.array([
-                    float(row["qx"]),
-                    float(row["qy"]),
-                    float(row["qz"]),
-                    float(row["qw"]),
-                ],dtype=float),
-            })
+                "position":position,
+                "quaternion":quaternion,
+            }
 
-    if len(records) < 2:
-        raise ValueError(
-            "At least two telemetry samples are required "
-            "for pose interpolation."
-        )
 
-    records.sort(
+            # -------------------------------------------------
+            # Duplicate simulator timestamp
+            # -------------------------------------------------
+
+            if timestamp_ns in records_by_timestamp:
+
+                previous = (
+                    records_by_timestamp[
+                        timestamp_ns
+                    ]
+                )
+
+                same_position = np.allclose(
+                    previous["position"],
+                    position,
+                    rtol=0.0,
+                    atol=1e-9
+                )
+
+                same_orientation = np.allclose(
+                    previous["quaternion"],
+                    quaternion,
+                    rtol=0.0,
+                    atol=1e-9
+                )
+
+
+                # Same timestamp and same pose is harmless.
+                # This can happen when MAVROS state changes
+                # without publishing a new pose timestamp.
+                if (
+                    same_position
+                    and same_orientation
+                ):
+
+                    duplicate_count += 1
+
+                    continue
+
+
+                # Same timestamp with a different pose would
+                # make interpolation scientifically ambiguous.
+                raise ValueError(
+                    "Conflicting telemetry samples found at "
+                    f"{sec}.{nanosec:09d}: "
+                    "identical timestamp but different pose."
+                )
+
+
+            records_by_timestamp[
+                timestamp_ns
+            ] = record
+
+
+    records = sorted(
+        records_by_timestamp.values(),
         key=lambda record:record["timestamp_ns"]
     )
 
-    timestamps = [
-        record["timestamp_ns"]
-        for record in records
-    ]
 
-    if len(timestamps) != len(set(timestamps)):
+    if len(records) < 2:
         raise ValueError(
-            "Duplicate telemetry timestamps found."
+            "At least two unique telemetry samples "
+            "are required for pose interpolation."
         )
 
-    return records
 
+    if duplicate_count > 0:
+
+        print(
+            "Collapsed identical telemetry duplicates:",
+            duplicate_count
+        )
+
+
+    return records
 
 class TelemetryInterpolator:
     """Interpolate vehicle pose to exact camera-frame timestamps."""

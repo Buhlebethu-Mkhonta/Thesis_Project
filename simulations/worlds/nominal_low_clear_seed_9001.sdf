@@ -82,41 +82,6 @@
       <pose>0 0 0 0 0 0</pose>
       <self_collide>false</self_collide>
     </model>
-    <model name="100 x 100 grass plane">
-      <link name="link">
-        <visual name="visual">
-          <geometry>
-            <mesh>
-              <uri>../models/props/100 x 100 grass plane.glb</uri>
-            </mesh>
-          </geometry>
-        </visual>
-        <collision name="collision">
-          <geometry>
-            <mesh>
-              <uri>../models/props/100 x 100 grass plane.glb</uri>
-            </mesh>
-          </geometry>
-        </collision>
-        <pose>0 0 0 0 0 0</pose>
-        <inertial>
-          <pose>0 0 0 0 0 0</pose>
-          <mass>1</mass>
-          <inertia>
-            <ixx>1</ixx>
-            <ixy>0</ixy>
-            <ixz>0</ixz>
-            <iyy>1</iyy>
-            <iyz>0</iyz>
-            <izz>1</izz>
-          </inertia>
-        </inertial>
-        <enable_wind>false</enable_wind>
-      </link>
-      <pose>1.5 -0.010000000000000002 0.040000000000000008 1.5700000000000001 0 0</pose>
-      <static>false</static>
-      <self_collide>false</self_collide>
-    </model>
     <light name="sun" type="directional">
       <pose>0 0 10 0 0 0</pose>
       <cast_shadows>true</cast_shadows>

@@ -124,7 +124,6 @@ class EmergencyLanding(Node):
     # ---------------------------------------------------------
     # Takeoff
     # ---------------------------------------------------------
-
     def takeoff(self):
         """Arm, request automatic takeoff, and wait for target altitude."""
 
@@ -133,7 +132,10 @@ class EmergencyLanding(Node):
             f'{self.config.target_altitude:.1f} m...'
         )
 
-        # Arm vehicle.
+        # -----------------------------------------------------
+        # Arm vehicle
+        # -----------------------------------------------------
+
         if not self.mavros.arm():
 
             self.get_logger().error(
@@ -142,7 +144,11 @@ class EmergencyLanding(Node):
 
             return False
 
-        # Request PX4 automatic takeoff.
+
+    # -----------------------------------------------------
+    # Request PX4 automatic takeoff
+    # -----------------------------------------------------
+
         if not self.mavros.set_mode(
             'AUTO.TAKEOFF'
         ):
@@ -153,24 +159,64 @@ class EmergencyLanding(Node):
 
             return False
 
-        # Wait until target altitude is reached.
-        success = self.wait_until(
-            lambda: abs(
-                self.vehicle.altitude
-                - self.config.target_altitude
-            ) <= self.config.altitude_tolerance,
-            self.config.takeoff_timeout,
-            'Takeoff timeout: target altitude was not reached.'
-        )
 
-        if success:
+    # -----------------------------------------------------
+    # Monitor altitude progress
+    # -----------------------------------------------------
 
-            self.get_logger().info(
-                'Target altitude reached.'
+        start = time.monotonic()
+        last_report = start
+
+        while (
+            time.monotonic() - start
+            < self.config.takeoff_timeout
+        ):
+
+            rclpy.spin_once(
+                self,
+                timeout_sec=0.1
             )
 
-        return success
+            altitude = self.vehicle.altitude
 
+            now = time.monotonic()
+
+
+            # Report progress every two seconds.
+            if now-last_report >= 2.0:
+
+                self.get_logger().info(
+                    f'Takeoff progress: '
+                    f'altitude={altitude:.2f} m | '
+                    f'mode={self.vehicle.mode}'
+                )
+
+                last_report = now
+
+
+            # Target altitude reached.
+            if abs(
+                altitude
+                - self.config.target_altitude
+            ) <= self.config.altitude_tolerance:
+
+                self.get_logger().info(
+                    f'Target altitude reached: '
+                    f'{altitude:.2f} m'
+                )
+
+                return True
+
+
+        self.get_logger().error(
+            f'Takeoff timeout: '
+            f'target={self.config.target_altitude:.2f} m, '
+            f'final_altitude={self.vehicle.altitude:.2f} m, '
+            f'mode={self.vehicle.mode}'
+        )
+
+        return False
+    
     # ---------------------------------------------------------
     # Stabilisation / hover
     # ---------------------------------------------------------
