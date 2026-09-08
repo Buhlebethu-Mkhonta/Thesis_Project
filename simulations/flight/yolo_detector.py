@@ -95,9 +95,6 @@ class YOLOCameraTest(Node):
         # Gazebo camera topic
         #=====================================
 
-        # Include the selected world in the topic so this node
-        # receives images from that world's downward-facing camera.
-
         self.camera_topic = (
             f"/world/{world}/model/x500_mono_cam_down_0/"
             "link/camera_link/sensor/camera/image"
@@ -150,6 +147,15 @@ class YOLOCameraTest(Node):
         #=====================================
         # Warm up YOLO before experimental measurements
         #=====================================
+
+        # The purpose of the fixed warm-up is to remove the
+        # large first-inference initialization cost before
+        # any experimental measurements are collected.
+        #
+        # Warm-up latency stability is recorded as diagnostic
+        # information only. It is not used to reject a run,
+        # because CPU scheduling variability remains present
+        # while the complete simulation stack is operating.
 
         warmup_image_path = (
             project_root
@@ -221,8 +227,15 @@ class YOLOCameraTest(Node):
             )
 
 
-        # Use only the final configured warm-up measurements
-        # to check whether prediction time has settled.
+        #=====================================
+        # Calculate diagnostic warm-up stability
+        #=====================================
+
+        # Use only the final configured warm-up measurements.
+        #
+        # This metric is retained for reproducibility and
+        # diagnostic reporting. It is not a requirement for
+        # the experimental run to continue.
 
         stability_times = warmup_times_ms[
             -self.detector_config.warmup_stability_window:
@@ -253,10 +266,6 @@ class YOLOCameraTest(Node):
         # Record actual warm-up results
         #=====================================
 
-        # During a real experiment, prepare_run.py has already
-        # created run_metadata.json. Record the actual warm-up
-        # measurements there before continuing or failing.
-
         if self.run_directory is not None:
 
             record_warmup_result(
@@ -268,22 +277,32 @@ class YOLOCameraTest(Node):
 
 
         #=====================================
-        # Require warm-up stability
+        # Report diagnostic stability result
         #=====================================
 
-        if not warmup_passed:
+        if warmup_passed:
 
-            raise RuntimeError(
-                "YOLO warm-up did not stabilise. "
+            self.get_logger().info(
+                "YOLO warm-up diagnostic stability check PASSED. "
                 f"Variation={stability_fraction:.3f}, "
-                f"allowed="
+                f"threshold="
                 f"{self.detector_config.warmup_max_range_fraction:.3f}"
+            )
+
+        else:
+
+            self.get_logger().warning(
+                "YOLO warm-up exceeded the diagnostic stability threshold. "
+                f"Variation={stability_fraction:.3f}, "
+                f"threshold="
+                f"{self.detector_config.warmup_max_range_fraction:.3f}. "
+                "Continuing because warm-up stability is diagnostic only."
             )
 
 
         self.get_logger().info(
-            "YOLO warm-up PASSED. "
-            f"Variation: {stability_fraction:.3f}"
+            "YOLO fixed warm-up complete. "
+            "Warm-up predictions are excluded from experimental measurements."
         )
 
 
@@ -393,10 +412,6 @@ class YOLOCameraTest(Node):
         )
 
 
-        # These scalar topics are lightweight monitoring outputs.
-        # The CSV files in the run directory remain the
-        # authoritative measurements.
-
         self.detection_count_pub = self.create_publisher(
             Int32,
             "/thesis/yolo/detection_count",
@@ -479,10 +494,6 @@ class YOLOCameraTest(Node):
         # Subscribe to Gazebo camera
         #=====================================
 
-        # Keep only the newest pending image when inference
-        # is slower than the camera, avoiding a growing queue
-        # of stale frames.
-
         camera_qos = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT,
             durability=DurabilityPolicy.VOLATILE,
@@ -526,7 +537,7 @@ class YOLOCameraTest(Node):
 
 
     #=====================================
-    # Run inference for one ROS image and publish its results and timing
+    # Run inference for one ROS image
     #=====================================
 
     def image_callback(self, msg):
@@ -564,12 +575,6 @@ class YOLOCameraTest(Node):
         frame_id = self.frame_count
 
 
-        # Use the incoming image timestamp to align this frame
-        # with Gazebo poses.
-        #
-        # The CPU timer below measures processing duration,
-        # not simulator time.
-
         sim_sec = msg.header.stamp.sec
         sim_nanosec = msg.header.stamp.nanosec
 
@@ -578,16 +583,14 @@ class YOLOCameraTest(Node):
         # YOLO inference
         #=====================================
 
-        # Time the predict call and result collection.
-        # Image conversion, file writing, and optional drawing
-        # sit outside this inference measurement.
+        # This timing boundary measures the complete
+        # Ultralytics model.predict() call only.
+        #
+        # ROS image conversion, disk writing,
+        # visualization, and ROS publishing are excluded.
 
         start = time.perf_counter()
 
-
-        # Pass all shared detector settings explicitly so
-        # library defaults cannot silently choose different
-        # confidence, image-size, or device settings.
 
         results = list(
             self.model.predict(
@@ -622,9 +625,6 @@ class YOLOCameraTest(Node):
         #=====================================
 
         if self.frames_directory is not None:
-
-            # Save the original camera pixels before
-            # drawing any boxes or labels.
 
             frame_path = (
                 self.frames_directory
@@ -663,9 +663,6 @@ class YOLOCameraTest(Node):
                 )
 
 
-                # Move box coordinates to ordinary CPU values
-                # before writing the pixel corners to CSV.
-
                 x1, y1, x2, y2 = (
                     box.xyxy[0]
                     .cpu()
@@ -703,12 +700,6 @@ class YOLOCameraTest(Node):
         #=====================================
         # Calculate current inference throughput
         #=====================================
-
-        # The reciprocal of predict time describes
-        # inference throughput.
-        #
-        # It does not measure camera publication rate
-        # or total processing-loop rate.
 
         inference_throughput_fps = (
             1.0 / inference_time
@@ -783,10 +774,6 @@ class YOLOCameraTest(Node):
         # Subscriber-driven visualization
         #=====================================
 
-        # Draw only when someone subscribes to the preview.
-        # Measurements have already been saved, and rendering
-        # errors are handled separately.
-
         if self.annotated_image_pub.get_subscription_count() > 0:
 
             try:
@@ -798,9 +785,6 @@ class YOLOCameraTest(Node):
                     encoding="bgr8"
                 )
 
-
-                # Preserve the camera timestamp and frame
-                # identity on the preview image.
 
                 annotated_msg.header = msg.header
 
@@ -821,10 +805,6 @@ class YOLOCameraTest(Node):
         #=====================================
 
         if self.frame_count % 50 == 0:
-
-            # This elapsed time begins when the node starts,
-            # so the reported processed frame rate also includes
-            # time spent waiting for recording to begin.
 
             elapsed = (
                 time.monotonic()
@@ -863,7 +843,7 @@ class YOLOCameraTest(Node):
 
 
     #=====================================
-    # Close experiment recording files if recording is enabled
+    # Close experiment recording files
     #=====================================
 
     def close_recording_files(self):

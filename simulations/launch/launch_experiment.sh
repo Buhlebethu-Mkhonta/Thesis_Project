@@ -499,11 +499,7 @@ until gz topic -l 2>/dev/null \
 
     sleep 1
 
-    GAZEBO_POSE_WAIT_SECONDS=$(
-        (
-            GAZEBO_POSE_WAIT_SECONDS + 1
-        )
-    )
+    GAZEBO_POSE_WAIT_SECONDS=$((GAZEBO_POSE_WAIT_SECONDS + 1))
 
 done
 
@@ -562,6 +558,75 @@ echo ""
 
 
 #=====================================
+# System Stabilisation BEFORE YOLO
+#
+# Gazebo, PX4, MAVROS, ROS bridge,
+# pose logging and QGroundControl are
+# allowed to settle before YOLO performs
+# its fixed warm-up measurements.
+#=====================================
+
+echo "========================================="
+echo " Pre-YOLO System Stabilisation"
+echo "========================================="
+echo ""
+
+echo "Allowing Gazebo, PX4, sensors, MAVROS,"
+echo "ROS bridge and QGroundControl to settle."
+echo ""
+echo "Waiting 10 seconds..."
+echo ""
+
+
+sleep 10
+
+
+echo "Pre-YOLO system stabilisation complete."
+echo ""
+
+
+#=====================================
+# Recheck critical services before YOLO
+#=====================================
+
+echo "Checking system readiness before YOLO warm-up..."
+
+
+if ! ros2 topic list 2>/dev/null \
+    | grep -q "^$CAMERA_TOPIC$"; then
+
+    echo "ERROR: camera topic disappeared before YOLO startup."
+
+    exit 1
+
+fi
+
+
+if ! ros2 topic echo --once /mavros/state \
+    2>/dev/null \
+    | grep -q "connected: true"; then
+
+    echo "ERROR: MAVROS disconnected before YOLO startup."
+
+    exit 1
+
+fi
+
+
+if ! kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
+
+    echo "ERROR: Gazebo pose logger stopped before YOLO startup."
+
+    exit 1
+
+fi
+
+
+echo "Pre-YOLO readiness checks PASSED."
+echo ""
+
+
+#=====================================
 # Launch YOLO Detector
 #=====================================
 
@@ -582,7 +647,6 @@ uv run python -m simulations.flight.yolo_detector \
 #=====================================
 
 YOLO_STARTUP_TIMEOUT_SECONDS=60
-
 YOLO_WAIT_SECONDS=0
 
 
@@ -600,7 +664,8 @@ while ! ros2 node list 2>/dev/null \
         echo "$YOLO_STARTUP_TIMEOUT_SECONDS seconds."
         echo ""
         echo "Model loading or warm-up may have failed."
-        echo "Check run metadata for warm-up status."
+        echo "Check:"
+        echo "$RUN_DIR/run_metadata.json"
 
         exit 1
 
@@ -609,11 +674,7 @@ while ! ros2 node list 2>/dev/null \
 
     sleep 1
 
-    YOLO_WAIT_SECONDS=$(
-        (
-            YOLO_WAIT_SECONDS + 1
-        )
-    )
+    YOLO_WAIT_SECONDS=$((YOLO_WAIT_SECONDS + 1))
 
 done
 
@@ -654,11 +715,7 @@ while ! ros2 topic list 2>/dev/null \
 
     sleep 1
 
-    YOLO_WAIT_SECONDS=$(
-        (
-            YOLO_WAIT_SECONDS + 1
-        )
-    )
+    YOLO_WAIT_SECONDS=$((YOLO_WAIT_SECONDS + 1))
 
 done
 
@@ -706,11 +763,7 @@ while true; do
 
     sleep 1
 
-    YOLO_WAIT_SECONDS=$(
-        (
-            YOLO_WAIT_SECONDS + 1
-        )
-    )
+    YOLO_WAIT_SECONDS=$((YOLO_WAIT_SECONDS + 1))
 
 done
 
@@ -720,31 +773,15 @@ echo ""
 
 
 #=====================================
-# Simulation Stabilisation
-#=====================================
-
-echo "========================================="
-echo " Simulation Stabilisation"
-echo "========================================="
-echo ""
-
-echo "Allowing PX4, sensors, MAVROS and YOLO"
-echo "to fully initialise."
-
-echo ""
-echo "Waiting 10 seconds..."
-echo ""
-
-
-sleep 10
-
-
-echo "Simulation stabilisation complete."
-echo ""
-
-
-#=====================================
 # Final pre-flight checks
+#
+# There is deliberately NO additional
+# 10-second stabilisation here.
+#
+# The system already settled before the
+# YOLO warm-up. Once warm-up passes we
+# only verify that everything required
+# for measurement is still available.
 #=====================================
 
 echo "Running final pre-flight checks..."
@@ -798,6 +835,15 @@ if ! ros2 topic echo --once /mavros/state \
 fi
 
 
+if ! kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
+
+    echo "Error: Gazebo pose logger is no longer running."
+
+    exit 1
+
+fi
+
+
 echo "Final pre-flight checks PASSED."
 echo ""
 
@@ -818,7 +864,44 @@ uv run python -m simulations.flight.emergency_landing \
 '$RUN_DIR'"
 
 
-echo "Emergency landing controller started."
+echo "Emergency landing controller launch requested."
+echo ""
+
+
+#=====================================
+# Wait for emergency controller startup
+#=====================================
+
+EMERGENCY_NODE_TIMEOUT_SECONDS=30
+EMERGENCY_NODE_WAIT_SECONDS=0
+
+
+echo "Waiting for emergency landing controller..."
+
+
+until ros2 node list 2>/dev/null \
+    | grep -q "^/emergency_landing$"; do
+
+    if [ "$EMERGENCY_NODE_WAIT_SECONDS" -ge \
+        "$EMERGENCY_NODE_TIMEOUT_SECONDS" ]; then
+
+        echo ""
+        echo "ERROR: emergency landing controller did not start after"
+        echo "$EMERGENCY_NODE_TIMEOUT_SECONDS seconds."
+
+        exit 1
+
+    fi
+
+
+    sleep 1
+
+    EMERGENCY_NODE_WAIT_SECONDS=$((EMERGENCY_NODE_WAIT_SECONDS + 1))
+
+done
+
+
+echo "Emergency landing controller detected."
 echo ""
 
 
@@ -848,7 +931,7 @@ echo "Gazebo Pose Logger : Running"
 echo "QGroundControl     : Running"
 echo "Foxglove Bridge    : Manual use only"
 echo "YOLO visualization : On demand"
-echo "YOLO Detector      : Recording mode"
+echo "YOLO Detector      : Ready"
 echo "Emergency Landing  : Running"
 
 echo ""
@@ -864,37 +947,6 @@ echo "========================================="
 #=====================================
 # Wait for experiment completion
 #=====================================
-
-EMERGENCY_NODE_TIMEOUT_SECONDS=30
-
-EMERGENCY_NODE_WAIT_SECONDS=0
-
-
-until ros2 node list 2>/dev/null \
-    | grep -q "^/emergency_landing$"; do
-
-    if [ "$EMERGENCY_NODE_WAIT_SECONDS" -ge \
-        "$EMERGENCY_NODE_TIMEOUT_SECONDS" ]; then
-
-        echo "ERROR: emergency landing controller did not start after"
-        echo "$EMERGENCY_NODE_TIMEOUT_SECONDS seconds."
-
-        exit 1
-
-    fi
-
-
-    sleep 1
-
-
-    EMERGENCY_NODE_WAIT_SECONDS=$(
-        (
-            EMERGENCY_NODE_WAIT_SECONDS + 1
-        )
-    )
-
-done
-
 
 while ros2 node list 2>/dev/null \
     | grep -q "^/emergency_landing$"; do
