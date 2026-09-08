@@ -1,16 +1,16 @@
 #!/bin/bash
 
 #=====================================
-#Emergency Landing Simulation Launcher
+# Emergency Landing Simulation Launcher
 #=====================================
 
 source "$(dirname "$0")/env.sh"
 
+
 #=====================================
-#Read the world and run ID and track the pose recorder
+# Read the world and run ID
 #=====================================
-# Keep world identity separate from run identity so repeated runs can
-# use the same world while saving measurements in distinct directories.
+
 WORLD="${1:-}"
 RUN_ID="${2:-}"
 
@@ -20,24 +20,20 @@ GAZEBO_POSE_LOGGER_PID=""
 
 
 #=====================================
-#Stop the tracked pose recorder and wait for it to exit
+# Stop tracked Gazebo pose recorder
 #=====================================
-# An empty PID means no recorder needs cleanup. Otherwise, request a
-# graceful stop, allow five checks for exit, and then force that PID to stop.
+
 cleanup_pose_logger() {
 
     if [ -z "$GAZEBO_POSE_LOGGER_PID" ]; then
         return
     fi
 
-
     if kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
 
         echo "Stopping Gazebo pose logger..."
 
-        # Ask the recorder to close its CSV file before forcing it to stop.
         kill -TERM "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
-
 
         for _ in {1..5}; do
 
@@ -49,17 +45,15 @@ cleanup_pose_logger() {
 
         done
 
-
         if kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
 
-            echo "Gazebo pose logger did not stop; terminating tracked process."
+            echo "Gazebo pose logger did not stop; forcing termination."
 
             kill -KILL "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
 
         fi
 
     fi
-
 
     wait "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
 
@@ -69,8 +63,9 @@ cleanup_pose_logger() {
 
 
 #=====================================
-#Clean up the pose recorder when the launcher is interrupted
+# Launcher interrupt handling
 #=====================================
+
 handle_launcher_interrupt() {
 
     echo ""
@@ -83,20 +78,13 @@ handle_launcher_interrupt() {
 }
 
 
-#=====================================
-#Register cleanup for normal exit and interrupt signals
-#=====================================
-# The EXIT trap also runs when an earlier startup check aborts the
-# launcher, preventing the tracked pose recorder from being left behind.
 trap cleanup_pose_logger EXIT
 trap handle_launcher_interrupt INT TERM
 
 
 #=====================================
-#Experimental detector configuration
+# Experimental detector configuration
 #=====================================
-# This selected weights file is passed to both metadata preparation
-# and the detector so the recorded model hash describes the model being run.
 
 MODEL_PATH="models/yolo/visdrone_person_vehicle_pilot.pt"
 
@@ -104,10 +92,8 @@ MODEL_FILE="$THESIS_PROJECT/$MODEL_PATH"
 
 
 #=====================================
-#Check arguments
+# Check arguments
 #=====================================
-# Both identifiers are needed before any run directory or simulator
-# process is created.
 
 if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
 
@@ -127,7 +113,7 @@ fi
 
 
 #=====================================
-#Verify model exists
+# Verify model exists
 #=====================================
 
 if [ ! -f "$MODEL_FILE" ]; then
@@ -143,16 +129,15 @@ fi
 
 
 #=====================================
-#Choose the output directory for this run
+# Run directory
 #=====================================
+
 RUN_DIR="$THESIS_PROJECT/results/$RUN_ID"
 
 
 #=====================================
-#Extract scenario metadata from world name
+# Extract scenario metadata
 #=====================================
-# Split the seed suffix first. Recognize visibility names that contain
-# underscores before extracting the remaining density and landing state.
 
 SEED="${WORLD##*_seed_}"
 
@@ -196,10 +181,8 @@ LANDING_STATUS="${REMAINDER##*_}"
 
 
 #=====================================
-#Validate scenario metadata
+# Validate scenario metadata
 #=====================================
-# Reject unsupported choices or a nonnumeric seed before recording
-# them as the conditions of a new experiment.
 
 case "$OBSTACLE_DENSITY" in
 
@@ -244,7 +227,7 @@ fi
 
 
 #=====================================
-#Experiment information
+# Experiment information
 #=====================================
 
 echo "========================================="
@@ -262,17 +245,15 @@ echo "Landing status     : $LANDING_STATUS"
 echo "Seed               : $SEED"
 echo ""
 echo "YOLO model         : $MODEL_PATH"
-echo "YOLO visualization : On demand (annotated-image subscribers)"
+echo "YOLO visualization : On demand"
 echo ""
 echo "========================================="
 echo ""
 
 
 #=====================================
-#Prepare run directory
+# Prepare run directory
 #=====================================
-# Stop if this run ID already has an output directory, avoiding a mixture
-# of new measurements and files left by an earlier execution.
 
 if [ -d "$RUN_DIR" ]; then
 
@@ -287,15 +268,10 @@ fi
 
 
 mkdir -p "$RUN_DIR/frames"
-
 mkdir -p "$RUN_DIR/ground_truth"
-
 mkdir -p "$RUN_DIR/predictions"
-
 mkdir -p "$RUN_DIR/telemetry"
-
 mkdir -p "$RUN_DIR/timing"
-
 mkdir -p "$RUN_DIR/world"
 
 
@@ -304,10 +280,8 @@ echo ""
 
 
 #=====================================
-#Preserve exact generated world
+# Preserve exact generated world
 #=====================================
-# Copy the selected SDF into the run so later ground truth uses the
-# world that was launched, even if the source world is edited afterward.
 
 WORLD_FILE="$THESIS_PROJECT/simulations/worlds/$WORLD.sdf"
 
@@ -332,10 +306,8 @@ echo ""
 
 
 #=====================================
-#Save run metadata
+# Save run metadata
 #=====================================
-# Prepare the settings and file checksums before launching flight.
-# If preparation fails, remove the new run directory and stop startup.
 
 echo "Creating run metadata..."
 
@@ -372,21 +344,20 @@ echo ""
 
 
 #=====================================
-#Launch Gazebo
+# Launch Gazebo
 #=====================================
-# Open a terminal for the simulator and wait for world discovery.
-# If world listing is unavailable, fall back to checking Gazebo topics.
 
 echo "Launching Gazebo..."
 
 
 gnome-terminal --tab --title="Gazebo" \
--- bash -c "$SCRIPT_DIR/launch_gazebo.sh '$WORLD'; exec bash"
+-- bash -c "$SCRIPT_DIR/launch_gazebo.sh '$WORLD'"
 
 
 if gz world -l >/dev/null 2>&1; then
 
-    until gz world -l 2>/dev/null | grep -q "^$WORLD$"; do
+    until gz world -l 2>/dev/null \
+        | grep -q "^$WORLD$"; do
 
         echo "Waiting for Gazebo world '$WORLD' to appear..."
 
@@ -412,19 +383,18 @@ echo ""
 
 
 #=====================================
-#Launch PX4
+# Launch PX4
 #=====================================
-# Start the simulated controller only after Gazebo startup, then wait
-# until its process is visible before continuing.
 
 echo "Launching PX4..."
 
 
 gnome-terminal --tab --title="PX4" \
--- bash -c "$SCRIPT_DIR/launch_px4.sh '$WORLD'; exec bash"
+-- bash -c "$SCRIPT_DIR/launch_px4.sh '$WORLD'"
 
 
-until pgrep -f "/build/px4_sitl_default/bin/px4" >/dev/null 2>&1; do
+until pgrep -f "/build/px4_sitl_default/bin/px4" \
+    >/dev/null 2>&1; do
 
     echo "Waiting for PX4 to start..."
 
@@ -442,19 +412,18 @@ echo ""
 
 
 #=====================================
-#Launch MAVROS
+# Launch MAVROS
 #=====================================
-# Wait for a connected state message, which confirms the ROS interface
-# has established its link to the simulated controller.
 
 echo "Launching MAVROS..."
 
 
 gnome-terminal --tab --title="MAVROS" \
--- bash -c "$SCRIPT_DIR/launch_mavros.sh; exec bash"
+-- bash -c "$SCRIPT_DIR/launch_mavros.sh"
 
 
-until ros2 topic echo --once /mavros/state 2>/dev/null \
+until ros2 topic echo --once /mavros/state \
+    2>/dev/null \
     | grep -q "connected: true"; do
 
     echo "Waiting for MAVROS to connect to PX4..."
@@ -469,16 +438,14 @@ echo ""
 
 
 #=====================================
-#Launch Gazebo ROS Bridge
+# Launch Gazebo ROS Bridge
 #=====================================
-# Wait for the exact camera topic from the selected world before
-# starting consumers of its image messages.
 
 echo "Launching Gazebo ROS bridge..."
 
 
 gnome-terminal --tab --title="Gazebo ROS Bridge" \
--- bash -c "$SCRIPT_DIR/launch_bridge.sh '$WORLD'; exec bash"
+-- bash -c "$SCRIPT_DIR/launch_bridge.sh '$WORLD'"
 
 
 CAMERA_TOPIC="/world/$WORLD/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image"
@@ -495,18 +462,16 @@ done
 
 
 echo "Gazebo ROS bridge is ready."
-
 echo "Camera topic available."
 echo ""
 
 
 #=====================================
-#Launch Gazebo Pose Logger
+# Launch Gazebo Pose Logger
 #=====================================
-# Require the simulator-truth pose topic within the configured wait
-# limit, then start a background recorder and retain its PID for cleanup.
 
 GAZEBO_POSE_TOPIC="/world/$WORLD/dynamic_pose/info"
+
 GAZEBO_POSE_TIMEOUT_SECONDS=60
 GAZEBO_POSE_WAIT_SECONDS=0
 
@@ -521,8 +486,8 @@ until gz topic -l 2>/dev/null \
     if [ "$GAZEBO_POSE_WAIT_SECONDS" -ge \
         "$GAZEBO_POSE_TIMEOUT_SECONDS" ]; then
 
-        echo "ERROR: Gazebo dynamic-pose topic was not available after " \
-            "$GAZEBO_POSE_TIMEOUT_SECONDS seconds:"
+        echo "ERROR: Gazebo dynamic-pose topic was not available after"
+        echo "$GAZEBO_POSE_TIMEOUT_SECONDS seconds:"
         echo "$GAZEBO_POSE_TOPIC"
 
         exit 1
@@ -534,7 +499,11 @@ until gz topic -l 2>/dev/null \
 
     sleep 1
 
-    GAZEBO_POSE_WAIT_SECONDS=$((GAZEBO_POSE_WAIT_SECONDS + 1))
+    GAZEBO_POSE_WAIT_SECONDS=$(
+        (
+            GAZEBO_POSE_WAIT_SECONDS + 1
+        )
+    )
 
 done
 
@@ -545,6 +514,7 @@ echo "Launching Gazebo pose logger..."
 uv run python -m simulations.flight.gazebo_pose_logger \
     "$WORLD" \
     "$RUN_DIR/telemetry/gazebo_pose.csv" &
+
 
 GAZEBO_POSE_LOGGER_PID=$!
 
@@ -571,16 +541,14 @@ echo ""
 
 
 #=====================================
-#Launch QGroundControl
+# Launch QGroundControl
 #=====================================
-# Open the monitoring application and give it a fixed startup period
-# before the detector and emergency sequence begin.
 
 echo "Launching QGroundControl..."
 
 
 gnome-terminal --tab --title="QGroundControl" \
--- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
+-- bash -c "$SCRIPT_DIR/launch_qgc.sh"
 
 
 echo "Waiting for QGroundControl startup..."
@@ -588,18 +556,16 @@ echo "Waiting for QGroundControl startup..."
 
 sleep 5
 
+
 echo "QGroundControl startup period complete."
 echo ""
 
 
 #=====================================
-#Launch YOLO Detector
+# Launch YOLO Detector
 #=====================================
-# Pass the world, run directory, and selected model to the detector.
-# Wait for its node and scalar output topic to appear before flight.
 
 echo "Launching YOLO detector in experiment recording mode..."
-
 echo "Model: $MODEL_PATH"
 
 
@@ -608,16 +574,46 @@ gnome-terminal --tab --title="YOLO Detector" \
 uv run python -m simulations.flight.yolo_detector \
 '$WORLD' \
 '$RUN_DIR' \
-'$MODEL_PATH'; \
-exec bash"
+'$MODEL_PATH'"
 
 
-until ros2 node list 2>/dev/null \
+#=====================================
+# YOLO startup timeout
+#=====================================
+
+YOLO_STARTUP_TIMEOUT_SECONDS=60
+
+YOLO_WAIT_SECONDS=0
+
+
+echo "Waiting for YOLO node..."
+
+
+while ! ros2 node list 2>/dev/null \
     | grep -q "^/yolo_camera_test$"; do
 
-    echo "Waiting for YOLO node..."
+    if [ "$YOLO_WAIT_SECONDS" -ge \
+        "$YOLO_STARTUP_TIMEOUT_SECONDS" ]; then
+
+        echo ""
+        echo "ERROR: YOLO node did not become ready within"
+        echo "$YOLO_STARTUP_TIMEOUT_SECONDS seconds."
+        echo ""
+        echo "Model loading or warm-up may have failed."
+        echo "Check run metadata for warm-up status."
+
+        exit 1
+
+    fi
+
 
     sleep 1
+
+    YOLO_WAIT_SECONDS=$(
+        (
+            YOLO_WAIT_SECONDS + 1
+        )
+    )
 
 done
 
@@ -625,12 +621,44 @@ done
 echo "YOLO node detected."
 
 
-until ros2 topic list 2>/dev/null \
+#=====================================
+# Wait for YOLO output topics
+#=====================================
+
+YOLO_WAIT_SECONDS=0
+
+
+echo "Waiting for YOLO output topics..."
+
+
+while ! ros2 topic list 2>/dev/null \
     | grep -q "^/thesis/yolo/inference_time_ms$"; do
 
-    echo "Waiting for YOLO output topics..."
+    if [ "$YOLO_WAIT_SECONDS" -ge \
+        "$YOLO_STARTUP_TIMEOUT_SECONDS" ]; then
+
+        echo ""
+        echo "ERROR: YOLO output topics were not available within"
+        echo "$YOLO_STARTUP_TIMEOUT_SECONDS seconds."
+        echo ""
+        echo "The detector did not complete startup."
+        echo "Warm-up failure is one possible cause."
+        echo ""
+        echo "Metadata:"
+        echo "$RUN_DIR/run_metadata.json"
+
+        exit 1
+
+    fi
+
 
     sleep 1
+
+    YOLO_WAIT_SECONDS=$(
+        (
+            YOLO_WAIT_SECONDS + 1
+        )
+    )
 
 done
 
@@ -639,10 +667,11 @@ echo "YOLO output topics detected."
 
 
 #=====================================
-#Verify recording trigger subscription
+# Verify recording trigger subscription
 #=====================================
-# The controller's recording signal needs exactly one detector subscriber
-# to open and close the intended measurement window.
+
+YOLO_WAIT_SECONDS=0
+
 
 while true; do
 
@@ -655,8 +684,20 @@ while true; do
 
 
     if [ "$SUBSCRIPTION_COUNT" = "1" ]; then
-
         break
+    fi
+
+
+    if [ "$YOLO_WAIT_SECONDS" -ge \
+        "$YOLO_STARTUP_TIMEOUT_SECONDS" ]; then
+
+        echo ""
+        echo "ERROR: YOLO record_active subscription was not"
+        echo "confirmed within $YOLO_STARTUP_TIMEOUT_SECONDS seconds."
+        echo ""
+        echo "The detector is not ready for experimental recording."
+
+        exit 1
 
     fi
 
@@ -664,6 +705,12 @@ while true; do
     echo "Waiting for YOLO record_active subscription..."
 
     sleep 1
+
+    YOLO_WAIT_SECONDS=$(
+        (
+            YOLO_WAIT_SECONDS + 1
+        )
+    )
 
 done
 
@@ -673,10 +720,8 @@ echo ""
 
 
 #=====================================
-#Simulation Stabilisation
+# Simulation Stabilisation
 #=====================================
-# Allow a fixed settling period after all components have started
-# before repeating the final connection checks.
 
 echo "========================================="
 echo " Simulation Stabilisation"
@@ -687,7 +732,6 @@ echo "Allowing PX4, sensors, MAVROS and YOLO"
 echo "to fully initialise."
 
 echo ""
-
 echo "Waiting 10 seconds..."
 echo ""
 
@@ -700,10 +744,8 @@ echo ""
 
 
 #=====================================
-#Final pre-flight checks
+# Final pre-flight checks
 #=====================================
-# Recheck the node, camera input, recording subscriber, and PX4 link
-# immediately before starting the flight sequence.
 
 echo "Running final pre-flight checks..."
 
@@ -745,7 +787,8 @@ if [ "$SUBSCRIPTION_COUNT" != "1" ]; then
 fi
 
 
-if ! ros2 topic echo --once /mavros/state 2>/dev/null \
+if ! ros2 topic echo --once /mavros/state \
+    2>/dev/null \
     | grep -q "connected: true"; then
 
     echo "Error: MAVROS is no longer connected to PX4."
@@ -760,10 +803,8 @@ echo ""
 
 
 #=====================================
-#Launch Emergency Landing
+# Launch Emergency Landing
 #=====================================
-# Start the flight controller with the run directory so it can save
-# telemetry and add the verified takeoff height to the run metadata.
 
 echo "========================================="
 echo " Starting Emergency Landing Experiment"
@@ -774,8 +815,7 @@ echo ""
 gnome-terminal --tab --title="Emergency Landing" \
 -- bash -c "cd '$THESIS_PROJECT' && \
 uv run python -m simulations.flight.emergency_landing \
-'$RUN_DIR'; \
-exec bash"
+'$RUN_DIR'"
 
 
 echo "Emergency landing controller started."
@@ -783,7 +823,7 @@ echo ""
 
 
 #=====================================
-#Final Status
+# Final status
 #=====================================
 
 echo "========================================="
@@ -792,36 +832,23 @@ echo "========================================="
 echo ""
 
 echo "World              : $WORLD"
-
 echo "Scenario           : $SCENARIO_ID"
-
 echo "Run ID             : $RUN_ID"
-
 echo "Seed               : $SEED"
-
 echo "Run directory      : $RUN_DIR"
-
 echo "YOLO model         : $MODEL_PATH"
 
 echo ""
 
 echo "Gazebo             : Running"
-
 echo "PX4                : Running"
-
 echo "MAVROS             : Connected"
-
 echo "Gazebo ROS Bridge  : Running"
-
 echo "Gazebo Pose Logger : Running"
-
 echo "QGroundControl     : Running"
 echo "Foxglove Bridge    : Manual use only"
-
-echo "YOLO visualization : On demand (annotated-image subscribers)"
-
+echo "YOLO visualization : On demand"
 echo "YOLO Detector      : Recording mode"
-
 echo "Emergency Landing  : Running"
 
 echo ""
@@ -835,12 +862,11 @@ echo "========================================="
 
 
 #=====================================
-#Wait for experiment completion
+# Wait for experiment completion
 #=====================================
-# First allow time for the flight node to appear, then wait for it to
-# leave the ROS graph. The exit trap handles pose-recorder cleanup.
 
 EMERGENCY_NODE_TIMEOUT_SECONDS=30
+
 EMERGENCY_NODE_WAIT_SECONDS=0
 
 
@@ -850,8 +876,8 @@ until ros2 node list 2>/dev/null \
     if [ "$EMERGENCY_NODE_WAIT_SECONDS" -ge \
         "$EMERGENCY_NODE_TIMEOUT_SECONDS" ]; then
 
-        echo "ERROR: emergency landing controller did not start after " \
-            "$EMERGENCY_NODE_TIMEOUT_SECONDS seconds."
+        echo "ERROR: emergency landing controller did not start after"
+        echo "$EMERGENCY_NODE_TIMEOUT_SECONDS seconds."
 
         exit 1
 
@@ -860,7 +886,12 @@ until ros2 node list 2>/dev/null \
 
     sleep 1
 
-    EMERGENCY_NODE_WAIT_SECONDS=$((EMERGENCY_NODE_WAIT_SECONDS + 1))
+
+    EMERGENCY_NODE_WAIT_SECONDS=$(
+        (
+            EMERGENCY_NODE_WAIT_SECONDS + 1
+        )
+    )
 
 done
 

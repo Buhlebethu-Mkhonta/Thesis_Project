@@ -28,10 +28,9 @@ def sha256_file(path):
     digest = hashlib.sha256()
 
     with Path(path).open("rb") as file:
-
         for chunk in iter(
             lambda: file.read(1024 * 1024),
-            b""
+            b"",
         ):
             digest.update(chunk)
 
@@ -42,15 +41,13 @@ def git_state(repository_root=REPOSITORY_ROOT):
     """Record the exact Git commit and whether local files have changed."""
 
     def git(*args):
-
         try:
-
             return subprocess.run(
                 [
                     "git",
                     "-C",
                     str(repository_root),
-                    *args
+                    *args,
                 ],
                 capture_output=True,
                 text=True,
@@ -59,28 +56,26 @@ def git_state(repository_root=REPOSITORY_ROOT):
 
         except (
             OSError,
-            subprocess.SubprocessError
+            subprocess.SubprocessError,
         ) as exc:
-
             raise RuntimeError(
                 "Cannot determine Git state for run metadata"
             ) from exc
 
     commit = git(
         "rev-parse",
-        "HEAD"
+        "HEAD",
     )
 
     dirty = bool(
         git(
             "status",
             "--porcelain",
-            "--untracked-files=all"
+            "--untracked-files=all",
         )
     )
 
     if dirty:
-
         print(
             "WARNING: Git working tree is dirty "
             "(including untracked files). "
@@ -173,8 +168,8 @@ class RunMetadata:
     # -----------------------------------------------------
     # Runtime warm-up results
     #
-    # These start empty because warm-up has not happened
-    # yet when prepare_run creates the metadata.
+    # These begin empty because prepare_run creates the
+    # metadata before the detector performs its warm-up.
     # -----------------------------------------------------
 
     warmup_latencies_ms: list[float] | None = None
@@ -187,7 +182,6 @@ class RunMetadata:
 
     confirmed_px4_takeoff_altitude_m: float | None = None
     px4_takeoff_altitude_confirmed_utc: str | None = None
-
 
     @classmethod
     def create(
@@ -218,9 +212,7 @@ class RunMetadata:
     ):
         """Create metadata for one planned experimental run."""
 
-        root = Path(
-            repository_root
-        )
+        root = Path(repository_root)
 
         # -------------------------------------------------
         # Verify and fingerprint selected YOLO model
@@ -232,7 +224,6 @@ class RunMetadata:
         )
 
         if not selected_model.is_file():
-
             raise FileNotFoundError(
                 "Selected YOLO model does not exist: "
                 f"{selected_model}"
@@ -250,16 +241,14 @@ class RunMetadata:
             field: sha256_file(
                 root / path
             )
-            for field, path
-            in CONFIG_HASH_PATHS.items()
+            for field, path in CONFIG_HASH_PATHS.items()
         }
 
         # Hash the camera configuration actually selected
         # by this run.
-        hashes["camera_config_sha256"] = (
-            sha256_file(
-                root / camera_config_path
-            )
+
+        hashes["camera_config_sha256"] = sha256_file(
+            root / camera_config_path
         )
 
         # -------------------------------------------------
@@ -272,7 +261,6 @@ class RunMetadata:
         )
 
         if not warmup_image_path.is_file():
-
             raise FileNotFoundError(
                 "YOLO warm-up image does not exist: "
                 f"{warmup_image_path}"
@@ -306,10 +294,7 @@ class RunMetadata:
             target_landing_status=target_landing_status,
             landing_status=target_landing_status,
 
-            model_path=str(
-                model_path
-            ),
-
+            model_path=str(model_path),
             model_sha256=model_hash,
 
             confidence_threshold=confidence_threshold,
@@ -346,19 +331,19 @@ class RunMetadata:
                 initial_altitude_m
             ),
 
-            evaluation_min_altitude_m=(
+            evaluation_min_altitude_m=float(
                 evaluation_min_altitude_m
             ),
 
-            landing_zone_radius_m=(
+            landing_zone_radius_m=float(
                 landing_zone_radius_m
             ),
 
-            observation_area_width_m=(
+            observation_area_width_m=float(
                 observation_area_width_m
             ),
 
-            observation_area_height_m=(
+            observation_area_height_m=float(
                 observation_area_height_m
             ),
 
@@ -378,11 +363,7 @@ class RunMetadata:
             **hashes,
         )
 
-
-    def save(
-        self,
-        output_directory
-    ):
+    def save(self, output_directory):
         """Save run metadata as JSON."""
 
         output_directory = Path(
@@ -391,7 +372,7 @@ class RunMetadata:
 
         output_directory.mkdir(
             parents=True,
-            exist_ok=True
+            exist_ok=True,
         )
 
         path = (
@@ -402,10 +383,11 @@ class RunMetadata:
         path.write_text(
             json.dumps(
                 asdict(self),
-                indent=2
+                indent=2,
+                allow_nan=False,
             )
             + "\n",
-            encoding="utf-8"
+            encoding="utf-8",
         )
 
         return path
@@ -413,7 +395,7 @@ class RunMetadata:
 
 def record_confirmed_takeoff_altitude(
     run_directory,
-    confirmed_altitude
+    confirmed_altitude,
 ):
     """Record the PX4 takeoff altitude actually confirmed at runtime."""
 
@@ -440,10 +422,9 @@ def record_confirmed_takeoff_altitude(
             confirmed_altitude,
             intended,
             rel_tol=0,
-            abs_tol=1e-3
+            abs_tol=1e-3,
         )
     ):
-
         raise ValueError(
             "PX4 MIS_TAKEOFF_ALT "
             f"{confirmed_altitude} "
@@ -468,7 +449,6 @@ def record_confirmed_takeoff_altitude(
     temporary = None
 
     try:
-
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
@@ -477,7 +457,6 @@ def record_confirmed_takeoff_altitude(
             suffix=".tmp",
             delete=False,
         ) as file:
-
             temporary = Path(
                 file.name
             )
@@ -486,21 +465,125 @@ def record_confirmed_takeoff_altitude(
                 data,
                 file,
                 indent=2,
-                allow_nan=False
+                allow_nan=False,
             )
 
-            file.write(
-                "\n"
-            )
+            file.write("\n")
 
         temporary.replace(
             path
         )
 
     finally:
-
         if temporary is not None:
+            temporary.unlink(
+                missing_ok=True
+            )
 
+
+def record_warmup_result(
+    run_directory,
+    latencies_ms,
+    stability_fraction,
+    passed,
+):
+    """Record the YOLO warm-up result for one experimental run."""
+
+    path = (
+        Path(run_directory)
+        / "run_metadata.json"
+    )
+
+    data = json.loads(
+        path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    expected_count = data[
+        "warmup_count"
+    ]
+
+    if len(latencies_ms) != expected_count:
+        raise ValueError(
+            "Warm-up result count does not match "
+            f"expected count of {expected_count}"
+        )
+
+    # Reject invalid timing values rather than writing
+    # corrupted experimental metadata.
+
+    converted_latencies = [
+        float(value)
+        for value in latencies_ms
+    ]
+
+    if not all(
+        math.isfinite(value) and value >= 0
+        for value in converted_latencies
+    ):
+        raise ValueError(
+            "Warm-up latencies must be finite, "
+            "non-negative values"
+        )
+
+    stability_fraction = float(
+        stability_fraction
+    )
+
+    if (
+        not math.isfinite(stability_fraction)
+        or stability_fraction < 0
+    ):
+        raise ValueError(
+            "Warm-up stability fraction must be "
+            "a finite, non-negative value"
+        )
+
+    data[
+        "warmup_latencies_ms"
+    ] = converted_latencies
+
+    data[
+        "warmup_stability_fraction"
+    ] = stability_fraction
+
+    data[
+        "warmup_passed"
+    ] = bool(
+        passed
+    )
+
+    temporary = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=".run_metadata-",
+            suffix=".tmp",
+            delete=False,
+        ) as file:
+            temporary = Path(
+                file.name
+            )
+
+            json.dump(
+                data,
+                file,
+                indent=2,
+                allow_nan=False,
+            )
+
+            file.write("\n")
+
+        temporary.replace(
+            path
+        )
+
+    finally:
+        if temporary is not None:
             temporary.unlink(
                 missing_ok=True
             )
