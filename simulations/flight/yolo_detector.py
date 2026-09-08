@@ -1,6 +1,5 @@
 """Run YOLO inference on Gazebo camera frames and publish ROS 2 results."""
 
-import os
 import sys
 import time
 import csv
@@ -31,7 +30,6 @@ class YOLOCameraTest(Node):
         world,
         run_directory=None,
         model_path=None,
-        visualization_enabled=False,
     ):
         """Initialize camera input, the YOLO model, and result publishers."""
 
@@ -52,10 +50,6 @@ class YOLOCameraTest(Node):
         self.predictions_writer = None
 
         self.bridge = CvBridge()
-
-        self.visualization_enabled = bool(
-            visualization_enabled
-        )
 
 
         # -------------------------------------------------
@@ -214,15 +208,11 @@ class YOLOCameraTest(Node):
         # ROS 2 publishers
         # -------------------------------------------------
 
-        self.annotated_image_pub = None
-
-        if self.visualization_enabled:
-
-            self.annotated_image_pub = self.create_publisher(
-                Image,
-                "/thesis/yolo/annotated_image",
-                10
-            )
+        self.annotated_image_pub = self.create_publisher(
+            Image,
+            "/thesis/yolo/annotated_image",
+            10
+        )
 
 
         # These scalar topics are lightweight monitoring outputs. The CSV
@@ -281,18 +271,10 @@ class YOLOCameraTest(Node):
             f"YOLO classes: {self.model.names}"
         )
 
-        if self.visualization_enabled:
-
-            self.get_logger().info(
-                "Publishing optional YOLO annotated image on: "
-                "/thesis/yolo/annotated_image"
-            )
-
-        else:
-
-            self.get_logger().info(
-                "Annotated-image rendering disabled for measurement mode."
-            )
+        self.get_logger().info(
+            "Annotated images render only while subscribers are present on: "
+            "/thesis/yolo/annotated_image"
+        )
 
         self.get_logger().info(
             "Publishing detection count on: "
@@ -505,36 +487,6 @@ class YOLOCameraTest(Node):
 
 
         # -------------------------------------------------
-        # Optional development visualization
-        # -------------------------------------------------
-
-        if self.visualization_enabled:
-
-            annotated_frame = result.plot()
-
-            try:
-
-                annotated_msg = self.bridge.cv2_to_imgmsg(
-                    annotated_frame,
-                    encoding="bgr8"
-                )
-
-
-                annotated_msg.header = msg.header
-
-
-                self.annotated_image_pub.publish(
-                    annotated_msg
-                )
-
-            except Exception as e:
-
-                self.get_logger().error(
-                    f"Failed to publish annotated image: {e}"
-                )
-
-
-        # -------------------------------------------------
         # Calculate current inference throughput
         # -------------------------------------------------
 
@@ -605,6 +557,36 @@ class YOLOCameraTest(Node):
         self.inference_throughput_pub.publish(
             throughput_msg
         )
+
+
+        # -------------------------------------------------
+        # Subscriber-driven visualization
+        # -------------------------------------------------
+
+        if self.annotated_image_pub.get_subscription_count() > 0:
+
+            try:
+
+                annotated_frame = result.plot()
+
+                annotated_msg = self.bridge.cv2_to_imgmsg(
+                    annotated_frame,
+                    encoding="bgr8"
+                )
+
+
+                annotated_msg.header = msg.header
+
+
+                self.annotated_image_pub.publish(
+                    annotated_msg
+                )
+
+            except Exception as e:
+
+                self.get_logger().error(
+                    f"Failed to publish annotated image: {e}"
+                )
 
 
         # -------------------------------------------------
@@ -699,15 +681,6 @@ def main():
     )
 
 
-    visualization_enabled = (
-        os.environ.get(
-            "THESIS_MONITORING",
-            "0",
-        )
-        == "1"
-    )
-
-
     # -----------------------------------------------------
     # Initialize ROS 2
     # -----------------------------------------------------
@@ -719,7 +692,6 @@ def main():
         world=world,
         run_directory=run_directory,
         model_path=model_path,
-        visualization_enabled=visualization_enabled,
     )
 
 

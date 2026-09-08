@@ -11,17 +11,66 @@ RUN_ID="${2:-}"
 
 SCRIPT_DIR="$(dirname "$0")"
 
-MONITORING_ENABLED="${THESIS_MONITORING:-0}"
+GAZEBO_POSE_LOGGER_PID=""
 
 
-if [ "$MONITORING_ENABLED" != "0" ] \
-    && [ "$MONITORING_ENABLED" != "1" ]; then
+cleanup_pose_logger() {
 
-    echo "Error: THESIS_MONITORING must be 0 or 1."
+    if [ -z "$GAZEBO_POSE_LOGGER_PID" ]; then
+        return
+    fi
 
-    exit 1
 
-fi
+    if kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
+
+        echo "Stopping Gazebo pose logger..."
+
+        kill -TERM "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
+
+
+        for _ in {1..5}; do
+
+            if ! kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
+                break
+            fi
+
+            sleep 1
+
+        done
+
+
+        if kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
+
+            echo "Gazebo pose logger did not stop; terminating tracked process."
+
+            kill -KILL "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
+
+        fi
+
+    fi
+
+
+    wait "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
+
+    GAZEBO_POSE_LOGGER_PID=""
+
+}
+
+
+handle_launcher_interrupt() {
+
+    echo ""
+    echo "Experiment launcher interrupted."
+
+    cleanup_pose_logger
+
+    exit 130
+
+}
+
+
+trap cleanup_pose_logger EXIT
+trap handle_launcher_interrupt INT TERM
 
 
 #===============================================================================================
@@ -47,9 +96,6 @@ if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
     echo "./simulations/launch/launch_experiment.sh \\"
     echo "  nominal_low_clear_seed_1001 \\"
     echo "  run_0001"
-    echo ""
-    echo "Optional development monitoring:"
-    echo "THESIS_MONITORING=1 ./simulations/launch/launch_experiment.sh <world> <run_id>"
     echo ""
 
     exit 1
@@ -186,7 +232,7 @@ echo "Landing status     : $LANDING_STATUS"
 echo "Seed               : $SEED"
 echo ""
 echo "YOLO model         : $MODEL_PATH"
-echo "Monitoring         : $MONITORING_ENABLED"
+echo "YOLO visualization : On demand (annotated-image subscribers)"
 echo ""
 echo "========================================="
 echo ""
@@ -411,49 +457,91 @@ echo ""
 
 
 #===============================================================================================
-# Launch optional development monitoring
+# Launch Gazebo Pose Logger
 #===============================================================================================
 
-if [ "$MONITORING_ENABLED" = "1" ]; then
-
-    echo "Launching QGroundControl..."
-
-
-    gnome-terminal --tab --title="QGroundControl" \
-    -- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
+GAZEBO_POSE_TOPIC="/world/$WORLD/dynamic_pose/info"
+GAZEBO_POSE_TIMEOUT_SECONDS=60
+GAZEBO_POSE_WAIT_SECONDS=0
 
 
-    echo "Waiting for QGroundControl startup..."
+echo "Waiting for Gazebo dynamic-pose topic:"
+echo "$GAZEBO_POSE_TOPIC"
 
 
-    sleep 5
+until gz topic -l 2>/dev/null \
+    | grep -q "^$GAZEBO_POSE_TOPIC$"; do
 
-    echo "QGroundControl startup period complete."
-    echo ""
+    if [ "$GAZEBO_POSE_WAIT_SECONDS" -ge \
+        "$GAZEBO_POSE_TIMEOUT_SECONDS" ]; then
+
+        echo "ERROR: Gazebo dynamic-pose topic was not available after " \
+            "$GAZEBO_POSE_TIMEOUT_SECONDS seconds:"
+        echo "$GAZEBO_POSE_TOPIC"
+
+        exit 1
+
+    fi
 
 
-    echo "Launching Foxglove Bridge..."
+    echo "Waiting for Gazebo dynamic-pose topic..."
+
+    sleep 1
+
+    GAZEBO_POSE_WAIT_SECONDS=$((GAZEBO_POSE_WAIT_SECONDS + 1))
+
+done
 
 
-    gnome-terminal --tab --title="Foxglove Bridge" \
-    -- bash -c "$SCRIPT_DIR/launch_foxglove.sh; exec bash"
+echo "Launching Gazebo pose logger..."
 
 
-    echo "Waiting for Foxglove Bridge startup..."
+uv run python -m simulations.flight.gazebo_pose_logger \
+    "$WORLD" \
+    "$RUN_DIR/telemetry/gazebo_pose.csv" &
+
+GAZEBO_POSE_LOGGER_PID=$!
 
 
-    sleep 3
+sleep 1
 
-    echo "Foxglove Bridge is ready."
-    echo ""
 
-else
+if ! kill -0 "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null; then
 
-    echo "Development monitoring disabled."
-    echo "QGroundControl, Foxglove and annotated YOLO images will not start."
-    echo ""
+    wait "$GAZEBO_POSE_LOGGER_PID"
+
+    GAZEBO_POSE_LOGGER_PID=""
+
+    echo "ERROR: Gazebo pose logger failed during startup."
+
+    exit 1
 
 fi
+
+
+echo "Gazebo pose logger is running."
+echo "Gazebo pose logger PID: $GAZEBO_POSE_LOGGER_PID"
+echo ""
+
+
+#===============================================================================================
+# Launch QGroundControl
+#===============================================================================================
+
+echo "Launching QGroundControl..."
+
+
+gnome-terminal --tab --title="QGroundControl" \
+-- bash -c "$SCRIPT_DIR/launch_qgc.sh; exec bash"
+
+
+echo "Waiting for QGroundControl startup..."
+
+
+sleep 5
+
+echo "QGroundControl startup period complete."
+echo ""
 
 
 #===============================================================================================
@@ -467,7 +555,6 @@ echo "Model: $MODEL_PATH"
 
 gnome-terminal --tab --title="YOLO Detector" \
 -- bash -c "cd '$THESIS_PROJECT' && \
-THESIS_MONITORING='$MONITORING_ENABLED' \
 uv run python -m simulations.flight.yolo_detector \
 '$WORLD' \
 '$RUN_DIR' \
@@ -545,9 +632,6 @@ echo ""
 echo "Allowing PX4, sensors, MAVROS and YOLO"
 echo "to fully initialise."
 
-if [ "$MONITORING_ENABLED" = "1" ]; then
-    echo "Development monitoring is also enabled."
-fi
 echo ""
 
 echo "Waiting 10 seconds..."
@@ -671,15 +755,12 @@ echo "MAVROS             : Connected"
 
 echo "Gazebo ROS Bridge  : Running"
 
-if [ "$MONITORING_ENABLED" = "1" ]; then
-    echo "QGroundControl     : Running"
-    echo "Foxglove Bridge    : Running"
-    echo "YOLO visualization : Enabled"
-else
-    echo "QGroundControl     : Disabled"
-    echo "Foxglove Bridge    : Disabled"
-    echo "YOLO visualization : Disabled"
-fi
+echo "Gazebo Pose Logger : Running"
+
+echo "QGroundControl     : Running"
+echo "Foxglove Bridge    : Manual use only"
+
+echo "YOLO visualization : On demand (annotated-image subscribers)"
 
 echo "YOLO Detector      : Recording mode"
 
@@ -693,3 +774,44 @@ echo "during the emergency evaluation window."
 echo ""
 
 echo "========================================="
+
+
+#===============================================================================================
+# Wait for experiment completion
+#===============================================================================================
+
+EMERGENCY_NODE_TIMEOUT_SECONDS=30
+EMERGENCY_NODE_WAIT_SECONDS=0
+
+
+until ros2 node list 2>/dev/null \
+    | grep -q "^/emergency_landing$"; do
+
+    if [ "$EMERGENCY_NODE_WAIT_SECONDS" -ge \
+        "$EMERGENCY_NODE_TIMEOUT_SECONDS" ]; then
+
+        echo "ERROR: emergency landing controller did not start after " \
+            "$EMERGENCY_NODE_TIMEOUT_SECONDS seconds."
+
+        exit 1
+
+    fi
+
+
+    sleep 1
+
+    EMERGENCY_NODE_WAIT_SECONDS=$((EMERGENCY_NODE_WAIT_SECONDS + 1))
+
+done
+
+
+while ros2 node list 2>/dev/null \
+    | grep -q "^/emergency_landing$"; do
+
+    sleep 1
+
+done
+
+
+echo ""
+echo "Emergency landing experiment finished."

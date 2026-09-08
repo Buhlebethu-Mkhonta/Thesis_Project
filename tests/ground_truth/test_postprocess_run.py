@@ -4,9 +4,11 @@ import csv
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from ground_truth.postprocess_run import (
     TelemetryInterpolator,
+    load_gazebo_pose,
     process_run,
     timestamp_to_ns,
 )
@@ -201,7 +203,7 @@ def create_fake_run(run_directory):
 
     with (
         telemetry_directory
-        / "flight.csv"
+        / "gazebo_pose.csv"
     ).open(
         "w",
         newline="",
@@ -220,12 +222,6 @@ def create_fake_run(run_directory):
             "qy",
             "qz",
             "qw",
-            "vx",
-            "vy",
-            "vz",
-            "mode",
-            "armed",
-            "landed",
         ])
 
         writer.writerow([
@@ -238,12 +234,6 @@ def create_fake_run(run_directory):
             0.0,
             0.0,
             1.0,
-            0.0,
-            0.0,
-            -1.0,
-            "AUTO.LAND",
-            True,
-            False,
         ])
 
         writer.writerow([
@@ -256,14 +246,29 @@ def create_fake_run(run_directory):
             0.0,
             0.0,
             1.0,
-            0.0,
-            0.0,
-            -1.0,
-            "AUTO.LAND",
-            True,
-            False,
         ])
 
+
+    # MAVROS/controller telemetry remains useful for flight diagnostics,
+    # but it is deliberately unsuitable as simulator ground truth here.
+    with (
+        telemetry_directory
+        / "flight.csv"
+    ).open(
+        "w",
+        newline="",
+        encoding="utf-8"
+    ) as file:
+
+        writer = csv.writer(file)
+
+        writer.writerow([
+            "diagnostic_only",
+        ])
+
+        writer.writerow([
+            "must_not_be_used_for_ground_truth",
+        ])
 
     # -----------------------------------------------------
     # One calibrated person directly below the camera
@@ -338,6 +343,30 @@ def test_complete_fake_run_generates_ground_truth(tmp_path):
     assert alignment_path.exists()
     assert manifest_path.exists()
 
+    with annotations_path.open(
+        "r",
+        newline="",
+        encoding="utf-8",
+    ) as file:
+
+        annotations = list(
+            csv.DictReader(file)
+        )
+
+    assert len(annotations) == 1
+    assert float(annotations[0]["x_center"]) == pytest.approx(
+        0.4999895050568785
+    )
+    assert float(annotations[0]["y_center"]) == pytest.approx(
+        0.5007231730596295
+    )
+    assert float(annotations[0]["width"]) == pytest.approx(
+        0.015952778847126137
+    )
+    assert float(annotations[0]["height"]) == pytest.approx(
+        0.02006407409039479
+    )
+
     labels = label_path.read_text(
         encoding="utf-8"
     ).strip()
@@ -361,3 +390,51 @@ def test_complete_fake_run_generates_ground_truth(tmp_path):
     ] == {
         "interpolated":1
     }
+
+    assert manifest["pose_source"] == "gazebo_dynamic_pose"
+    assert manifest["geometry_method"] == "mesh_convex_hull"
+
+
+def test_gazebo_pose_is_the_only_ground_truth_pose_source(tmp_path):
+    """Ground truth must load Gazebo truth while ignoring flight telemetry."""
+
+    run_directory = tmp_path / "run_test"
+
+    create_fake_run(run_directory)
+
+    records = load_gazebo_pose(run_directory)
+
+    assert len(records) == 2
+    assert np.allclose(records[0]["position"], [0.0, 0.0, 20.0])
+
+
+def test_missing_gazebo_pose_fails_without_flight_fallback(tmp_path):
+    """A diagnostic flight.csv cannot substitute for simulator truth."""
+
+    run_directory = tmp_path / "run_test"
+
+    create_fake_run(run_directory)
+
+    (
+        run_directory
+        / "telemetry"
+        / "gazebo_pose.csv"
+    ).unlink()
+
+    assert (
+        run_directory
+        / "telemetry"
+        / "flight.csv"
+    ).exists()
+
+    with pytest.raises(
+        FileNotFoundError,
+        match="Gazebo simulator pose telemetry not found",
+    ):
+        process_run(
+            run_directory=run_directory,
+            taxonomy_path=TAXONOMY_CONFIG,
+            asset_config_path=ASSET_CONFIG,
+            camera_config_path=CAMERA_CONFIG,
+            max_alignment_ms=100.0,
+        )

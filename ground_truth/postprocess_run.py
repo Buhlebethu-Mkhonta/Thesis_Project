@@ -162,18 +162,19 @@ def load_frame_records(run_directory):
     return records
 
 
-def load_telemetry(run_directory):
-    """Load timestamped vehicle position and orientation telemetry."""
+def load_gazebo_pose(run_directory):
+    """Load timestamped simulator-truth vehicle poses from Gazebo."""
 
     telemetry_path = (
         Path(run_directory)
         / "telemetry"
-        / "flight.csv"
+        / "gazebo_pose.csv"
     )
 
     if not telemetry_path.exists():
         raise FileNotFoundError(
-            f"Flight telemetry not found: {telemetry_path}"
+            "Gazebo simulator pose telemetry not found: "
+            f"{telemetry_path}"
         )
 
     required_fields = {
@@ -202,7 +203,7 @@ def load_telemetry(run_directory):
 
         if reader.fieldnames is None:
             raise ValueError(
-                "Telemetry CSV has no header."
+                "Gazebo pose CSV has no header."
             )
 
         missing_fields = (
@@ -212,7 +213,7 @@ def load_telemetry(run_directory):
 
         if missing_fields:
             raise ValueError(
-                "Telemetry CSV is missing fields: "
+                "Gazebo pose CSV is missing fields: "
                 f"{sorted(missing_fields)}"
             )
 
@@ -690,7 +691,7 @@ def process_run(
         run_directory
     )
 
-    telemetry_records = load_telemetry(
+    telemetry_records = load_gazebo_pose(
         run_directory
     )
 
@@ -908,6 +909,8 @@ def process_run(
         "camera_config_path":str(
             camera_config_path
         ),
+        "pose_source":"gazebo_dynamic_pose",
+        "geometry_method":"mesh_convex_hull",
         "world_sha256":sha256_file(
             world_path
         ),

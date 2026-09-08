@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import signal
 import subprocess
 from pathlib import Path
 
@@ -693,6 +694,18 @@ def main():
 
 
     args = parser.parse_args()
+
+
+    def handle_sigterm(_signum, _frame):
+        """Run the existing clean shutdown path when launched by the shell."""
+
+        raise KeyboardInterrupt
+
+
+    signal.signal(
+        signal.SIGTERM,
+        handle_sigterm,
+    )
 
 
     record_gazebo_pose(
