@@ -1,5 +1,11 @@
+#=====================================
+#Tests for transforming mesh convex-hull vertices into world coordinates
+#=====================================
 """Tests for transforming mesh convex-hull vertices into world coordinates."""
 
+#=====================================
+#Imports
+#=====================================
 import numpy as np
 
 from ground_truth.geometry import (
@@ -8,9 +14,14 @@ from ground_truth.geometry import (
 )
 
 
+#=====================================
+#Test: Off-centre mesh vertices retain their offset after model rotation
+#=====================================
 def test_mesh_vertices_rotate_about_model_origin():
     """Off-centre mesh vertices retain their offset after model rotation."""
 
+    # Use vertices whose centre is above the model origin. After a
+    # quarter-turn, that offset must rotate too rather than being recentered.
     vertices_local = np.array([
         [-0.3,0.0,-0.3],
         [0.3,0.0,0.3],
@@ -42,9 +53,14 @@ def test_mesh_vertices_rotate_about_model_origin():
     )
 
 
+#=====================================
+#Test: Model translation is applied after rotating convex-hull vertices
+#=====================================
 def test_mesh_vertices_apply_rotation_then_translation():
     """Model translation is applied after rotating convex-hull vertices."""
 
+    # Choose a nonzero translation and a quarter-turn so reversing the
+    # operation order would give clearly different coordinates.
     vertices_local = np.array([
         [-1.0,0.0,-2.0],
         [1.0,2.0,3.0],

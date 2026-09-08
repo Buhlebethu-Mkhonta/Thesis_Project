@@ -1,5 +1,11 @@
+#=====================================
+#Test the pre-arm PX4 handshake without ROS services or a running vehicle
+#=====================================
 """Test the pre-arm PX4 handshake without ROS services or a running vehicle."""
 
+#=====================================
+#Imports
+#=====================================
 import ast
 import math
 from pathlib import Path
@@ -12,11 +18,19 @@ import pytest
 from simulations.flight.config import FlightConfig
 
 
+#=====================================
+#Shared test values
+#=====================================
 ROOT = Path(__file__).resolve().parents[1]
 
 
+#=====================================
+#Build a MAVROS interface with fake ROS services
+#=====================================
 @pytest.fixture
 def interface():
+    # Compile only the interface class with fake ROS types and service
+    # clients, allowing the real handshake logic to run without ROS imports.
     tree = ast.parse((ROOT / 'simulations/flight/mavros_interface.py').read_text())
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef))
     request_type = SimpleNamespace(Request=SimpleNamespace)
@@ -29,6 +43,10 @@ def interface():
     exec(compile(ast.Module(body=[cls], type_ignores=[]), str(ROOT), 'exec'), scope)
     node = Mock()
     clients = {}
+
+    #=====================================
+    #Provide a fake service client for the test
+    #=====================================
     def create_client(service_type, name):
         client = Mock()
         client.wait_for_service.return_value = True
@@ -43,18 +61,33 @@ def interface():
     return obj, ros
 
 
+#=====================================
+#Create a completed fake service response
+#=====================================
 def future(response):
+    # Model a completed asynchronous request whose result is controlled
+    # by the calling test.
     result = Mock()
     result.done.return_value = True
     result.result.return_value = response
     return result
 
 
+#=====================================
+#Build a fake PX4 altitude response
+#=====================================
 def readback(value, type_=3):
+    # Match the response shape read by the interface, including the parameter
+    # type and floating-point value.
     return SimpleNamespace(values=[SimpleNamespace(type=type_, double_value=value)])
 
 
+#=====================================
+#Test: matching altitude is pulled and confirmed without setting
+#=====================================
 def test_matching_altitude_is_pulled_and_confirmed_without_setting(interface):
+    # The default fake PX4 value already matches; the interface should read
+    # it freshly but avoid sending an unnecessary parameter update.
     obj, _ = interface
     assert obj.confirm_takeoff_altitude(20.0) == 20.0
     request = obj.param_pull_client.call_async.call_args.args[0]
@@ -64,7 +97,12 @@ def test_matching_altitude_is_pulled_and_confirmed_without_setting(interface):
     obj.node.get_logger.return_value.info.assert_called_with('Confirmed PX4 MIS_TAKEOFF_ALT = 20.000 m')
 
 
+#=====================================
+#Test: mismatching altitude is set then freshly confirmed
+#=====================================
 def test_mismatching_altitude_is_set_then_freshly_confirmed(interface):
+    # Return a low height on the first read and the target on the next.
+    # The shared mock records the required pull/get/set/pull/get sequence.
     obj, ros = interface
     order = Mock()
     order.attach_mock(obj.param_pull_client.call_async, 'pull')
@@ -80,12 +118,17 @@ def test_mismatching_altitude_is_set_then_freshly_confirmed(interface):
     assert all(call.kwargs['timeout_sec'] <= 45.0 for call in ros.spin_until_future_complete.call_args_list)
 
 
+#=====================================
+#Test: parameter failure never returns confirmation
+#=====================================
 @pytest.mark.parametrize('failure', [
     'unavailable', 'timeout', 'pull_failed', 'pull_empty', 'get_empty',
     'missing_parameter', 'nan', 'set_rejected', 'readback_mismatch', 'exception',
     'confirmation_pull_failed', 'none_response',
 ])
 def test_parameter_failure_never_returns_confirmation(interface, failure):
+    # Each case breaks one service response or wait condition and requires
+    # an exception instead of a successful altitude confirmation.
     obj, _ = interface
     if failure == 'unavailable':
         obj.param_pull_client.wait_for_service.return_value = False
@@ -120,7 +163,12 @@ def test_parameter_failure_never_returns_confirmation(interface, failure):
         obj.param_pull_client.call_async.return_value.cancel.assert_called_once()
 
 
+#=====================================
+#Extract the takeoff code for ordering checks
+#=====================================
 def _takeoff_function(record_confirmation):
+    # Extract the real takeoff method and substitute a mock metadata writer
+    # so tests can observe the order of actions before arming.
     tree = ast.parse((ROOT / 'simulations/flight/emergency_landing.py').read_text())
     method = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'takeoff')
     scope = dict(time=time, rclpy=SimpleNamespace(spin_once=Mock()),
@@ -129,8 +177,13 @@ def _takeoff_function(record_confirmation):
     return scope['takeoff']
 
 
+#=====================================
+#Test: takeoff must confirm and record before arming
+#=====================================
 @pytest.mark.parametrize('failure', ['parameter', 'metadata', None])
 def test_takeoff_must_confirm_and_record_before_arming(failure, tmp_path):
+    # Track confirmation, metadata saving, and arming on one mock so the
+    # test can check their order and verify early exits on either failure.
     save = Mock()
     takeoff = _takeoff_function(save)
     node = Mock()

@@ -1,17 +1,19 @@
 #!/bin/bash
 
-#----------------------------------------------
-# Stop all thesis simulation processes
-#----------------------------------------------
+#=====================================
+#Stop all thesis simulation processes
+#=====================================
 
 echo "========================================="
 echo " Stopping Thesis Simulation Stack"
 echo "========================================="
 echo ""
 
-#===============================================================================================
-# Stop experiment Python nodes
-#===============================================================================================
+#=====================================
+#Stop experiment Python nodes
+#=====================================
+# Match process command lines for the controller and detector. The
+# trailing success fallback allows cleanup to continue if either is absent.
 
 echo "Stopping emergency landing controller..."
 
@@ -21,70 +23,76 @@ echo "Stopping YOLO detector..."
 
 pkill -f "simulations.flight.yolo_detector" 2>/dev/null || true
 
-#===============================================================================================
-# Stop Foxglove
-#===============================================================================================
+#=====================================
+#Stop Foxglove
+#=====================================
 
 echo "Stopping Foxglove bridge..."
 
 pkill -f "foxglove_bridge" 2>/dev/null || true
 
-#===============================================================================================
-# Stop QGroundControl
-#===============================================================================================
+#=====================================
+#Stop QGroundControl
+#=====================================
 
 echo "Stopping QGroundControl..."
 
 pkill -f "QGroundControl" 2>/dev/null || true
 
-#===============================================================================================
-# Stop MAVROS
-#===============================================================================================
+#=====================================
+#Stop MAVROS
+#=====================================
 
 echo "Stopping MAVROS..."
 
 pkill -f "mavros_node" 2>/dev/null || true
 pkill -f "mavros" 2>/dev/null || true
 
-#===============================================================================================
-# Stop Gazebo ROS bridge
-#===============================================================================================
+#=====================================
+#Stop Gazebo ROS bridge
+#=====================================
+# Check both bridge-related process names because the wrapper and
+# underlying bridge executable may appear differently in the process list.
 
 echo "Stopping Gazebo ROS bridge..."
 
 pkill -f "ros_gz_bridge" 2>/dev/null || true
 pkill -f "parameter_bridge" 2>/dev/null || true
 
-#===============================================================================================
-# Stop PX4
-#===============================================================================================
+#=====================================
+#Stop PX4
+#=====================================
 
 echo "Stopping PX4 SITL..."
 
 pkill -f "/build/px4_sitl_default/bin/px4" 2>/dev/null || true
 pkill -f "px4_sitl_default" 2>/dev/null || true
 
-#===============================================================================================
-# Stop Gazebo
-#===============================================================================================
+#=====================================
+#Stop Gazebo
+#=====================================
 
 echo "Stopping Gazebo..."
 
 pkill -f "gz sim" 2>/dev/null || true
 pkill -f "gz-sim" 2>/dev/null || true
 
-#===============================================================================================
-# Allow processes time to exit
-#===============================================================================================
+#=====================================
+#Allow processes time to exit
+#=====================================
+# Give terminated processes time to release resources before inspecting
+# remaining processes and restarting ROS discovery.
 
 echo ""
 echo "Waiting for processes to terminate..."
 
 sleep 2
 
-#===============================================================================================
-# Close launcher terminal windows/tabs
-#===============================================================================================
+#=====================================
+#Close launcher terminal windows/tabs
+#=====================================
+# When wmctrl is available, find windows by the launcher titles and ask
+# them to close. Without it, print a notice and continue cleanup.
 
 echo ""
 echo "Closing simulation terminal windows..."
@@ -134,9 +142,11 @@ else
 
 fi
 
-#===============================================================================================
-# Check for remaining processes
-#===============================================================================================
+#=====================================
+#Check for remaining processes
+#=====================================
+# Print matching process command lines so any survivors can be identified
+# after the termination requests.
 
 echo ""
 echo "Checking for remaining thesis processes..."
@@ -161,9 +171,11 @@ else
 
 fi
 
-#===============================================================================================
-# Restart ROS 2 daemon
-#===============================================================================================
+#=====================================
+#Restart ROS 2 daemon
+#=====================================
+# Restart the local discovery daemon after shutdown so later checks
+# can refresh their view of the ROS graph.
 
 echo ""
 echo "Restarting ROS 2 daemon..."
@@ -180,9 +192,9 @@ ros2 daemon start \
 
 echo "ROS 2 daemon restarted."
 
-#===============================================================================================
-# Final status
-#===============================================================================================
+#=====================================
+#Final status
+#=====================================
 
 echo ""
 echo "========================================="

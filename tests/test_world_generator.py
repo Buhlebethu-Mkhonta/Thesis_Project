@@ -1,5 +1,11 @@
+#=====================================
+#Tests for deterministic SDF generation and base-world preservation
+#=====================================
 """Tests for deterministic SDF generation and base-world preservation."""
 
+#=====================================
+#Imports
+#=====================================
 import xml.etree.ElementTree as ET
 
 from experimental_pipeline.scenario import (
@@ -16,12 +22,16 @@ from experimental_pipeline.world_generator import (
 )
 
 
+#=====================================
+#Build a nominal scenario with optional density and landing status
+#=====================================
 def scenario(
     obstacle_density=ObstacleDensity.LOW,
     target_landing_status=TargetLandingStatus.CLEAR,
 ):
     """Build a nominal scenario with optional density and landing status."""
 
+    # Keep visibility fixed while individual tests vary density or landing status.
     return Scenario(
         visual_condition=VisualCondition.NOMINAL,
         obstacle_density=obstacle_density,
@@ -29,9 +39,14 @@ def scenario(
     )
 
 
+#=====================================
+#Return only generated obstacle models from an SDF world file
+#=====================================
 def generated_models(path):
     """Return only generated obstacle models from an SDF world file."""
 
+    # Filter by the generated prefix so the ground plane is not counted
+    # as an experimental obstacle.
     tree = ET.parse(path)
 
     world = tree.getroot().find("world")
@@ -45,9 +60,14 @@ def generated_models(path):
     ]
 
 
+#=====================================
+#Test: Base world uses one static primitive ground plane without decorative grass
+#=====================================
 def test_base_world_uses_primitive_ground_plane_only():
     """Base world uses one static primitive ground plane without decorative grass."""
 
+    # Inspect both collision and visual geometry: the ground must support
+    # physics and render as the same 100-by-100-metre primitive plane.
     tree = ET.parse(DEFAULT_BASE_WORLD)
 
     world = tree.getroot().find("world")
@@ -91,11 +111,16 @@ def test_base_world_uses_primitive_ground_plane_only():
     assert visual_size.text.strip() == "100 100"
 
 
+#=====================================
+#Test: Low-density worlds contain three generated obstacle models
+#=====================================
 def test_low_density_world_contains_three_generated_obstacles(
     tmp_path,
 ):
     """Low-density worlds contain three generated obstacle models."""
 
+    # Write into pytest's temporary directory, then count generated models
+    # in the saved XML rather than checking an in-memory placement list.
     output_path = tmp_path / "low.sdf"
 
     generate_world(
@@ -111,11 +136,16 @@ def test_low_density_world_contains_three_generated_obstacles(
     assert len(models) == 3
 
 
+#=====================================
+#Test: Medium-density worlds contain six generated obstacle models
+#=====================================
 def test_medium_density_world_contains_six_generated_obstacles(
     tmp_path,
 ):
     """Medium-density worlds contain six generated obstacle models."""
 
+    # Choose medium density explicitly and inspect the resulting SDF to
+    # check that all six placements become saved models.
     output_path = tmp_path / "medium.sdf"
 
     generate_world(
@@ -131,11 +161,16 @@ def test_medium_density_world_contains_six_generated_obstacles(
     assert len(models) == 6
 
 
+#=====================================
+#Test: High-density worlds contain nine generated obstacle models
+#=====================================
 def test_high_density_world_contains_nine_generated_obstacles(
     tmp_path,
 ):
     """High-density worlds contain nine generated obstacle models."""
 
+    # The high-density request should survive the full path from scenario
+    # settings through placement to nine saved obstacle elements.
     output_path = tmp_path / "high.sdf"
 
     generate_world(
@@ -151,11 +186,16 @@ def test_high_density_world_contains_nine_generated_obstacles(
     assert len(models) == 9
 
 
+#=====================================
+#Test: Generated obstacle models reference every configured primary mesh
+#=====================================
 def test_generated_world_contains_expected_meshes(
     tmp_path,
 ):
     """Generated obstacle models reference every configured primary mesh."""
 
+    # Collect mesh URIs as a set so repeated instances do not hide whether
+    # both configured asset meshes are referenced.
     output_path = tmp_path / "meshes.sdf"
 
     generate_world(
@@ -177,11 +217,16 @@ def test_generated_world_contains_expected_meshes(
     }
 
 
+#=====================================
+#Test: Equal seeds generate identical SDF content apart from output names
+#=====================================
 def test_same_seed_generates_identical_worlds(
     tmp_path,
 ):
     """Equal seeds generate identical SDF content apart from output names."""
 
+    # Generate two files from fresh generators with equal inputs. Their
+    # internal world names are normalized below before comparing the XML.
     output_a = tmp_path / "a.sdf"
     output_b = tmp_path / "b.sdf"
 
@@ -203,6 +248,8 @@ def test_same_seed_generates_identical_worlds(
     # World names intentionally follow their output filenames.
     # Normalize that field so this test compares only
     # seed-dependent world content.
+    # Output filenames intentionally differ, so remove that expected name
+    # difference before comparing the rest of the document.
     tree_a.getroot().find("world").set(
         "name",
         "generated_world"
@@ -213,6 +260,8 @@ def test_same_seed_generates_identical_worlds(
         "generated_world"
     )
 
+    # Compare the full normalized XML, covering poses, meshes, and retained
+    # world settings rather than only the number of obstacles.
     assert (
         ET.tostring(tree_a.getroot())
         ==
@@ -220,11 +269,16 @@ def test_same_seed_generates_identical_worlds(
     )
 
 
+#=====================================
+#Test: Different seeds generate different obstacle layouts and SDF files
+#=====================================
 def test_different_seeds_generate_different_worlds(
     tmp_path,
 ):
     """Different seeds generate different obstacle layouts and SDF files."""
 
+    # Generate two outputs using different seeds and compare their saved text.
+    # Their filenames, and therefore internal world names, also differ here.
     output_a = tmp_path / "a.sdf"
     output_b = tmp_path / "b.sdf"
 
@@ -246,11 +300,16 @@ def test_different_seeds_generate_different_worlds(
     )
 
 
+#=====================================
+#Test: Generation retains all simulator system plugins from the base world
+#=====================================
 def test_generated_world_preserves_required_plugins(
     tmp_path,
 ):
     """Generation retains all simulator system plugins from the base world."""
 
+    # Plugin names are collected as a set; the subset assertion allows extra
+    # plugins while requiring every system used by the experiment.
     output_path = tmp_path / "plugin_test.sdf"
 
     generate_world(
@@ -283,11 +342,16 @@ def test_generated_world_preserves_required_plugins(
     assert required_plugins <= plugin_names
 
 
+#=====================================
+#Test: Generation retains the base world's global coordinate configuration
+#=====================================
 def test_generated_world_preserves_spherical_coordinates(
     tmp_path,
 ):
     """Generation retains the base world's global coordinate configuration."""
 
+    # Check the geographic reference fields that connect the local simulated
+    # world to its global location, including the ENU axis convention.
     output_path = tmp_path / "coordinates_test.sdf"
 
     generate_world(
@@ -339,11 +403,16 @@ def test_generated_world_preserves_spherical_coordinates(
     )
 
 
+#=====================================
+#Test: Generated worlds retain the primitive ground plane and exclude grass
+#=====================================
 def test_generated_world_preserves_ground_plane(
     tmp_path,
 ):
     """Generated worlds retain the primitive ground plane and exclude grass."""
 
+    # Adding obstacles must retain the template ground model without
+    # reintroducing the old decorative grass model.
     output_path = tmp_path / "ground_test.sdf"
 
     generate_world(
@@ -369,11 +438,16 @@ def test_generated_world_preserves_ground_plane(
     )
 
 
+#=====================================
+#Test: Generation retains the base world's sun light
+#=====================================
 def test_generated_world_preserves_sun(
     tmp_path,
 ):
     """Generation retains the base world's sun light."""
 
+    # Look up the named sun element after generation to detect accidental
+    # loss of the template's light source.
     output_path = tmp_path / "sun_test.sdf"
 
     generate_world(
@@ -393,11 +467,16 @@ def test_generated_world_preserves_sun(
     assert sun is not None
 
 
+#=====================================
+#Test: Generation retains the configured physics timing values
+#=====================================
 def test_generated_world_preserves_physics_configuration(
     tmp_path,
 ):
     """Generation retains the configured physics timing values."""
 
+    # Compare the saved time-step and real-time settings with the template
+    # values so obstacle generation cannot silently alter simulation timing.
     output_path = tmp_path / "physics_test.sdf"
 
     generate_world(
@@ -436,11 +515,15 @@ def test_generated_world_preserves_physics_configuration(
     )
 
 
+#=====================================
+#Test: Generation retains the base world's gravity vector
+#=====================================
 def test_generated_world_preserves_gravity(
     tmp_path,
 ):
     """Generation retains the base world's gravity vector."""
 
+    # Compare all three gravity components as saved in the template.
     output_path = tmp_path / "gravity_test.sdf"
 
     generate_world(
@@ -462,11 +545,16 @@ def test_generated_world_preserves_gravity(
     )
 
 
+#=====================================
+#Test: Generation retains the base world's magnetic-field vector
+#=====================================
 def test_generated_world_preserves_magnetic_field(
     tmp_path,
 ):
     """Generation retains the base world's magnetic-field vector."""
 
+    # Require the magnetic-field element used by the simulated environment
+    # to remain present after obstacles are added.
     output_path = tmp_path / "magnetic_test.sdf"
 
     generate_world(
@@ -486,11 +574,15 @@ def test_generated_world_preserves_magnetic_field(
     assert magnetic_field is not None
 
 
+#=====================================
+#Test: Generation retains the base world's atmosphere model
+#=====================================
 def test_generated_world_preserves_atmosphere(
     tmp_path,
 ):
     """Generation retains the base world's atmosphere model."""
 
+    # Check both the atmosphere element and its configured model type.
     output_path = tmp_path / "atmosphere_test.sdf"
 
     generate_world(
@@ -515,11 +607,16 @@ def test_generated_world_preserves_atmosphere(
     )
 
 
+#=====================================
+#Test: Generation retains ambient, background, and shadow scene settings
+#=====================================
 def test_generated_world_preserves_scene(
     tmp_path,
 ):
     """Generation retains ambient, background, and shadow scene settings."""
 
+    # Require the scene's ambient light, background, and shadow fields
+    # to remain in the generated world.
     output_path = tmp_path / "scene_test.sdf"
 
     generate_world(
@@ -552,11 +649,16 @@ def test_generated_world_preserves_scene(
     )
 
 
+#=====================================
+#Test: The internal world name follows the generated file's stem
+#=====================================
 def test_generated_world_name_matches_file_name(
     tmp_path,
 ):
     """The internal world name follows the generated file's stem."""
 
+    # Use a descriptive output filename and compare its stem with the XML
+    # world name that Gazebo uses when constructing topic paths.
     output_path = (
         tmp_path
         / "nominal_medium_clear_seed_1001.sdf"
@@ -580,11 +682,16 @@ def test_generated_world_name_matches_file_name(
     )
 
 
+#=====================================
+#Test: Generated worlds exclude legacy hand-placed experimental obstacles
+#=====================================
 def test_generated_world_has_only_generated_experimental_obstacles(
     tmp_path,
 ):
     """Generated worlds exclude legacy hand-placed experimental obstacles."""
 
+    # Check that legacy hand-placed names are absent, then count only models
+    # with the current generated prefix.
     output_path = (
         tmp_path
         / "clean_template_test.sdf"

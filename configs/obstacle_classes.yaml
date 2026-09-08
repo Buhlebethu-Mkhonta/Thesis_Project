@@ -1,7 +1,17 @@
+#=====================================
+#Detector class names and numeric IDs
+#=====================================
+# These numeric IDs are the first value in each YOLO label row and must
+# agree with the class numbering of the selected detector weights.
 classes:
   person: 0
   vehicle: 1
 
+#=====================================
+#Map simulator object names to detector classes
+#=====================================
+# Several simulator names may map to one detector class. For example,
+# car, van, and truck all produce the vehicle class ID above.
 object_types:
   person: person
   human: person

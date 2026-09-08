@@ -1,7 +1,7 @@
 #!/bin/bash
-#===============================================================================
-# Simulation Pipeline Validation
-#===============================================================================
+#=====================================
+#Simulation Pipeline Validation
+#=====================================
 #
 # Validates the integrity of the:
 #
@@ -44,13 +44,15 @@
 #
 #   ./validate.sh mixed_rural
 #
-#===============================================================================
+#=====================================
 
 set -o pipefail
 
-#===============================================================================
-# ENVIRONMENT
-#===============================================================================
+#=====================================
+#ENVIRONMENT
+#=====================================
+# Locate the shared environment relative to this script, then select
+# the requested world or the default test world.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -62,9 +64,11 @@ fi
 
 WORLD="${1:-test}"
 
-#===============================================================================
-# TOPICS
-#===============================================================================
+#=====================================
+#TOPICS
+#=====================================
+# Build the exact topic names used by subsequent existence, publisher,
+# and message-reception checks.
 
 CAMERA_TOPIC="/world/$WORLD/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image"
 
@@ -76,42 +80,48 @@ MAVROS_STATE_TOPIC="/mavros/state"
 
 CLOCK_TOPIC="/clock"
 
-#===============================================================================
-# VALIDATION STATUS
-#===============================================================================
+#=====================================
+#VALIDATION STATUS
+#=====================================
+# Keep a failure flag and a warning count while continuing through all
+# checks, so the final report includes more than the first problem.
 
 PASS=1
 WARNINGS=0
 
-#===============================================================================
-# HELPER FUNCTIONS
-#===============================================================================
+#=====================================
+#HELPER FUNCTIONS
+#=====================================
 
+# Print a successful check.
 pass_msg()
 {
     echo "  [OK]   $1"
 }
 
+# Mark the validation as failed and explain the problem.
 fail_msg()
 {
     echo "  [FAIL] $1"
     PASS=0
 }
 
+# Count warnings without marking the whole validation as failed.
 warn_msg()
 {
     echo "  [WARN] $1"
     WARNINGS=$((WARNINGS + 1))
 }
 
+# Print extra context for the current check.
 info_msg()
 {
     echo "  [INFO] $1"
 }
 
-#===============================================================================
-# HEADER
-#===============================================================================
+#=====================================
+#HEADER
+#=====================================
 
 echo "=============================================="
 echo " Simulation Pipeline Validation"
@@ -119,15 +129,17 @@ echo " World: $WORLD"
 echo "=============================================="
 echo ""
 
-#===============================================================================
-# 1. PROCESS CHECK
-#===============================================================================
+#=====================================
+#1. PROCESS CHECK
+#=====================================
+# A matching process confirms startup only; the later topic and message
+# checks look for working communication between components.
 
 echo "--- 1. Checking required processes ---"
 
-#-------------------------------------------------------------------------------
-# PX4
-#-------------------------------------------------------------------------------
+#=====================================
+#PX4
+#=====================================
 
 if pgrep -f "bin/px4" >/dev/null 2>&1; then
     pass_msg "PX4 SITL is running"
@@ -135,9 +147,9 @@ else
     fail_msg "PX4 SITL is NOT running"
 fi
 
-#-------------------------------------------------------------------------------
-# Gazebo
-#-------------------------------------------------------------------------------
+#=====================================
+#Gazebo
+#=====================================
 
 if pgrep -f "gz sim" >/dev/null 2>&1; then
     pass_msg "Gazebo Sim is running"
@@ -145,9 +157,9 @@ else
     fail_msg "Gazebo Sim is NOT running"
 fi
 
-#-------------------------------------------------------------------------------
-# MAVROS
-#-------------------------------------------------------------------------------
+#=====================================
+#MAVROS
+#=====================================
 
 if pgrep -f "mavros_node" >/dev/null 2>&1; then
     pass_msg "MAVROS node is running"
@@ -155,9 +167,9 @@ else
     fail_msg "MAVROS node is NOT running"
 fi
 
-#-------------------------------------------------------------------------------
-# ROS-Gazebo bridge
-#-------------------------------------------------------------------------------
+#=====================================
+#ROS-Gazebo bridge
+#=====================================
 
 if pgrep -f "ros_gz_bridge" >/dev/null 2>&1; then
     pass_msg "ROS-Gazebo bridge is running"
@@ -167,9 +179,11 @@ fi
 
 echo ""
 
-#===============================================================================
-# 2. GAZEBO REAL-TIME FACTOR
-#===============================================================================
+#=====================================
+#2. GAZEBO REAL-TIME FACTOR
+#=====================================
+# Read simulator statistics to compare simulated progress with elapsed
+# real time; this is separate from camera or inference throughput.
 
 echo "--- 2. Checking Gazebo real-time factor ---"
 
@@ -218,15 +232,17 @@ fi
 
 echo ""
 
-#===============================================================================
-# 3. CAMERA PIPELINE
-#===============================================================================
+#=====================================
+#3. CAMERA PIPELINE
+#=====================================
+# Check topic discovery, publisher presence, and reception separately.
+# A listed topic alone does not prove that images are arriving.
 
 echo "--- 3. Checking camera pipeline ---"
 
-#-------------------------------------------------------------------------------
-# Camera topic existence
-#-------------------------------------------------------------------------------
+#=====================================
+#Camera topic existence
+#=====================================
 
 if ros2 topic info "$CAMERA_TOPIC" >/dev/null 2>&1; then
 
@@ -240,9 +256,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Camera publisher
-#-------------------------------------------------------------------------------
+#=====================================
+#Camera publisher
+#=====================================
 
 CAMERA_INFO=$(ros2 topic info "$CAMERA_TOPIC" 2>/dev/null)
 
@@ -260,9 +276,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Camera message reception
-#-------------------------------------------------------------------------------
+#=====================================
+#Camera message reception
+#=====================================
 
 if timeout 5 ros2 topic echo --once "$CAMERA_TOPIC" >/dev/null 2>&1; then
 
@@ -276,15 +292,17 @@ fi
 
 echo ""
 
-#===============================================================================
-# 4. MAVROS CONNECTION
-#===============================================================================
+#=====================================
+#4. MAVROS CONNECTION
+#=====================================
+# Inspect the state message for an active controller link and report
+# its current arming state and flight mode.
 
 echo "--- 4. Checking MAVROS connection to PX4 ---"
 
-#-------------------------------------------------------------------------------
-# MAVROS state topic
-#-------------------------------------------------------------------------------
+#=====================================
+#MAVROS state topic
+#=====================================
 
 if ros2 topic info "$MAVROS_STATE_TOPIC" >/dev/null 2>&1; then
 
@@ -296,9 +314,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# MAVROS connection state
-#-------------------------------------------------------------------------------
+#=====================================
+#MAVROS connection state
+#=====================================
 
 MAVROS_STATE=$(
     timeout 5 ros2 topic echo --once "$MAVROS_STATE_TOPIC" 2>/dev/null
@@ -314,9 +332,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# MAVROS state information
-#-------------------------------------------------------------------------------
+#=====================================
+#MAVROS state information
+#=====================================
 
 MAVROS_MODE=$(echo "$MAVROS_STATE" \
     | grep "^mode:" \
@@ -338,15 +356,17 @@ fi
 
 echo ""
 
-#===============================================================================
-# 5. MAVROS LOCAL POSITION
-#===============================================================================
+#=====================================
+#5. MAVROS LOCAL POSITION
+#=====================================
+# Require a local-pose topic, a publisher, and a received pose message
+# before treating the position stream as available.
 
 echo "--- 5. Checking MAVROS local-position telemetry ---"
 
-#-------------------------------------------------------------------------------
-# Pose topic existence
-#-------------------------------------------------------------------------------
+#=====================================
+#Pose topic existence
+#=====================================
 
 if ros2 topic info "$POSE_TOPIC" >/dev/null 2>&1; then
 
@@ -358,9 +378,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Pose publisher
-#-------------------------------------------------------------------------------
+#=====================================
+#Pose publisher
+#=====================================
 
 POSE_INFO=$(ros2 topic info "$POSE_TOPIC" 2>/dev/null)
 
@@ -378,9 +398,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Pose message reception
-#-------------------------------------------------------------------------------
+#=====================================
+#Pose message reception
+#=====================================
 
 POSE_MESSAGE=$(
     timeout 5 ros2 topic echo --once "$POSE_TOPIC" 2>/dev/null
@@ -398,15 +418,17 @@ fi
 
 echo ""
 
-#===============================================================================
-# 6. MAVROS VELOCITY
-#===============================================================================
+#=====================================
+#6. MAVROS VELOCITY
+#=====================================
+# Apply the same existence and reception checks to the local velocity
+# stream used by flight telemetry.
 
 echo "--- 6. Checking MAVROS velocity telemetry ---"
 
-#-------------------------------------------------------------------------------
-# Velocity topic existence
-#-------------------------------------------------------------------------------
+#=====================================
+#Velocity topic existence
+#=====================================
 
 if ros2 topic info "$VELOCITY_TOPIC" >/dev/null 2>&1; then
 
@@ -418,9 +440,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Velocity publisher
-#-------------------------------------------------------------------------------
+#=====================================
+#Velocity publisher
+#=====================================
 
 VELOCITY_INFO=$(ros2 topic info "$VELOCITY_TOPIC" 2>/dev/null)
 
@@ -438,9 +460,9 @@ else
 
 fi
 
-#-------------------------------------------------------------------------------
-# Velocity message reception
-#-------------------------------------------------------------------------------
+#=====================================
+#Velocity message reception
+#=====================================
 
 if timeout 5 ros2 topic echo --once "$VELOCITY_TOPIC" >/dev/null 2>&1; then
 
@@ -454,9 +476,11 @@ fi
 
 echo ""
 
-#===============================================================================
-# 7. SIMULATION CLOCK
-#===============================================================================
+#=====================================
+#7. SIMULATION CLOCK
+#=====================================
+# Look for the clock topic and a received clock message, since nodes
+# using simulator time depend on that stream.
 
 echo "--- 7. Checking simulation clock ---"
 
@@ -485,9 +509,11 @@ fi
 
 echo ""
 
-#===============================================================================
-# 8. SIMULATION TIME CONFIGURATION
-#===============================================================================
+#=====================================
+#8. SIMULATION TIME CONFIGURATION
+#=====================================
+# Read the node's simulation-time setting so camera and vehicle data
+# can be interpreted in the intended time domain.
 
 echo "--- 8. Checking MAVROS simulation-time configuration ---"
 
@@ -510,31 +536,33 @@ fi
 
 echo ""
 
-#===============================================================================
-# 9. TIMESTAMP DOMAIN CHECK
-#===============================================================================
+#=====================================
+#9. TIMESTAMP DOMAIN CHECK
+#=====================================
+# Inspect one pose and one image timestamp for their overall scale.
+# This detects likely wall-clock timestamps; it does not measure alignment.
 
 echo "--- 9. Checking camera/MAVROS timestamp domain ---"
 
-#-------------------------------------------------------------------------------
-# Get one pose message
-#-------------------------------------------------------------------------------
+#=====================================
+#Get one pose message
+#=====================================
 
 POSE_TIMESTAMP_DATA=$(
     timeout 5 ros2 topic echo --once "$POSE_TOPIC" 2>/dev/null
 )
 
-#-------------------------------------------------------------------------------
-# Get one camera message
-#-------------------------------------------------------------------------------
+#=====================================
+#Get one camera message
+#=====================================
 
 CAMERA_TIMESTAMP_DATA=$(
     timeout 5 ros2 topic echo --once "$CAMERA_TOPIC" 2>/dev/null
 )
 
-#-------------------------------------------------------------------------------
-# Extract pose timestamp
-#-------------------------------------------------------------------------------
+#=====================================
+#Extract pose timestamp
+#=====================================
 
 POSE_SEC=$(
     echo "$POSE_TIMESTAMP_DATA" \
@@ -552,9 +580,9 @@ POSE_NSEC=$(
     | awk '{print $2}'
 )
 
-#-------------------------------------------------------------------------------
-# Extract camera timestamp
-#-------------------------------------------------------------------------------
+#=====================================
+#Extract camera timestamp
+#=====================================
 
 CAMERA_SEC=$(
     echo "$CAMERA_TIMESTAMP_DATA" \
@@ -572,9 +600,9 @@ CAMERA_NSEC=$(
     | awk '{print $2}'
 )
 
-#-------------------------------------------------------------------------------
-# Validate timestamp domain
-#-------------------------------------------------------------------------------
+#=====================================
+#Validate timestamp domain
+#=====================================
 
 if [ -n "$POSE_SEC" ] && [ -n "$CAMERA_SEC" ]; then
 
@@ -586,11 +614,10 @@ if [ -n "$POSE_SEC" ] && [ -n "$CAMERA_SEC" ]; then
     echo "    sec:     $CAMERA_SEC"
     echo "    nanosec: ${CAMERA_NSEC:-0}"
 
-    #------------------------------------------------------------------------
-    # Wall-clock Unix time is currently in the billions of seconds.
-    #
-    # PX4/Gazebo simulation time is expected to be much smaller.
-    #------------------------------------------------------------------------
+    #=====================================
+    #Check whether timestamps resemble simulation time
+    #=====================================
+    # Unix wall-clock seconds are much larger than the expected simulation time.
 
     if [ "$POSE_SEC" -gt 100000 ] || [ "$CAMERA_SEC" -gt 100000 ]; then
 
@@ -610,9 +637,11 @@ fi
 
 echo ""
 
-#===============================================================================
-# SUMMARY
-#===============================================================================
+#=====================================
+#SUMMARY
+#=====================================
+# Report the accumulated checks and return an exit status that shell
+# callers can use to distinguish validation success from failure.
 
 echo "=============================================="
 

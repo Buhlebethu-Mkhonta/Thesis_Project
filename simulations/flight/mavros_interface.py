@@ -1,5 +1,11 @@
+#=====================================
+#Send vehicle arming and mode requests through MAVROS services
+#=====================================
 """Send vehicle arming and mode requests through MAVROS services."""
 
+#=====================================
+#Imports
+#=====================================
 import math
 
 import rclpy
@@ -8,9 +14,15 @@ from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
 from rcl_interfaces.srv import GetParameters, SetParameters
 
 
+#=====================================
+#Wrap the MAVROS service clients used by the flight experiment
+#=====================================
 class MavrosInterface:
     """Wrap the MAVROS service clients used by the flight experiment."""
 
+    #=====================================
+    #Create MAVROS service clients
+    #=====================================
     def __init__(self, node):
         """
         node:
@@ -26,16 +38,24 @@ class MavrosInterface:
         # Examples include AUTO.TAKEOFF and AUTO.LAND.
         self.set_mode_client = node.create_client(SetMode,'/mavros/set_mode')
 
+        # These clients refresh, read, and change the PX4 takeoff parameter.
         self.param_pull_client = node.create_client(ParamPull, '/mavros/param/pull')
         self.param_get_client = node.create_client(GetParameters, '/mavros/param/get_parameters')
         self.param_set_client = node.create_client(SetParameters, '/mavros/param/set_parameters')
 
+    #=====================================
+    #Call a parameter service with a time limit
+    #=====================================
     def _parameter_call(self, client, request, service, timeout=10.0):
         """Bound service discovery and response waits; abort on every failure."""
         if not client.wait_for_service(timeout_sec=5.0):
             raise RuntimeError(f'{service} service unavailable')
+        # The request returns a future immediately. Spinning processes ROS
+        # events until its response arrives or the time limit is reached.
         future = client.call_async(request)
         rclpy.spin_until_future_complete(self.node, future, timeout_sec=timeout)
+        # Cancel an unfinished request so a timeout cannot be treated as a
+        # successful parameter confirmation.
         if not future.done():
             future.cancel()
             raise RuntimeError(f'{service} response timed out')
@@ -44,6 +64,9 @@ class MavrosInterface:
             raise RuntimeError(f'{service} returned no response')
         return response
 
+    #=====================================
+    #Refresh cached parameters from PX4
+    #=====================================
     def _refresh_parameters(self):
         # GetParameters reads MAVROS's cache. Force a vehicle pull so a cached
         # value from an earlier run cannot masquerade as PX4 confirmation.
@@ -55,8 +78,13 @@ class MavrosInterface:
         if not response.success or response.param_received == 0:
             raise RuntimeError('PX4 parameter pull failed or returned no parameters')
 
+    #=====================================
+    #Read the PX4 takeoff height in metres
+    #=====================================
     def _read_takeoff_altitude(self):
         request = GetParameters.Request()
+        # Read the PX4 parameter that controls automatic takeoff height; the
+        # Python flight target alone does not change the flight controller.
         request.names = ['MIS_TAKEOFF_ALT']
         response = self._parameter_call(
             self.param_get_client, request, 'MIS_TAKEOFF_ALT read'
@@ -64,6 +92,8 @@ class MavrosInterface:
         if len(response.values) != 1:
             raise RuntimeError('MIS_TAKEOFF_ALT read returned no unique value')
         value = response.values[0]
+        # Only a floating-point parameter value is accepted as an altitude.
+        # Missing or differently typed results must not permit arming.
         if value.type != ParameterType.PARAMETER_DOUBLE:
             raise RuntimeError('MIS_TAKEOFF_ALT is missing or is not a floating-point parameter')
         altitude = value.double_value
@@ -71,8 +101,13 @@ class MavrosInterface:
             raise RuntimeError('MIS_TAKEOFF_ALT is not finite')
         return altitude
 
+    #=====================================
+    #Set and verify the PX4 takeoff height
+    #=====================================
     def confirm_takeoff_altitude(self, target_altitude):
         """Return actual PX4 altitude or raise; callers must not arm on failure."""
+        # Read freshly pulled PX4 values before comparing them with the requested
+        # height. Cached values alone are insufficient for confirmation.
         target_altitude = float(target_altitude)
         if not math.isfinite(target_altitude) or target_altitude <= 0:
             raise ValueError('Target takeoff altitude must be positive and finite')
@@ -92,6 +127,8 @@ class MavrosInterface:
             response = self._parameter_call(
                 self.param_set_client, request, 'MIS_TAKEOFF_ALT set'
             )
+            # A completed service response may still reject the parameter update;
+            # check the result before attempting to confirm the new value.
             if len(response.results) != 1 or not response.results[0].successful:
                 reason = response.results[0].reason if response.results else 'no result'
                 raise RuntimeError(f'PX4 rejected MIS_TAKEOFF_ALT: {reason}')
@@ -105,6 +142,9 @@ class MavrosInterface:
         return current
 
 
+    #=====================================
+    #Ask PX4 to arm the drone
+    #=====================================
     def arm(self):
         """
         Arms the drone using the MAVROS arming service,
@@ -150,6 +190,9 @@ class MavrosInterface:
         return False
 
 
+    #=====================================
+    #Ask PX4 to disarm the drone
+    #=====================================
     def disarm(self):
         """
         Disarms the drone using the MAVROS arming service,
@@ -195,6 +238,9 @@ class MavrosInterface:
         return False
 
 
+    #=====================================
+    #Ask PX4 to change flight mode
+    #=====================================
     def set_mode(self, mode):
         """
         Sets the flight mode of the drone using the MAVROS
@@ -250,6 +296,9 @@ class MavrosInterface:
         return False
 
 
+    #=====================================
+    #Request automatic takeoff
+    #=====================================
     def takeoff(self):
         """
         Request the AUTO.TAKEOFF mode from PX4

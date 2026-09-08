@@ -1,21 +1,40 @@
+#=====================================
+#Static checks for camera wiring without starting ROS or loading YOLO
+#=====================================
 """Static checks for camera wiring without starting ROS or loading YOLO."""
 
+#=====================================
+#Imports
+#=====================================
 import ast
 from pathlib import Path
 
 import pytest
 
 
+#=====================================
+#Shared test values
+#=====================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
+#=====================================
+#Parse the detector source for inspection
+#=====================================
 @pytest.fixture(scope="module")
 def detector_tree():
+    # Parse once for the module so camera-wiring tests share the same source
+    # structure without constructing the detector.
     path = REPOSITORY_ROOT / "simulations/flight/yolo_detector.py"
     return ast.parse(path.read_text(encoding="utf-8"))
 
 
+#=====================================
+#Test: detector constructs exact gazebo camera topic
+#=====================================
 def test_detector_constructs_exact_gazebo_camera_topic(detector_tree):
+    # Evaluate just the topic expression with different world names to
+    # check that the selected world is correctly inserted into the path.
     assignments = [
         node for node in ast.walk(detector_tree)
         if isinstance(node, ast.Assign)
@@ -32,7 +51,12 @@ def test_detector_constructs_exact_gazebo_camera_topic(detector_tree):
         )
 
 
+#=====================================
+#Test: detector has one image subscription with latest frame qos
+#=====================================
 def test_detector_has_one_image_subscription_with_latest_frame_qos(detector_tree):
+    # Inspect subscription calls and QoS keyword arguments directly to
+    # check both a single image input and a one-frame pending queue.
     subscriptions = [
         node for node in ast.walk(detector_tree)
         if isinstance(node, ast.Call)
@@ -70,7 +94,12 @@ def test_detector_has_one_image_subscription_with_latest_frame_qos(detector_tree
     assert {"QoSProfile", "ReliabilityPolicy", "DurabilityPolicy", "HistoryPolicy"} <= qos_imports
 
 
+#=====================================
+#Test: production code has no obsolete camera wrapper import
+#=====================================
 def test_production_code_has_no_obsolete_camera_wrapper_import():
+    # Walk import nodes across production packages so a removed wrapper
+    # cannot remain as a hidden dependency in another module.
     assert not (REPOSITORY_ROOT / "simulations/flight/camera_interface.py").exists()
     for package in ("simulations", "ground_truth", "experimental_pipeline"):
         for path in (REPOSITORY_ROOT / package).rglob("*.py"):

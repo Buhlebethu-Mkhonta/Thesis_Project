@@ -1,11 +1,16 @@
 #!/bin/bash
 
-#----------------------------------------------
-# Emergency Landing Simulation Launcher
-#----------------------------------------------
+#=====================================
+#Emergency Landing Simulation Launcher
+#=====================================
 
 source "$(dirname "$0")/env.sh"
 
+#=====================================
+#Read the world and run ID and track the pose recorder
+#=====================================
+# Keep world identity separate from run identity so repeated runs can
+# use the same world while saving measurements in distinct directories.
 WORLD="${1:-}"
 RUN_ID="${2:-}"
 
@@ -14,6 +19,11 @@ SCRIPT_DIR="$(dirname "$0")"
 GAZEBO_POSE_LOGGER_PID=""
 
 
+#=====================================
+#Stop the tracked pose recorder and wait for it to exit
+#=====================================
+# An empty PID means no recorder needs cleanup. Otherwise, request a
+# graceful stop, allow five checks for exit, and then force that PID to stop.
 cleanup_pose_logger() {
 
     if [ -z "$GAZEBO_POSE_LOGGER_PID" ]; then
@@ -25,6 +35,7 @@ cleanup_pose_logger() {
 
         echo "Stopping Gazebo pose logger..."
 
+        # Ask the recorder to close its CSV file before forcing it to stop.
         kill -TERM "$GAZEBO_POSE_LOGGER_PID" 2>/dev/null
 
 
@@ -57,6 +68,9 @@ cleanup_pose_logger() {
 }
 
 
+#=====================================
+#Clean up the pose recorder when the launcher is interrupted
+#=====================================
 handle_launcher_interrupt() {
 
     echo ""
@@ -69,22 +83,31 @@ handle_launcher_interrupt() {
 }
 
 
+#=====================================
+#Register cleanup for normal exit and interrupt signals
+#=====================================
+# The EXIT trap also runs when an earlier startup check aborts the
+# launcher, preventing the tracked pose recorder from being left behind.
 trap cleanup_pose_logger EXIT
 trap handle_launcher_interrupt INT TERM
 
 
-#===============================================================================================
-# Experimental detector configuration
-#===============================================================================================
+#=====================================
+#Experimental detector configuration
+#=====================================
+# This selected weights file is passed to both metadata preparation
+# and the detector so the recorded model hash describes the model being run.
 
 MODEL_PATH="models/yolo/visdrone_person_vehicle_pilot.pt"
 
 MODEL_FILE="$THESIS_PROJECT/$MODEL_PATH"
 
 
-#===============================================================================================
-# Check arguments
-#===============================================================================================
+#=====================================
+#Check arguments
+#=====================================
+# Both identifiers are needed before any run directory or simulator
+# process is created.
 
 if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
 
@@ -103,9 +126,9 @@ if [ -z "$WORLD" ] || [ -z "$RUN_ID" ]; then
 fi
 
 
-#===============================================================================================
-# Verify model exists
-#===============================================================================================
+#=====================================
+#Verify model exists
+#=====================================
 
 if [ ! -f "$MODEL_FILE" ]; then
 
@@ -119,12 +142,17 @@ if [ ! -f "$MODEL_FILE" ]; then
 fi
 
 
+#=====================================
+#Choose the output directory for this run
+#=====================================
 RUN_DIR="$THESIS_PROJECT/results/$RUN_ID"
 
 
-#===============================================================================================
-# Extract scenario metadata from world name
-#===============================================================================================
+#=====================================
+#Extract scenario metadata from world name
+#=====================================
+# Split the seed suffix first. Recognize visibility names that contain
+# underscores before extracting the remaining density and landing state.
 
 SEED="${WORLD##*_seed_}"
 
@@ -167,9 +195,11 @@ OBSTACLE_DENSITY="${REMAINDER%%_*}"
 LANDING_STATUS="${REMAINDER##*_}"
 
 
-#===============================================================================================
-# Validate scenario metadata
-#===============================================================================================
+#=====================================
+#Validate scenario metadata
+#=====================================
+# Reject unsupported choices or a nonnumeric seed before recording
+# them as the conditions of a new experiment.
 
 case "$OBSTACLE_DENSITY" in
 
@@ -213,9 +243,9 @@ if ! [[ "$SEED" =~ ^[0-9]+$ ]]; then
 fi
 
 
-#===============================================================================================
-# Experiment information
-#===============================================================================================
+#=====================================
+#Experiment information
+#=====================================
 
 echo "========================================="
 echo " Emergency Landing Simulation Launcher"
@@ -238,9 +268,11 @@ echo "========================================="
 echo ""
 
 
-#===============================================================================================
-# Prepare run directory
-#===============================================================================================
+#=====================================
+#Prepare run directory
+#=====================================
+# Stop if this run ID already has an output directory, avoiding a mixture
+# of new measurements and files left by an earlier execution.
 
 if [ -d "$RUN_DIR" ]; then
 
@@ -271,9 +303,11 @@ echo "Run directory prepared."
 echo ""
 
 
-#===============================================================================================
-# Preserve exact generated world
-#===============================================================================================
+#=====================================
+#Preserve exact generated world
+#=====================================
+# Copy the selected SDF into the run so later ground truth uses the
+# world that was launched, even if the source world is edited afterward.
 
 WORLD_FILE="$THESIS_PROJECT/simulations/worlds/$WORLD.sdf"
 
@@ -297,9 +331,11 @@ echo "World snapshot saved."
 echo ""
 
 
-#===============================================================================================
-# Save run metadata
-#===============================================================================================
+#=====================================
+#Save run metadata
+#=====================================
+# Prepare the settings and file checksums before launching flight.
+# If preparation fails, remove the new run directory and stop startup.
 
 echo "Creating run metadata..."
 
@@ -335,9 +371,11 @@ echo "Run metadata created."
 echo ""
 
 
-#===============================================================================================
-# Launch Gazebo
-#===============================================================================================
+#=====================================
+#Launch Gazebo
+#=====================================
+# Open a terminal for the simulator and wait for world discovery.
+# If world listing is unavailable, fall back to checking Gazebo topics.
 
 echo "Launching Gazebo..."
 
@@ -373,9 +411,11 @@ echo "Gazebo is ready."
 echo ""
 
 
-#===============================================================================================
-# Launch PX4
-#===============================================================================================
+#=====================================
+#Launch PX4
+#=====================================
+# Start the simulated controller only after Gazebo startup, then wait
+# until its process is visible before continuing.
 
 echo "Launching PX4..."
 
@@ -401,9 +441,11 @@ echo "PX4 is ready."
 echo ""
 
 
-#===============================================================================================
-# Launch MAVROS
-#===============================================================================================
+#=====================================
+#Launch MAVROS
+#=====================================
+# Wait for a connected state message, which confirms the ROS interface
+# has established its link to the simulated controller.
 
 echo "Launching MAVROS..."
 
@@ -426,9 +468,11 @@ echo "MAVROS is connected."
 echo ""
 
 
-#===============================================================================================
-# Launch Gazebo ROS Bridge
-#===============================================================================================
+#=====================================
+#Launch Gazebo ROS Bridge
+#=====================================
+# Wait for the exact camera topic from the selected world before
+# starting consumers of its image messages.
 
 echo "Launching Gazebo ROS bridge..."
 
@@ -456,9 +500,11 @@ echo "Camera topic available."
 echo ""
 
 
-#===============================================================================================
-# Launch Gazebo Pose Logger
-#===============================================================================================
+#=====================================
+#Launch Gazebo Pose Logger
+#=====================================
+# Require the simulator-truth pose topic within the configured wait
+# limit, then start a background recorder and retain its PID for cleanup.
 
 GAZEBO_POSE_TOPIC="/world/$WORLD/dynamic_pose/info"
 GAZEBO_POSE_TIMEOUT_SECONDS=60
@@ -524,9 +570,11 @@ echo "Gazebo pose logger PID: $GAZEBO_POSE_LOGGER_PID"
 echo ""
 
 
-#===============================================================================================
-# Launch QGroundControl
-#===============================================================================================
+#=====================================
+#Launch QGroundControl
+#=====================================
+# Open the monitoring application and give it a fixed startup period
+# before the detector and emergency sequence begin.
 
 echo "Launching QGroundControl..."
 
@@ -544,9 +592,11 @@ echo "QGroundControl startup period complete."
 echo ""
 
 
-#===============================================================================================
-# Launch YOLO Detector
-#===============================================================================================
+#=====================================
+#Launch YOLO Detector
+#=====================================
+# Pass the world, run directory, and selected model to the detector.
+# Wait for its node and scalar output topic to appear before flight.
 
 echo "Launching YOLO detector in experiment recording mode..."
 
@@ -588,9 +638,11 @@ done
 echo "YOLO output topics detected."
 
 
-#===============================================================================================
-# Verify recording trigger subscription
-#===============================================================================================
+#=====================================
+#Verify recording trigger subscription
+#=====================================
+# The controller's recording signal needs exactly one detector subscriber
+# to open and close the intended measurement window.
 
 while true; do
 
@@ -620,9 +672,11 @@ echo "YOLO record_active subscription confirmed."
 echo ""
 
 
-#===============================================================================================
-# Simulation Stabilisation
-#===============================================================================================
+#=====================================
+#Simulation Stabilisation
+#=====================================
+# Allow a fixed settling period after all components have started
+# before repeating the final connection checks.
 
 echo "========================================="
 echo " Simulation Stabilisation"
@@ -645,9 +699,11 @@ echo "Simulation stabilisation complete."
 echo ""
 
 
-#===============================================================================================
-# Final pre-flight checks
-#===============================================================================================
+#=====================================
+#Final pre-flight checks
+#=====================================
+# Recheck the node, camera input, recording subscriber, and PX4 link
+# immediately before starting the flight sequence.
 
 echo "Running final pre-flight checks..."
 
@@ -703,9 +759,11 @@ echo "Final pre-flight checks PASSED."
 echo ""
 
 
-#===============================================================================================
-# Launch Emergency Landing
-#===============================================================================================
+#=====================================
+#Launch Emergency Landing
+#=====================================
+# Start the flight controller with the run directory so it can save
+# telemetry and add the verified takeoff height to the run metadata.
 
 echo "========================================="
 echo " Starting Emergency Landing Experiment"
@@ -724,9 +782,9 @@ echo "Emergency landing controller started."
 echo ""
 
 
-#===============================================================================================
-# Final Status
-#===============================================================================================
+#=====================================
+#Final Status
+#=====================================
 
 echo "========================================="
 echo " Experiment Started"
@@ -776,9 +834,11 @@ echo ""
 echo "========================================="
 
 
-#===============================================================================================
-# Wait for experiment completion
-#===============================================================================================
+#=====================================
+#Wait for experiment completion
+#=====================================
+# First allow time for the flight node to appear, then wait for it to
+# leave the ROS graph. The exit trap handles pose-recorder cleanup.
 
 EMERGENCY_NODE_TIMEOUT_SECONDS=30
 EMERGENCY_NODE_WAIT_SECONDS=0

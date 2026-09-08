@@ -1,5 +1,11 @@
+#=====================================
+#Generate reproducible obstacle positions for experimental scenarios
+#=====================================
 """Generate reproducible obstacle positions for experimental scenarios."""
 
+#=====================================
+#Imports
+#=====================================
 from dataclasses import dataclass
 import random
 import math
@@ -9,6 +15,11 @@ from experimental_pipeline.scenario import (Scenario, TargetLandingStatus)
 from experimental_pipeline.asset_config import (load_asset_footprints)
 
 
+#=====================================
+#The asset, size, and world position of one generated obstacle
+#=====================================
+# Keep each sampled placement as an immutable record that can be compared
+# with another run to check whether the same layout was produced.
 @dataclass(frozen=True)
 class ObstaclePlacement:
     """The asset, size, and world position of one generated obstacle."""
@@ -20,6 +31,9 @@ class ObstaclePlacement:
     y: float
 
 
+#=====================================
+#Generates deterministic obstacle positions for one run
+#=====================================
 class ObstaclePlacementGenerator:
     """
     Generates deterministic obstacle positions for one run.
@@ -28,6 +42,9 @@ class ObstaclePlacementGenerator:
     the same obstacle layout.
     """
 
+    #=====================================
+    #Configure deterministic placement and landing-zone constraints
+    #=====================================
     def __init__(self, seed, asset_footprints=None, landing_zone_radius_m=3.0, observation_width_m=20.0, observation_height_m=20.0, clearance_margin_m=0.5):
         """Configure deterministic placement and landing-zone constraints."""
         # Use an independent random-number generator so placement is repeatable
@@ -50,9 +67,14 @@ class ObstaclePlacementGenerator:
         self.observation_height_m = observation_height_m
         self.clearance_margin_m = clearance_margin_m
 
+    #=====================================
+    #Create all obstacle placements required by scenario
+    #=====================================
     def generate(self, scenario: Scenario):
         """Create all obstacle placements required by ``scenario``."""
 
+        # Build a new list for this call. Random samples come from the generator
+        # state established by the constructor.
         placements = []
 
         for index in range(scenario.obstacle_count):
@@ -82,6 +104,9 @@ class ObstaclePlacementGenerator:
 
         return placements
 
+    #=====================================
+    #Place one obstacle so its footprint intersects the landing zone
+    #=====================================
     def _generate_blocking_obstacle(self, obstacle_id, asset_id, footprint_radius_m):
         """Place one obstacle so its footprint intersects the landing zone."""
         # Pick a direction from the landing-zone center in radians.
@@ -103,6 +128,9 @@ class ObstaclePlacementGenerator:
 
         return ObstaclePlacement(obstacle_id=obstacle_id, asset_id=asset_id, footprint_radius_m=footprint_radius_m, x=x, y=y)
 
+    #=====================================
+    #Sample a position whose footprint clears the protected landing zone
+    #=====================================
     def _generate_clear_position(self, obstacle_id, asset_id, footprint_radius_m):
         """Sample a position whose footprint clears the protected landing zone."""
         # The observation area is centered at (0, 0), so its coordinate bounds
@@ -120,6 +148,8 @@ class ObstaclePlacementGenerator:
 
         # Rejection sampling: keep drawing points from the observation area
         # until one satisfies the required distance from the landing zone.
+        # There is no fixed attempt limit here. The configured observation area
+        # must contain positions that satisfy the clearance rule.
         while True:
             x = self.rng.uniform(-half_width, half_width)
 

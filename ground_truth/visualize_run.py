@@ -1,5 +1,11 @@
+#=====================================
+#Visualize simulator ground truth and YOLO predictions for one experiment run
+#=====================================
 """Visualize simulator ground truth and YOLO predictions for one experiment run."""
 
+#=====================================
+#Imports
+#=====================================
 import argparse
 import csv
 from collections import defaultdict
@@ -8,9 +14,9 @@ from pathlib import Path
 import cv2
 
 
-# ---------------------------------------------------------
-# Data loading
-# ---------------------------------------------------------
+#=====================================
+#Data loading
+#=====================================
 
 
 def load_ground_truth(run_directory):
@@ -28,6 +34,7 @@ def load_ground_truth(run_directory):
             f"{annotations_path}"
         )
 
+    # Group all obstacle boxes by frame ID; each frame can contain many boxes.
     ground_truth = defaultdict(list)
 
     with annotations_path.open(
@@ -67,6 +74,9 @@ def load_ground_truth(run_directory):
     return ground_truth
 
 
+#=====================================
+#Load detector predictions by frame
+#=====================================
 def load_predictions(run_directory):
     """Load detector predictions by frame."""
 
@@ -82,6 +92,7 @@ def load_predictions(run_directory):
             f"{predictions_path}"
         )
 
+    # Keep prediction boxes in pixel coordinates as recorded by the detector.
     predictions = defaultdict(list)
 
     with predictions_path.open(
@@ -123,9 +134,9 @@ def load_predictions(run_directory):
     return predictions
 
 
-# ---------------------------------------------------------
-# Bounding-box conversion
-# ---------------------------------------------------------
+#=====================================
+#Bounding-box conversion
+#=====================================
 
 
 def normalized_yolo_to_xyxy(
@@ -135,6 +146,8 @@ def normalized_yolo_to_xyxy(
 ):
     """Convert normalized YOLO coordinates to pixel coordinates."""
 
+    # Ground-truth coordinates are fractions of the image size. Multiply
+    # by width or height before drawing them in pixel coordinates.
     x_center = (
         annotation["x_center"]
         * image_width
@@ -155,6 +168,9 @@ def normalized_yolo_to_xyxy(
         * image_height
     )
 
+    #=====================================
+    #Convert box centres and sizes to corner coordinates
+    #=====================================
     x1 = (
         x_center
         - box_width / 2.0
@@ -183,6 +199,9 @@ def normalized_yolo_to_xyxy(
     )
 
 
+#=====================================
+#Clamp one bounding box to the image boundaries
+#=====================================
 def clamp_box(
     x1,
     y1,
@@ -233,9 +252,9 @@ def clamp_box(
     )
 
 
-# ---------------------------------------------------------
-# Drawing
-# ---------------------------------------------------------
+#=====================================
+#Drawing
+#=====================================
 
 
 def draw_label(
@@ -253,6 +272,9 @@ def draw_label(
 
     thickness = 1
 
+    #=====================================
+    #Measure the label and keep its background inside the image
+    #=====================================
     text_size, baseline = (
         cv2.getTextSize(
             text,
@@ -270,6 +292,8 @@ def draw_label(
         text_size[1]
     )
 
+    # Clamp the label background to the image edges so labels near a border
+    # do not request a rectangle outside the image.
     label_y1 = max(
         0,
         y - text_height - baseline - 4,
@@ -311,6 +335,9 @@ def draw_label(
     )
 
 
+#=====================================
+#Draw simulator ground-truth boxes
+#=====================================
 def draw_ground_truth(
     image,
     annotations,
@@ -368,6 +395,9 @@ def draw_ground_truth(
         )
 
 
+#=====================================
+#Draw YOLO prediction boxes
+#=====================================
 def draw_predictions(
     image,
     predictions,
@@ -379,6 +409,7 @@ def draw_predictions(
     )
 
     # Red
+    # OpenCV colour tuples use blue, green, red channel order.
     color = (
         0,
         0,
@@ -443,9 +474,9 @@ def draw_predictions(
         )
 
 
-# ---------------------------------------------------------
-# Run visualization
-# ---------------------------------------------------------
+#=====================================
+#Run visualization
+#=====================================
 
 
 def visualize_run(
@@ -473,6 +504,9 @@ def visualize_run(
         exist_ok=True,
     )
 
+    #=====================================
+    #Load ground truth and detector predictions for comparison
+    #=====================================
     ground_truth = load_ground_truth(
         run_directory
     )
@@ -493,6 +527,9 @@ def visualize_run(
             f"{frames_directory}"
         )
 
+    #=====================================
+    #Choose all frames or validate the requested frame IDs
+    #=====================================
     available_frame_ids = {
         int(
             path.stem.split("_")[-1]
@@ -513,6 +550,7 @@ def visualize_run(
             for frame_id in frame_ids
         ]
 
+        # Check requested IDs against the images on disk before starting to draw.
         missing = (
             set(selected_frame_ids)
             - available_frame_ids
@@ -525,6 +563,9 @@ def visualize_run(
             )
 
 
+    #=====================================
+    #Draw both sets of boxes on each selected frame
+    #=====================================
     for frame_id in selected_frame_ids:
 
         frame_path = (
@@ -542,6 +583,7 @@ def visualize_run(
                 f"{frame_path}"
             )
 
+        # A missing frame entry means there are no boxes of that kind to draw.
         frame_ground_truth = (
             ground_truth.get(
                 frame_id,
@@ -566,6 +608,9 @@ def visualize_run(
             frame_predictions,
         )
 
+        #=====================================
+        #Add the frame number and object counts
+        #=====================================
         summary = (
             f"Frame {frame_id} | "
             f"GT: {len(frame_ground_truth)} | "
@@ -583,11 +628,16 @@ def visualize_run(
             cv2.LINE_AA,
         )
 
+        # Save a separate overlay image so the original recorded frame remains
+        # available for measurement and later review.
         output_path = (
             output_directory
             / f"overlay_{frame_id:06d}.png"
         )
 
+        #=====================================
+        #Save the overlay image and check that writing succeeded
+        #=====================================
         success = cv2.imwrite(
             str(output_path),
             image,
@@ -607,6 +657,9 @@ def visualize_run(
         )
 
 
+#=====================================
+#Read command-line options and run the program
+#=====================================
 def main():
     """Command-line entry point."""
 
@@ -643,5 +696,8 @@ def main():
     )
 
 
+#=====================================
+#Start the program when run directly
+#=====================================
 if __name__ == "__main__":
     main()

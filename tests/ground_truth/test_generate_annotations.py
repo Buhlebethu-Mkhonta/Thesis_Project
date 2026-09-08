@@ -1,12 +1,23 @@
+#=====================================
+#Integration tests for convex-hull YOLO ground-truth labels
+#=====================================
 """Integration tests for convex-hull YOLO ground-truth labels."""
 
+#=====================================
+#Imports
+#=====================================
 import pytest
 
 from ground_truth.generate_annotations import GroundTruthGenerator
 
 
+#=====================================
+#Test: Visible simulated objects produce normalized labels saved to disk
+#=====================================
 def test_generate_and_save_annotations(tmp_path):
     """Visible simulated objects produce normalized labels saved to disk."""
+    # Place known assets below a camera at 20 metres, project them, then
+    # check class IDs, normalized coordinates, and the saved label count.
     generator = GroundTruthGenerator()
     generator.update_camera_pose(
         [0.0,0.0,20.0],
@@ -39,9 +50,14 @@ def test_generate_and_save_annotations(tmp_path):
     assert len(output_path.read_text(encoding="utf-8").splitlines()) == len(annotations)
 
 
+#=====================================
+#Test: Audit bounds cannot replace or alter the configured mesh convex hull
+#=====================================
 def test_measured_bbox_metadata_does_not_change_convex_hull_annotation():
     """Audit bounds cannot replace or alter the configured mesh convex hull."""
 
+    # Add deliberately oversized audit bounds after generating a baseline
+    # label; unchanged output shows those bounds do not drive projection.
     generator = GroundTruthGenerator()
     generator.update_camera_pose([0.0,0.0,20.0], [0.0,0.0,0.0,1.0])
     object_data = {
@@ -61,9 +77,14 @@ def test_measured_bbox_metadata_does_not_change_convex_hull_annotation():
     assert generator.generate_annotation(object_data) == expected
 
 
+#=====================================
+#Test: Unreadable mesh geometry reports context even when AABB data exists
+#=====================================
 def test_missing_mesh_fails_without_aabb_fallback(tmp_path):
     """Unreadable mesh geometry reports context even when AABB data exists."""
 
+    # Point a temporary catalogue at a missing mesh while providing audit
+    # bounds, then require an error that identifies the object and mesh.
     missing_mesh = tmp_path / "missing_person.glb"
     config_path = tmp_path / "assets.yaml"
     config_path.write_text(

@@ -1,14 +1,25 @@
+#=====================================
+#Tests for experiment flight telemetry recording
+#=====================================
 """Tests for experiment flight telemetry recording."""
 
+#=====================================
+#Imports
+#=====================================
 import csv
 from types import SimpleNamespace
 
 from simulations.flight.logger import FlightLogs
 
 
+#=====================================
+#Create a minimal fake vehicle containing recorded telemetry fields
+#=====================================
 def make_vehicle():
     """Create a minimal fake vehicle containing recorded telemetry fields."""
 
+    # SimpleNamespace provides the same nested attributes that the logger
+    # reads from ROS messages, without starting ROS or a simulator.
     stamp = SimpleNamespace(
         sec=123,
         nanosec=456789
@@ -58,9 +69,14 @@ def make_vehicle():
     )
 
 
+#=====================================
+#Test: Telemetry must contain position, quaternion, velocity and flight state
+#=====================================
 def test_flight_logger_records_pose_orientation_and_velocity(tmp_path):
     """Telemetry must contain position, quaternion, velocity and flight state."""
 
+    # Write one known vehicle state, reopen the CSV, and compare the header
+    # and values so column ordering and serialization are both checked.
     output_path = tmp_path / "flight.csv"
 
     logger = FlightLogs(output_path)
@@ -127,9 +143,14 @@ def test_flight_logger_records_pose_orientation_and_velocity(tmp_path):
     assert row["landed"] == "False"
 
 
+#=====================================
+#Test: The same vehicle pose timestamp must not be recorded twice
+#=====================================
 def test_flight_logger_ignores_duplicate_timestamp(tmp_path):
     """The same vehicle pose timestamp must not be recorded twice."""
 
+    # Record the exact same pose twice and inspect the file to check that
+    # the second call returns False without adding another row.
     output_path = tmp_path / "flight.csv"
 
     logger = FlightLogs(output_path)

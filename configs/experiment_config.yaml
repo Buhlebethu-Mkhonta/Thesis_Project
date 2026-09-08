@@ -2,9 +2,18 @@
 # Active detector/flight settings: simulations/flight/{detector_config,config}.py.
 # The launcher selects the model; placement defaults live in obstacle_placement.py.
 # Run metadata records active values and hashes this file for traceability.
+
+#=====================================
+#Experiment plan identity
+#=====================================
 experiment:
   id: thesis_primary_v1
 
+#=====================================
+#Planned detector settings
+#=====================================
+# These are planned settings. The launch script and shared Python
+# configuration determine the model and parameters actually used.
 model:
   family: yolo26
   variant: n
@@ -13,15 +22,28 @@ model:
   confidence_threshold: 0.25  
   image_size: 640
 
+#=====================================
+#Camera configuration used by the plan
+#=====================================
 camera:
   config: configs/camera_config.yaml
   fixed: true
 
+#=====================================
+#Planned flight heights and hover duration
+#=====================================
+# The plan describes the target height, hover duration, and lower edge
+# of the detector evaluation window during descent.
 flight:
   initial_altitude_m: 20.0
   stabilization_time_s: 5.0
   evaluation_min_altitude_m: 5.0
 
+#=====================================
+#Landing zone size and centre
+#=====================================
+# The planned landing zone is centred at the world origin; obstacle
+# clearance is measured from that centre.
 landing_zone:
   geometry: circle
   radius_m: 3.0
@@ -29,11 +51,19 @@ landing_zone:
     x: 0.0
     y: 0.0
 
+#=====================================
+#Area where obstacles may be placed
+#=====================================
 observation_area:
   geometry: rectangle
   width_m: 20.0
   height_m: 20.0
 
+#=====================================
+#Visibility and obstacle density choices
+#=====================================
+# These are the condition choices to compare across experiments.
+# Recording a visual-condition name does not itself change world lighting.
 factors:
   visual_condition:
     - nominal
@@ -48,12 +78,25 @@ factors:
     high:
       count: 9
 
+#=====================================
+#Landing zone states to compare
+#=====================================
 landing_status:
   - clear
   - blocked
 
+#=====================================
+#Runs planned for each condition
+#=====================================
+# Repeats use separate run IDs so each execution keeps its own
+# measurements even when its scenario choices are the same.
 repetitions:
   per_condition: 3
   
+#=====================================
+#Require a seed for repeatable obstacle placement
+#=====================================
+# A seed identifies the random sequence used to choose obstacle positions.
+# Saving it makes a selected layout reproducible.
 randomization:
   seed_required: true

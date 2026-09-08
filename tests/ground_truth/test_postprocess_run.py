@@ -1,5 +1,11 @@
+#=====================================
+#Tests for post-run simulator ground-truth reconstruction
+#=====================================
 """Tests for post-run simulator ground-truth reconstruction."""
 
+#=====================================
+#Imports
+#=====================================
 import csv
 from pathlib import Path
 
@@ -14,6 +20,9 @@ from ground_truth.postprocess_run import (
 )
 
 
+#=====================================
+#Shared test values
+#=====================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 TAXONOMY_CONFIG = (
@@ -35,18 +44,28 @@ CAMERA_CONFIG = (
 )
 
 
+#=====================================
+#Test: ROS seconds and nanoseconds must produce one exact timestamp
+#=====================================
 def test_timestamp_to_ns():
     """ROS seconds and nanoseconds must produce one exact timestamp."""
 
+    # Use nonzero seconds and nanoseconds to check that conversion preserves
+    # both parts in one exact integer timestamp.
     assert timestamp_to_ns(
         10,
         500_000_000
     ) == 10_500_000_000
 
 
+#=====================================
+#Test: Position and orientation must be interpolated between telemetry samples
+#=====================================
 def test_vehicle_pose_is_interpolated_to_frame_timestamp():
     """Position and orientation must be interpolated between telemetry samples."""
 
+    # Place the requested frame between two known telemetry samples so
+    # position, rotation, and reported timing separation can be checked.
     telemetry = [
         {
             "timestamp_ns":10_000_000_000,
@@ -104,9 +123,14 @@ def test_vehicle_pose_is_interpolated_to_frame_timestamp():
     ] == 50.0
 
 
+#=====================================
+#Create one minimal recorded run for postprocessing tests
+#=====================================
 def create_fake_run(run_directory):
     """Create one minimal recorded run for postprocessing tests."""
 
+    # Create one camera frame bracketed by simulator poses, plus a known
+    # obstacle, to exercise postprocessing with a small controlled run.
     frames_directory = (
         run_directory
         / "frames"
@@ -153,9 +177,9 @@ def create_fake_run(run_directory):
     )
 
 
-    # -----------------------------------------------------
-    # One recorded camera frame
-    # -----------------------------------------------------
+    #=====================================
+    #One recorded camera frame
+    #=====================================
 
     (
         frames_directory
@@ -163,9 +187,9 @@ def create_fake_run(run_directory):
     ).touch()
 
 
-    # -----------------------------------------------------
-    # Camera timestamp
-    # -----------------------------------------------------
+    #=====================================
+    #Camera timestamp
+    #=====================================
 
     with (
         timing_directory
@@ -197,9 +221,9 @@ def create_fake_run(run_directory):
         ])
 
 
-    # -----------------------------------------------------
-    # Telemetry bracketing the frame
-    # -----------------------------------------------------
+    #=====================================
+    #Telemetry bracketing the frame
+    #=====================================
 
     with (
         telemetry_directory
@@ -270,9 +294,9 @@ def create_fake_run(run_directory):
             "must_not_be_used_for_ground_truth",
         ])
 
-    # -----------------------------------------------------
-    # One calibrated person directly below the camera
-    # -----------------------------------------------------
+    #=====================================
+    #One calibrated person directly below the camera
+    #=====================================
 
     world_path = (
         world_directory
@@ -293,9 +317,14 @@ def create_fake_run(run_directory):
     )
 
 
+#=====================================
+#Test: A complete recorded run must produce labels and audit files
+#=====================================
 def test_complete_fake_run_generates_ground_truth(tmp_path):
     """A complete recorded run must produce labels and audit files."""
 
+    # Run the real postprocessor on the sample run and inspect its labels,
+    # alignment records, manifest, and handling of existing output files.
     run_directory = (
         tmp_path
         / "run_test"
@@ -395,9 +424,14 @@ def test_complete_fake_run_generates_ground_truth(tmp_path):
     assert manifest["geometry_method"] == "mesh_convex_hull"
 
 
+#=====================================
+#Test: Ground truth must load Gazebo truth while ignoring flight telemetry
+#=====================================
 def test_gazebo_pose_is_the_only_ground_truth_pose_source(tmp_path):
     """Ground truth must load Gazebo truth while ignoring flight telemetry."""
 
+    # Provide different diagnostic flight data and verify that loaded poses
+    # still come from the simulator-truth CSV.
     run_directory = tmp_path / "run_test"
 
     create_fake_run(run_directory)
@@ -408,9 +442,14 @@ def test_gazebo_pose_is_the_only_ground_truth_pose_source(tmp_path):
     assert np.allclose(records[0]["position"], [0.0, 0.0, 20.0])
 
 
+#=====================================
+#Test: A diagnostic flight.csv cannot substitute for simulator truth
+#=====================================
 def test_missing_gazebo_pose_fails_without_flight_fallback(tmp_path):
     """A diagnostic flight.csv cannot substitute for simulator truth."""
 
+    # Remove the simulator pose file while leaving diagnostic telemetry
+    # available; the missing truth source must still cause an error.
     run_directory = tmp_path / "run_test"
 
     create_fake_run(run_directory)

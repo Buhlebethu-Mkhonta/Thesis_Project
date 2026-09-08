@@ -1,5 +1,11 @@
+#=====================================
+#Project simulated obstacles into images and save YOLO annotations
+#=====================================
 """Project simulated obstacles into images and save YOLO annotations."""
 
+#=====================================
+#Imports
+#=====================================
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +34,9 @@ from .object_extractor import (
 )
 
 
+#=====================================
+#File paths and default values
+#=====================================
 REPOSITORY_ROOT = Path(
     __file__
 ).resolve().parents[1]
@@ -40,9 +49,15 @@ DEFAULT_GT_ASSET_CONFIG_PATH = (
 )
 
 
+#=====================================
+#Turn Gazebo obstacle poses into image-space annotations
+#=====================================
 class GroundTruthGenerator:
     """Turn Gazebo obstacle poses into image-space annotations."""
 
+    #=====================================
+    #Configure camera geometry and simulator obstacle assets
+    #=====================================
     def __init__(
         self,
         image_width=640,
@@ -88,6 +103,10 @@ class GroundTruthGenerator:
         )
 
 
+        #=====================================
+        #Build the camera projection matrix from the field of view
+        #=====================================
+        # Convert the horizontal viewing angle into a focal length in pixels.
         focal_length = (
             self.image_width
             / (
@@ -100,6 +119,8 @@ class GroundTruthGenerator:
         )
 
 
+        # Use the focal length on both image axes and place the optical centre
+        # at half the image width and height.
         self.camera_matrix = np.array([
             [
                 focal_length,
@@ -119,6 +140,9 @@ class GroundTruthGenerator:
         ], dtype=float)
 
 
+    #=====================================
+    #Update the camera from the current Gazebo vehicle pose
+    #=====================================
     def update_camera_pose(
         self,
         position,
@@ -132,6 +156,9 @@ class GroundTruthGenerator:
         )
 
 
+    #=====================================
+    #Project one mesh convex hull into an image-aligned bounding box
+    #=====================================
     def generate_object_bbox(
         self,
         position,
@@ -159,6 +186,8 @@ class GroundTruthGenerator:
         )
 
 
+        # Each row must contain exactly three coordinates before rotation and
+        # translation can put these mesh points into the world.
         if (
             points_local.ndim != 2
             or points_local.shape[1] != 3
@@ -169,6 +198,9 @@ class GroundTruthGenerator:
             )
 
 
+        #=====================================
+        #Rotate mesh points and place them in the world
+        #=====================================
         points_world = transform_points(
             points_local,
             rotation,
@@ -176,9 +208,9 @@ class GroundTruthGenerator:
         )
 
 
-        # =========================================================
-        # World -> camera optical frame
-        # =========================================================
+        #=====================================
+        #World -> camera optical frame
+        #=====================================
 
         points_camera = world_to_camera(
             points_world,
@@ -187,9 +219,9 @@ class GroundTruthGenerator:
         )
 
 
-        # =========================================================
-        # Camera -> image
-        # =========================================================
+        #=====================================
+        #Camera -> image
+        #=====================================
 
         points_2d = project_points(
             points_camera,
@@ -204,12 +236,18 @@ class GroundTruthGenerator:
         )
 
 
+    #=====================================
+    #Return required cached mesh hull vertices for a configured asset
+    #=====================================
     def _mesh_vertices_for_object(
         self,
         object_data,
     ):
         """Return required cached mesh hull vertices for a configured asset."""
 
+        #=====================================
+        #Find the mesh asset for this obstacle
+        #=====================================
         asset_id = object_data.get(
             "asset_id"
         )
@@ -243,6 +281,8 @@ class GroundTruthGenerator:
             )
 
 
+        # Require the mesh configured for this asset; measured bounding-box
+        # metadata is not used as replacement geometry.
         mesh_path = asset.get(
             "mesh"
         )
@@ -268,6 +308,9 @@ class GroundTruthGenerator:
             ) from error
 
 
+    #=====================================
+    #Create one annotation or None when the object is not visible
+    #=====================================
     def generate_annotation(
         self,
         object_data,
@@ -286,6 +329,7 @@ class GroundTruthGenerator:
         )
 
 
+        # Ignore world objects whose names cannot be mapped to a supported class.
         if obstacle is None:
 
             return None
@@ -306,6 +350,9 @@ class GroundTruthGenerator:
         )
 
 
+        #=====================================
+        #Project the obstacle and skip it if no image box is visible
+        #=====================================
         bbox = self.generate_object_bbox(
             position=object_data[
                 "position"
@@ -315,6 +362,7 @@ class GroundTruthGenerator:
         )
 
 
+        # The object produced no visible box, so it has no label in this frame.
         if bbox is None:
 
             return None
@@ -330,6 +378,9 @@ class GroundTruthGenerator:
         )
 
 
+    #=====================================
+    #Create annotations for every recognised visible object
+    #=====================================
     def generate_annotations(
         self,
         objects,
@@ -348,6 +399,9 @@ class GroundTruthGenerator:
         ]
 
 
+    #=====================================
+    #Save annotations in YOLO format
+    #=====================================
     def save_annotations(
         self,
         annotations,
@@ -366,11 +420,16 @@ class GroundTruthGenerator:
         )
 
 
+        #=====================================
+        #Write one class and normalized box per line
+        #=====================================
         with output_path.open(
             "w",
             encoding="utf-8",
         ) as file:
 
+            # Each output line contains the numeric class ID followed by normalized
+            # centre x, centre y, width, and height.
             for (
                 class_id,
                 x,
@@ -388,6 +447,9 @@ class GroundTruthGenerator:
                 )
 
 
+    #=====================================
+    #Print annotations in readable form
+    #=====================================
     def print_annotations(
         self,
         annotations,

@@ -1,5 +1,11 @@
+#=====================================
+#Run the ROS 2 takeoff-to-emergency-landing experiment sequence
+#=====================================
 """Run the ROS 2 takeoff-to-emergency-landing experiment sequence."""
 
+#=====================================
+#Imports
+#=====================================
 import sys
 from pathlib import Path
 import time
@@ -15,9 +21,15 @@ from .logger import FlightLogs
 from experimental_pipeline.run_metadata import record_confirmed_takeoff_altitude
 
 
+#=====================================
+#Coordinate PX4 connection, takeoff, landing, and disarming steps
+#=====================================
 class EmergencyLanding(Node):
     """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
+    #=====================================
+    #Initialize the ROS node and its vehicle and MAVROS interfaces
+    #=====================================
     def __init__(self, run_directory=None):
         """Initialize the ROS node and its vehicle and MAVROS interfaces."""
 
@@ -64,9 +76,9 @@ class EmergencyLanding(Node):
             'Emergency landing experiment initialized.'
         )
 
-    # ---------------------------------------------------------
-    # Wait helper
-    # ---------------------------------------------------------
+    #=====================================
+    #Wait helper
+    #=====================================
 
     def wait_until(
         self,
@@ -76,6 +88,8 @@ class EmergencyLanding(Node):
     ):
         """Process ROS events until condition succeeds or time expires."""
 
+        # Use elapsed real time for the timeout so a paused simulator cannot
+        # make this connection or state wait run forever.
         start = time.monotonic()
 
         while (
@@ -97,9 +111,9 @@ class EmergencyLanding(Node):
 
         return False
 
-    # ---------------------------------------------------------
-    # PX4/MAVROS connection
-    # ---------------------------------------------------------
+    #=====================================
+    #PX4/MAVROS connection
+    #=====================================
 
     def wait_for_connection(self):
         """Wait for MAVROS to report an active PX4 connection."""
@@ -122,9 +136,9 @@ class EmergencyLanding(Node):
 
         return success
 
-    # ---------------------------------------------------------
-    # Takeoff
-    # ---------------------------------------------------------
+    #=====================================
+    #Takeoff
+    #=====================================
     def takeoff(self):
         """Arm, request automatic takeoff, and wait for target altitude."""
 
@@ -147,9 +161,9 @@ class EmergencyLanding(Node):
             self.get_logger().error(f'Takeoff altitude confirmation failed: {exc}')
             return False
 
-        # -----------------------------------------------------
-        # Arm vehicle
-        # -----------------------------------------------------
+        #=====================================
+        #Arm vehicle
+        #=====================================
 
         if not self.mavros.arm():
 
@@ -160,9 +174,9 @@ class EmergencyLanding(Node):
             return False
 
 
-    # -----------------------------------------------------
-    # Request PX4 automatic takeoff
-    # -----------------------------------------------------
+    #=====================================
+    #Request PX4 automatic takeoff
+    #=====================================
 
         if not self.mavros.set_mode(
             'AUTO.TAKEOFF'
@@ -175,9 +189,9 @@ class EmergencyLanding(Node):
             return False
 
 
-    # -----------------------------------------------------
-    # Monitor altitude progress
-    # -----------------------------------------------------
+    #=====================================
+    #Monitor altitude progress
+    #=====================================
 
         start = time.monotonic()
         last_report = start
@@ -210,6 +224,8 @@ class EmergencyLanding(Node):
 
 
             # Target altitude reached.
+            # Compare measured altitude with the requested height using the allowed
+            # error band, rather than expecting an exact match.
             if abs(
                 altitude
                 - self.config.target_altitude
@@ -232,9 +248,9 @@ class EmergencyLanding(Node):
 
         return False
     
-    # ---------------------------------------------------------
-    # Stabilisation / hover
-    # ---------------------------------------------------------
+    #=====================================
+    #Stabilisation / hover
+    #=====================================
 
     def stabilize(self):
         """Keep processing ROS events during the hover period."""
@@ -262,9 +278,9 @@ class EmergencyLanding(Node):
 
         return True
 
-    # ---------------------------------------------------------
-    # Experiment recording trigger
-    # ---------------------------------------------------------
+    #=====================================
+    #Experiment recording trigger
+    #=====================================
 
     def set_record_active(
         self,
@@ -290,9 +306,9 @@ class EmergencyLanding(Node):
             f'Experiment recording {state}.'
         )
 
-    # ---------------------------------------------------------
-    # Emergency trigger
-    # ---------------------------------------------------------
+    #=====================================
+    #Emergency trigger
+    #=====================================
 
     def trigger_emergency(self):
         """Trigger the emergency response by requesting automatic landing."""
@@ -339,9 +355,9 @@ class EmergencyLanding(Node):
 
         return success
 
-    # ---------------------------------------------------------
-    # Landing
-    # ---------------------------------------------------------
+    #=====================================
+    #Landing
+    #=====================================
 
     def wait_for_landing(self):
         """Wait for MAVROS to report that the vehicle has landed."""
@@ -354,6 +370,8 @@ class EmergencyLanding(Node):
 
         success = False
 
+        # Track the evaluation window separately from landing. Detector work
+        # ends at the minimum evaluation height while landing continues.
         evaluation_active = True
 
         while (
@@ -394,6 +412,8 @@ class EmergencyLanding(Node):
 
             # Continue monitoring the vehicle until
             # actual landing is detected.
+            # Use MAVROS's landed state to finish the landing stage; a low height
+            # alone does not confirm touchdown.
             if self.vehicle.is_landed:
 
                 success = True
@@ -422,6 +442,8 @@ class EmergencyLanding(Node):
         # Safety fallback:
         # ensure recording is stopped if the vehicle
         # never crossed the configured altitude threshold.
+        # Close the recording window on every exit from this wait, including
+        # a landing timeout before the minimum height was reached.
         if evaluation_active:
 
             self.set_record_active(
@@ -430,9 +452,9 @@ class EmergencyLanding(Node):
 
         return success
 
-    # ---------------------------------------------------------
-    # Disarm
-    # ---------------------------------------------------------
+    #=====================================
+    #Disarm
+    #=====================================
 
     def confirm_disarmed(self):
         """Wait for automatic disarming, then request it manually if needed."""
@@ -463,13 +485,15 @@ class EmergencyLanding(Node):
 
         return self.mavros.disarm()
 
-    # ---------------------------------------------------------
-    # Complete emergency landing experiment
-    # ---------------------------------------------------------
+    #=====================================
+    #Complete emergency landing experiment
+    #=====================================
 
     def run(self):
         """Run each experiment stage in order and stop on the first failure."""
 
+        # Store the stages as callables in execution order. Each returns a
+        # success flag, allowing the loop to stop at the first failed stage.
         steps = [
 
             (
@@ -537,9 +561,9 @@ class EmergencyLanding(Node):
         return True
 
 
-# ---------------------------------------------------------
-# Main
-# ---------------------------------------------------------
+#=====================================
+#Main
+#=====================================
 
 def main():
     """Initialize ROS 2, execute the experiment, and clean up the node."""
@@ -599,6 +623,7 @@ def main():
 
             node.flight_logs.close()
 
+        # Release ROS resources after normal completion, interruption, or failure.
         node.destroy_node()
 
         if rclpy.ok():
@@ -610,5 +635,8 @@ def main():
         raise SystemExit(1)
 
 
+#=====================================
+#Start the program when run directly
+#=====================================
 if __name__ == '__main__':
     main()

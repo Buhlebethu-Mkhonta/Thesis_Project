@@ -1,14 +1,29 @@
+#=====================================
+#Obstacle meshes and measured placement data
+#=====================================
+# Keys identify mesh assets rather than individual world instances.
+# Generated model names carry these keys so labels can reload the same mesh.
 assets:
+
+  #=====================================
+  #Person mesh and calibration
+  #=====================================
+  # This entry supplies both the person detector class and the calibrated
+  # pose and radius used when placing the person mesh in a world.
   person_01:
     object_type: person
     class: person
     mesh: simulations/models/human/person_01.glb
+    # Radius used to keep the whole obstacle clear of the landing zone.
     footprint_radius_m: 0.43
+    # Height offset that places the mesh on the ground, in metres.
     z_m: 0.001
+    # Mesh rotation in radians: roll, pitch, then yaw.
     roll: 1.5708
     pitch: 0.0
     yaw: 0.0
 
+    # Measured mesh bounds for checking geometry; labels use the mesh hull.
     bbox_min_m:
       - -0.303425
       - -0.000575
@@ -19,26 +34,37 @@ assets:
       - 1.618089
       - 0.300959
 
+    # Centre of the measured bounds in mesh coordinates, in metres.
     bbox_center_m:
       - -0.0185705
       - 0.808757
       - -0.0030485
 
+    # Measured width, height, and depth in the mesh axes, in metres.
     dimensions_m:
       - 0.569709
       - 1.618664
       - 0.608015
 
+  #=====================================
+  #Vehicle mesh and calibration
+  #=====================================
+  # The van is an asset type within the broader vehicle detector class.
+  # Its larger footprint affects landing-zone clearance during placement.
   van_01:
     object_type: van
     class: vehicle
     mesh: simulations/models/vehicle/van_01.glb
+    # Radius used to keep the whole obstacle clear of the landing zone.
     footprint_radius_m: 3.08
+    # Height offset that places the mesh on the ground, in metres.
     z_m: 0.002
+    # Mesh rotation in radians: roll, pitch, then yaw.
     roll: 1.5708
     pitch: 0.0
     yaw: 0.0
 
+    # Measured mesh bounds for checking geometry; labels use the mesh hull.
     bbox_min_m:
       - -1.039068
       - -0.001629
@@ -49,11 +75,13 @@ assets:
       - 1.887925
       - 2.897403
 
+    # Centre of the measured bounds in mesh coordinates, in metres.
     bbox_center_m:
       - -0.0002955
       - 0.943148
       - 0.234506
 
+    # Measured width, height, and depth in the mesh axes, in metres.
     dimensions_m:
       - 2.077545
       - 1.889554

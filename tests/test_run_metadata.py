@@ -1,12 +1,23 @@
+#=====================================
+#Tests for serializing experimental run metadata
+#=====================================
 """Tests for serializing experimental run metadata."""
 
+#=====================================
+#Imports
+#=====================================
 import json
 
 from experimental_pipeline.run_metadata import RunMetadata
 
 
+#=====================================
+#Test: Run metadata is saved as JSON with its identifying settings intact
+#=====================================
 def test_run_metadata_can_be_saved(tmp_path):
     """Run metadata is saved as JSON with its identifying settings intact."""
+    # Create a small temporary model file so metadata can hash real bytes
+    # without loading a trained detector.
     model = tmp_path / "selected.pt"
     model.write_bytes(b"selected model bytes")
     metadata = RunMetadata.create(run_id="run_0001", 
@@ -41,7 +52,11 @@ def test_run_metadata_can_be_saved(tmp_path):
     assert saved_data["target_landing_status"] == "clear"
 
 
+#=====================================
+#Create test metadata with temporary model and config files
+#=====================================
 def _create(model_path):
+    # Use the runtime settings classes while keeping the test scenario fixed.
     from simulations.flight.config import FlightConfig
     from simulations.flight.detector_config import DetectorConfig
     detector = DetectorConfig()
@@ -58,7 +73,12 @@ def _create(model_path):
     )
 
 
+#=====================================
+#Test: hash is real and changes with contents
+#=====================================
 def test_hash_is_real_and_changes_with_contents(tmp_path):
+    # Check a known SHA256 result, then compare changed file contents with
+    # an independently computed hashlib digest.
     import hashlib
     from experimental_pipeline.run_metadata import sha256_file
     path = tmp_path / "bytes"
@@ -70,7 +90,12 @@ def test_hash_is_real_and_changes_with_contents(tmp_path):
     assert sha256_file(path) == hashlib.sha256(content).hexdigest()
 
 
+#=====================================
+#Test: metadata hashes exact selected files and records runtime
+#=====================================
 def test_metadata_hashes_exact_selected_files_and_records_runtime(tmp_path):
+    # Compare saved checksums with the actual selected files and check that
+    # PX4 confirmation starts empty until a runtime readback is recorded.
     import hashlib
     import re
     import subprocess
@@ -97,17 +122,31 @@ def test_metadata_hashes_exact_selected_files_and_records_runtime(tmp_path):
     assert _create(str(model)).model_sha256 != data['model_sha256']
 
 
+#=====================================
+#Test: missing selected model fails
+#=====================================
 def test_missing_selected_model_fails(tmp_path):
+    # An absent model must fail during preparation instead of producing
+    # metadata that claims to identify weights that were never available.
     import pytest
     with pytest.raises(FileNotFoundError, match='Selected YOLO model does not exist'):
         _create(str(tmp_path / 'missing.pt'))
 
 
+#=====================================
+#Test: git traceability includes untracked files
+#=====================================
 def test_git_traceability_includes_untracked_files(monkeypatch, capsys):
+    # Replace Git command responses with clean, modified, and untracked
+    # states so this test does not depend on the developer's working tree.
     from types import SimpleNamespace
     from experimental_pipeline import run_metadata
     for status in ('', ' M tracked.py\n', '?? untracked.py\n'):
         calls = []
+
+        #=====================================
+        #Simulate Git output with untracked changes
+        #=====================================
         def run(command, **kwargs):
             calls.append(command)
             return SimpleNamespace(stdout='a' * 40 if 'rev-parse' in command else status)
@@ -117,9 +156,18 @@ def test_git_traceability_includes_untracked_files(monkeypatch, capsys):
         assert ('WARNING' in capsys.readouterr().out) == bool(status)
 
 
+#=====================================
+#Test: unknown git state fails
+#=====================================
 def test_unknown_git_state_fails(monkeypatch):
+    # Simulate a missing Git command and require an explicit metadata error
+    # rather than a guessed commit identity.
     import pytest
     from experimental_pipeline import run_metadata
+
+    #=====================================
+    #Simulate a failed Git command
+    #=====================================
     def fail(*args, **kwargs):
         raise FileNotFoundError('git missing')
     monkeypatch.setattr(run_metadata.subprocess, 'run', fail)
@@ -127,7 +175,12 @@ def test_unknown_git_state_fails(monkeypatch):
         run_metadata.git_state()
 
 
+#=====================================
+#Test: runtime altitude confirmation preserves metadata and rejects mismatch
+#=====================================
 def test_runtime_altitude_confirmation_preserves_metadata_and_rejects_mismatch(tmp_path):
+    # Save a baseline record, reject invalid readbacks without changing it,
+    # then verify that a valid readback changes only confirmation fields.
     import pytest
     from experimental_pipeline.run_metadata import record_confirmed_takeoff_altitude
     model = tmp_path / 'model.pt'
@@ -148,7 +201,12 @@ def test_runtime_altitude_confirmation_preserves_metadata_and_rejects_mismatch(t
     assert not list(tmp_path.glob('.run_metadata-*.tmp'))
 
 
+#=====================================
+#Test: prepare run records active settings
+#=====================================
 def test_prepare_run_records_active_settings(tmp_path, monkeypatch):
+    # Supply command-line arguments through monkeypatch, run the real entry
+    # point, and inspect the metadata it writes to a temporary directory.
     import sys
     from experimental_pipeline.prepare_run import main
     from simulations.flight.config import FlightConfig

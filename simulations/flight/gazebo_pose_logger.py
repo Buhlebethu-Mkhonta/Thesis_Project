@@ -1,5 +1,11 @@
+#=====================================
+#Record the Gazebo-world pose of the simulated drone
+#=====================================
 """Record the Gazebo-world pose of the simulated drone."""
 
+#=====================================
+#Imports
+#=====================================
 import argparse
 import csv
 import signal
@@ -7,9 +13,15 @@ import subprocess
 from pathlib import Path
 
 
+#=====================================
+#Parse Gazebo Pose_V text output for one named model
+#=====================================
 class PoseStreamParser:
     """Parse Gazebo Pose_V text output for one named model."""
 
+    #=====================================
+    #Initialize parser state
+    #=====================================
     def __init__(self, target_name):
         """Initialize parser state."""
 
@@ -24,6 +36,8 @@ class PoseStreamParser:
 
         # Current pose block state.
         self.in_pose = False
+        # Track nested braces so closing a position or orientation block does
+        # not accidentally finish the containing pose.
         self.pose_depth = 0
 
         self.in_position = False
@@ -38,6 +52,9 @@ class PoseStreamParser:
         self.missing_timestamp_count = 0
 
 
+    #=====================================
+    #Reset state for a new pose block
+    #=====================================
     def _reset_pose(self):
         """Reset state for a new pose block."""
 
@@ -60,6 +77,9 @@ class PoseStreamParser:
         }
 
 
+    #=====================================
+    #Parse one line from gz topic -e
+    #=====================================
     def parse_line(self, line):
         """
         Parse one line from ``gz topic -e``.
@@ -68,12 +88,14 @@ class PoseStreamParser:
         or None when no usable target pose has completed.
         """
 
+        # Gazebo prints structured messages across many lines. Keep parser state
+        # between calls and return a record only after a complete target pose.
         stripped = line.strip()
 
 
-        # =========================================================
-        # New Pose_V message header
-        # =========================================================
+        #=====================================
+        #New Pose_V message header
+        #=====================================
 
         if stripped == "header {":
 
@@ -87,10 +109,12 @@ class PoseStreamParser:
             return None
 
 
-        # =========================================================
-        # Header parsing
-        # =========================================================
+        #=====================================
+        #Header parsing
+        #=====================================
 
+        # The message header supplies the simulator time shared by its poses.
+        # Read it before accepting a pose as a timestamped sample.
         if self.in_header:
 
             if stripped == "stamp {":
@@ -140,9 +164,9 @@ class PoseStreamParser:
                 return None
 
 
-        # =========================================================
-        # Start of pose
-        # =========================================================
+        #=====================================
+        #Start of pose
+        #=====================================
 
         if (
             not self.in_pose
@@ -160,14 +184,16 @@ class PoseStreamParser:
             return None
 
 
+        # Skip text outside pose blocks; it cannot contribute position or
+        # orientation fields to the current drone sample.
         if not self.in_pose:
 
             return None
 
 
-        # =========================================================
-        # Pose name
-        # =========================================================
+        #=====================================
+        #Pose name
+        #=====================================
 
         if stripped.startswith("name:"):
 
@@ -184,9 +210,9 @@ class PoseStreamParser:
             return None
 
 
-        # =========================================================
-        # Position block
-        # =========================================================
+        #=====================================
+        #Position block
+        #=====================================
 
         if stripped == "position {":
 
@@ -242,9 +268,9 @@ class PoseStreamParser:
                 return None
 
 
-        # =========================================================
-        # Orientation block
-        # =========================================================
+        #=====================================
+        #Orientation block
+        #=====================================
 
         if stripped == "orientation {":
 
@@ -312,10 +338,12 @@ class PoseStreamParser:
                 return None
 
 
-        # =========================================================
-        # Unknown nested block
-        # =========================================================
+        #=====================================
+        #Unknown nested block
+        #=====================================
 
+        # Count unfamiliar nested blocks too so their closing braces do not
+        # end the pose early.
         if stripped.endswith("{"):
 
             self.pose_depth += 1
@@ -323,9 +351,9 @@ class PoseStreamParser:
             return None
 
 
-        # =========================================================
-        # Closing brace
-        # =========================================================
+        #=====================================
+        #Closing brace
+        #=====================================
 
         if stripped != "}":
 
@@ -346,14 +374,16 @@ class PoseStreamParser:
 
 
         # Ignore all entities except the target drone model.
+        # A dynamic-pose message contains many entities. Save only the named
+        # drone whose world pose will later locate the camera.
         if self.pose_name != self.target_name:
 
             return None
 
 
-        # =========================================================
-        # Timestamp validation
-        # =========================================================
+        #=====================================
+        #Timestamp validation
+        #=====================================
 
         if (
             self.current_sec is None
@@ -409,6 +439,9 @@ class PoseStreamParser:
         return record
 
 
+#=====================================
+#Convert Gazebo simulation time into integer nanoseconds
+#=====================================
 def timestamp_to_ns(sec, nanosec):
     """Convert Gazebo simulation time into integer nanoseconds."""
 
@@ -418,6 +451,9 @@ def timestamp_to_ns(sec, nanosec):
     )
 
 
+#=====================================
+#Record one Gazebo model's world pose to CSV
+#=====================================
 def record_gazebo_pose(
     world,
     output_path,
@@ -441,6 +477,11 @@ def record_gazebo_pose(
     )
 
 
+    #=====================================
+    #Build the command that streams Gazebo pose messages
+    #=====================================
+    # Line-buffer the Gazebo command so completed output lines reach the
+    # parser promptly instead of waiting in a large stdout buffer.
     command = [
         "stdbuf",
         "-oL",
@@ -472,6 +513,9 @@ def record_gazebo_pose(
     )
 
 
+    #=====================================
+    #Start the pose stream and prepare the parser
+    #=====================================
     process = subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
@@ -493,12 +537,17 @@ def record_gazebo_pose(
     )
 
 
+    # Use the previous saved timestamp to skip duplicates and reject time
+    # going backward during this recording session.
     previous_timestamp_ns = None
 
     record_count = 0
     duplicate_count = 0
 
 
+    #=====================================
+    #Create the CSV file and record timestamped drone poses
+    #=====================================
     with output_path.open(
         "w",
         newline="",
@@ -527,6 +576,8 @@ def record_gazebo_pose(
 
             for line in process.stdout:
 
+                # Most lines only update parser state. A dictionary means the target
+                # pose has completed and passed its timestamp checks.
                 record = parser.parse_line(
                     line
                 )
@@ -543,9 +594,9 @@ def record_gazebo_pose(
                 )
 
 
-                # ---------------------------------------------
-                # Duplicate timestamp
-                # ---------------------------------------------
+                #=====================================
+                #Duplicate timestamp
+                #=====================================
 
                 if (
                     previous_timestamp_ns is not None
@@ -558,9 +609,9 @@ def record_gazebo_pose(
                     continue
 
 
-                # ---------------------------------------------
-                # Out-of-order timestamp
-                # ---------------------------------------------
+                #=====================================
+                #Out-of-order timestamp
+                #=====================================
 
                 if (
                     previous_timestamp_ns is not None
@@ -598,6 +649,8 @@ def record_gazebo_pose(
                 ])
 
 
+                # Write each completed pose promptly so its data is available on disk
+                # while the experiment is still running.
                 file.flush()
 
                 record_count += 1
@@ -621,10 +674,15 @@ def record_gazebo_pose(
             )
 
 
+        #=====================================
+        #Stop the Gazebo topic process when recording ends
+        #=====================================
         finally:
 
             if process.poll() is None:
 
+                # Ask the child process to exit first; force it to stop only if it
+                # outlasts the short shutdown timeout.
                 process.terminate()
 
 
@@ -661,6 +719,9 @@ def record_gazebo_pose(
     )
 
 
+#=====================================
+#Read command-line options and run the program
+#=====================================
 def main():
     """Command-line entry point."""
 
@@ -696,9 +757,14 @@ def main():
     args = parser.parse_args()
 
 
+    #=====================================
+    #Run the existing clean shutdown path when launched by the shell
+    #=====================================
     def handle_sigterm(_signum, _frame):
         """Run the existing clean shutdown path when launched by the shell."""
 
+        # Route a shell termination signal through the same cleanup path used
+        # for Ctrl+C, allowing the recorder to close its output file.
         raise KeyboardInterrupt
 
 
@@ -715,6 +781,9 @@ def main():
     )
 
 
+#=====================================
+#Start the program when run directly
+#=====================================
 if __name__ == "__main__":
 
     main()

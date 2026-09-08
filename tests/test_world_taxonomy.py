@@ -1,5 +1,11 @@
+#=====================================
+#Tests for experimental world generation and detector taxonomy compatibility
+#=====================================
 """Tests for experimental world generation and detector taxonomy compatibility."""
 
+#=====================================
+#Imports
+#=====================================
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -16,6 +22,9 @@ from experimental_pipeline.world_generator import (
 from ground_truth.object_extractor import ObjectExtractor
 
 
+#=====================================
+#Shared test values
+#=====================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 ASSET_CONFIG = (
@@ -31,9 +40,13 @@ TAXONOMY_CONFIG = (
 )
 
 
+#=====================================
+#Return the nominal low-density clear experimental scenario
+#=====================================
 def experiment_scenario():
     """Return the nominal low-density clear experimental scenario."""
 
+    # Use one fixed scenario so these tests focus on mesh identity and classes.
     return Scenario(
         visual_condition=VisualCondition.NOMINAL,
         obstacle_density=ObstacleDensity.LOW,
@@ -41,9 +54,13 @@ def experiment_scenario():
     )
 
 
+#=====================================
+#Return generated experimental obstacle models from an SDF file
+#=====================================
 def generated_models(world_path):
     """Return generated experimental obstacle models from an SDF file."""
 
+    # Exclude the ground plane by selecting only generated obstacle names.
     tree = ET.parse(world_path)
 
     world = tree.getroot().find("world")
@@ -55,9 +72,14 @@ def generated_models(world_path):
     ]
 
 
+#=====================================
+#Test: Experimental worlds must contain only detector-supported obstacle assets
+#=====================================
 def test_world_contains_only_person_and_vehicle_assets(tmp_path):
     """Experimental worlds must contain only detector-supported obstacle assets."""
 
+    # Inspect saved visual mesh references in order to check which assets
+    # were actually inserted into the world.
     output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(
@@ -90,9 +112,14 @@ def test_world_contains_only_person_and_vehicle_assets(tmp_path):
     )
 
 
+#=====================================
+#Test: Generated model names must identify the source obstacle asset
+#=====================================
 def test_generated_model_names_preserve_asset_identity(tmp_path):
     """Generated model names must identify the source obstacle asset."""
 
+    # Expected names include the source asset ID and a unique obstacle ID,
+    # which later let ground-truth code recover the correct mesh.
     output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(
@@ -116,9 +143,14 @@ def test_generated_model_names_preserve_asset_identity(tmp_path):
     ]
 
 
+#=====================================
+#Test: Every generated experimental obstacle must map to the detector class IDs
+#=====================================
 def test_generated_models_match_detector_taxonomy(tmp_path):
     """Every generated experimental obstacle must map to the detector class IDs."""
 
+    # Pass generated names through the real extractor, then compare both
+    # semantic labels and numeric detector IDs.
     output_path = tmp_path / "experiment_world.sdf"
 
     generate_world(

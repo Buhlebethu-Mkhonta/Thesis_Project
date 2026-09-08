@@ -1,16 +1,30 @@
+#=====================================
+#Tests for independently measured experimental asset geometry metadata
+#=====================================
 """Tests for independently measured experimental asset geometry metadata."""
 
+#=====================================
+#Imports
+#=====================================
 import numpy as np
 
 from experimental_pipeline.asset_config import load_obstacle_assets
 
 
+#=====================================
+#Shared test values
+#=====================================
 ASSET_CONFIG = "configs/obstacle_assets.yaml"
 
 
+#=====================================
+#Test: Every asset retains measured bounds for validation and audit only
+#=====================================
 def test_assets_contain_mesh_bounds():
     """Every asset retains measured bounds for validation and audit only."""
 
+    # These fields retain independent mesh measurements for later audit;
+    # the projection code loads actual mesh hulls for its labels.
     assets = load_obstacle_assets(ASSET_CONFIG)
 
     for asset_id,asset in assets.items():
@@ -20,9 +34,14 @@ def test_assets_contain_mesh_bounds():
         assert "dimensions_m" in asset,f"{asset_id} missing dimensions_m"
 
 
+#=====================================
+#Test: Audit metadata centres and dimensions must match the measured bounds
+#=====================================
 def test_asset_dimensions_match_bounds():
     """Audit metadata centres and dimensions must match the measured bounds."""
 
+    # Recompute each centre as the midpoint of its bounds and each size as
+    # maximum minus minimum, allowing only small floating-point differences.
     assets = load_obstacle_assets(ASSET_CONFIG)
 
     for asset_id,asset in assets.items():
@@ -44,9 +63,14 @@ def test_asset_dimensions_match_bounds():
         ),f"{asset_id} dimensions are inconsistent"
 
 
+#=====================================
+#Test: Person geometry must match the measured person mesh bounds
+#=====================================
 def test_person_geometry_matches_assimp_measurement():
     """Person geometry must match the measured person mesh bounds."""
 
+    # The fixed expected coordinates are a reference for the measured mesh,
+    # so accidental edits to its YAML bounds become visible.
     asset = load_obstacle_assets(ASSET_CONFIG)["person_01"]
 
     assert np.allclose(
@@ -60,9 +84,14 @@ def test_person_geometry_matches_assimp_measurement():
     )
 
 
+#=====================================
+#Test: Vehicle geometry must match the measured vehicle mesh bounds
+#=====================================
 def test_vehicle_geometry_matches_assimp_measurement():
     """Vehicle geometry must match the measured vehicle mesh bounds."""
 
+    # Use the vehicle's independently measured extrema as the expected
+    # values, rather than deriving expectations from the same YAML fields.
     asset = load_obstacle_assets(ASSET_CONFIG)["van_01"]
 
     assert np.allclose(

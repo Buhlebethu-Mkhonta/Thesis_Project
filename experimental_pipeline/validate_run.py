@@ -1,5 +1,11 @@
+#=====================================
+#Validate recorded run completeness and integrity without repairing data
+#=====================================
 """Validate recorded run completeness and integrity without repairing data."""
 
+#=====================================
+#Imports
+#=====================================
 from collections import Counter
 import csv
 import json
@@ -11,13 +17,25 @@ import sys
 from experimental_pipeline.run_metadata import CONFIG_HASH_PATHS
 
 
+#=====================================
+#Expected format for file hashes
+#=====================================
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+#=====================================
+#Check required metadata values and PX4 confirmation
+#=====================================
 def _metadata_errors(data):
+    # Accumulate diagnostics so the caller can see all detected metadata
+    # problems in one report.
     errors = []
     if not isinstance(data, dict):
         return ['run_metadata.json must contain a JSON object']
+
+    #=====================================
+    #Check saved file hashes
+    #=====================================
     for field in ('model_sha256', *CONFIG_HASH_PATHS):
         if not isinstance(data.get(field), str) or not SHA256.fullmatch(data[field]):
             errors.append(f'Metadata {field} must be 64 lowercase hexadecimal characters')
@@ -28,10 +46,16 @@ def _metadata_errors(data):
     ):
         if not isinstance(data.get(field), str) or not data[field].strip():
             errors.append(f'Metadata {field} must be a nonempty string')
+
+    #=====================================
+    #Check Git history and numeric settings
+    #=====================================
     if not isinstance(data.get('git_commit'), str) or not re.fullmatch(
         r'(?:[0-9a-f]{40}|[0-9a-f]{64})', data['git_commit']
     ):
         errors.append('Metadata git_commit must be a full Git HEAD SHA')
+    # Use exact types where needed: Python treats bool as a subclass of int,
+    # but a Boolean flag and a numeric setting mean different things.
     if type(data.get('git_dirty')) is not bool:
         errors.append('Metadata git_dirty must be Boolean')
     for field in ('image_size', 'seed'):
@@ -46,6 +70,10 @@ def _metadata_errors(data):
         errors.append('Metadata confidence_threshold must not exceed 1')
     if data.get('landing_status') != data.get('target_landing_status'):
         errors.append('Metadata landing_status and target_landing_status disagree')
+
+    #=====================================
+    #Check the supported scenario choices
+    #=====================================
     for field, allowed in (
         ('visual_condition', {'nominal', 'reduced_visibility', 'low_light'}),
         ('obstacle_density', {'low', 'medium', 'high'}),
@@ -53,6 +81,10 @@ def _metadata_errors(data):
     ):
         if not isinstance(data.get(field), str) or data[field] not in allowed:
             errors.append(f'Metadata {field} is not a supported scenario value')
+
+    #=====================================
+    #Compare the requested height with the PX4 readback
+    #=====================================
     confirmed = data.get('confirmed_px4_takeoff_altitude_m')
     intended = data.get('target_altitude_m')
     if type(confirmed) not in (int, float) or not math.isfinite(confirmed):
@@ -62,14 +94,21 @@ def _metadata_errors(data):
     return errors
 
 
+#=====================================
+#Read a CSV file and check its columns and row widths
+#=====================================
 def _read_csv(path, required, errors):
     try:
         with path.open(newline='', encoding='utf-8') as file:
             reader = csv.DictReader(file, strict=True)
+            # The CSV may have extra columns, but all columns required by this check
+            # must be present before rows can be interpreted.
             if not required.issubset(reader.fieldnames or []):
                 errors.append(f'{path.name}: missing required columns {sorted(required)}')
                 return []
             rows = list(reader)
+            # DictReader uses None for extra columns or missing values caused by
+            # a row with the wrong number of fields.
             if any(None in row or any(value is None for value in row.values()) for row in rows):
                 errors.append(f'{path.name}: malformed CSV row width')
                 return []
@@ -79,8 +118,12 @@ def _read_csv(path, required, errors):
         return []
 
 
+#=====================================
+#Read integer values and report invalid rows
+#=====================================
 def _integers(rows, column, label, errors, minimum=0):
     values = []
+    # The header is CSV line 1, so data-row diagnostics start at line 2.
     for index, row in enumerate(rows, start=2):
         try:
             value = int(row[column])
@@ -92,6 +135,9 @@ def _integers(rows, column, label, errors, minimum=0):
     return values
 
 
+#=====================================
+#Check timestamp values, uniqueness, and order
+#=====================================
 def _timestamps(rows, label, errors):
     seconds = _integers(rows, 'sim_time_sec', label, errors)
     nanoseconds = _integers(rows, 'sim_time_nanosec', label, errors)
@@ -100,14 +146,20 @@ def _timestamps(rows, label, errors):
     if any(value >= 1_000_000_000 for value in nanoseconds):
         errors.append(f'{label}: sim_time_nanosec must be below 1000000000')
         return []
+    # Use integer nanoseconds so timestamp comparisons stay exact.
     stamps = [sec * 1_000_000_000 + ns for sec, ns in zip(seconds, nanoseconds)]
     if len(stamps) != len(set(stamps)):
         errors.append(f'{label}: duplicate timestamps')
+    # Compare adjacent timestamps in recorded order; sorting first would
+    # hide samples that arrived out of sequence.
     if any(current <= previous for previous, current in zip(stamps, stamps[1:])):
         errors.append(f'{label}: timestamps must be strictly increasing in recorded order')
     return stamps
 
 
+#=====================================
+#Check that a recorded run is complete and consistent
+#=====================================
 def validate_run(run_directory):
     """Return False with actionable diagnostics for incomplete/malformed runs."""
     run = Path(run_directory)
@@ -119,6 +171,10 @@ def validate_run(run_directory):
             print('WARNING: Run was prepared from a dirty Git tree; final experiments should be clean.')
     except (OSError, UnicodeError, ValueError) as exc:
         errors.append(f'Cannot read run_metadata.json: {exc}')
+
+    #=====================================
+    #Check the saved world and camera frames
+    #=====================================
     worlds = [path for path in (run / 'world').glob('*.sdf') if path.is_file()]
     if len(worlds) != 1:
         errors.append(f'Expected exactly one world SDF snapshot; found {len(worlds)}')
@@ -134,6 +190,10 @@ def validate_run(run_directory):
             frame_ids.append(int(match[1]))
     if len(frame_ids) != len(set(frame_ids)):
         errors.append('Frame IDs must be unique')
+
+    #=====================================
+    #Load timing, prediction, and telemetry records
+    #=====================================
     time_columns = {'sim_time_sec', 'sim_time_nanosec'}
     inference = _read_csv(run / 'timing/inference.csv', time_columns | {
         'frame_id', 'detection_count', 'inference_time_ms', 'inference_throughput_fps',
@@ -146,29 +206,51 @@ def validate_run(run_directory):
         errors.append('telemetry/gazebo_pose.csv must contain pose rows')
     if not (run / 'telemetry/flight.csv').is_file():
         errors.append('Missing telemetry/flight.csv')
+
+    #=====================================
+    #Match recorded frames to detector records
+    #=====================================
     inference_ids = _integers(inference, 'frame_id', 'inference.csv', errors, minimum=1)
     prediction_ids = _integers(predictions, 'frame_id', 'predictions.csv', errors, minimum=1)
     if len(frames) != len(inference):
         errors.append(f'Frame count does not match inference row count: {len(frames)} frames vs {len(inference)} inference rows')
     if len(inference_ids) != len(set(inference_ids)):
         errors.append('Inference frame IDs must be unique')
+    # Equal counts alone are insufficient: each saved image must have the
+    # same frame ID as exactly one inference record.
     if set(frame_ids) != set(inference_ids):
         errors.append('Frame IDs do not exactly match inference frame IDs')
     invalid_ids = set(prediction_ids) - set(frame_ids)
     if invalid_ids:
         errors.append(f'Predictions reference missing frames: {sorted(invalid_ids)}')
+
+    #=====================================
+    #Compare detection counts with prediction rows
+    #=====================================
+    # A prediction row represents one detected object. Several rows may
+    # share a frame ID, and a frame with no detections has no prediction rows.
     counts = Counter(prediction_ids)
     detections = _integers(inference, 'detection_count', 'inference.csv', errors)
     if len(inference_ids) == len(detections) == len(inference):
         for frame_id, expected in zip(inference_ids, detections):
             if counts[frame_id] != expected:
                 errors.append(f'Frame {frame_id}: inference.csv reports {expected} detections, but predictions.csv contains {counts[frame_id]} rows')
+
+    #=====================================
+    #Check that pose timestamps cover every processed frame
+    #=====================================
     frame_stamps = _timestamps(inference, 'inference.csv', errors)
     pose_stamps = _timestamps(poses, 'gazebo_pose.csv', errors)
+    # Require poses at or beyond both ends of the frame interval so later
+    # postprocessing has simulator coverage for the processed images.
     if frame_stamps and pose_stamps and (
         pose_stamps[0] > min(frame_stamps) or pose_stamps[-1] < max(frame_stamps)
     ):
         errors.append('Gazebo pose interval does not cover all processed-frame timestamps')
+
+    #=====================================
+    #Report all problems or confirm the run passed
+    #=====================================
     if errors:
         print('RUN VALIDATION FAILED')
         for error in errors:
@@ -181,6 +263,9 @@ def validate_run(run_directory):
     return True
 
 
+#=====================================
+#Read command-line options and run the program
+#=====================================
 def main():
     if len(sys.argv) != 2:
         print('Usage: python -m experimental_pipeline.validate_run <run_directory>')
@@ -189,5 +274,8 @@ def main():
         raise SystemExit(1)
 
 
+#=====================================
+#Start the program when run directly
+#=====================================
 if __name__ == '__main__':
     main()

@@ -1,5 +1,11 @@
+#=====================================
+#Load compact mesh geometry for simulator-derived ground truth
+#=====================================
 """Load compact mesh geometry for simulator-derived ground truth."""
 
+#=====================================
+#Imports
+#=====================================
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,11 +13,17 @@ import numpy as np
 import trimesh
 
 
+#=====================================
+#File paths and default values
+#=====================================
 REPOSITORY_ROOT = Path(
     __file__
 ).resolve().parents[1]
 
 
+#=====================================
+#Resolve an asset mesh path against the repository root
+#=====================================
 def resolve_mesh_path(mesh_path):
     """Resolve an asset mesh path against the repository root."""
 
@@ -39,6 +51,11 @@ def resolve_mesh_path(mesh_path):
     return path
 
 
+#=====================================
+#Load one GLB mesh and return its mesh-local convex-hull vertices
+#=====================================
+# Reuse hull vertices across frames instead of reloading and rebuilding
+# the same obstacle geometry for every projection.
 @lru_cache(maxsize=None)
 def load_convex_hull_vertices(mesh_path):
     """
@@ -53,6 +70,9 @@ def load_convex_hull_vertices(mesh_path):
     )
 
 
+    #=====================================
+    #Load the obstacle mesh and reject empty geometry
+    #=====================================
     scene = trimesh.load(
         path,
         force="scene",
@@ -77,6 +97,8 @@ def load_convex_hull_vertices(mesh_path):
 
 
     # Merge scene geometry while applying scene transforms.
+    # Apply the transforms of mesh parts before combining them, preserving
+    # their placement within the asset.
     combined = scene.to_geometry()
 
 
@@ -87,6 +109,11 @@ def load_convex_hull_vertices(mesh_path):
         )
 
 
+    #=====================================
+    #Find the outer hull and validate its 3D points
+    #=====================================
+    # The convex hull is the outer envelope of the mesh. Its vertices provide
+    # a compact set of points for computing projected image bounds.
     hull = combined.convex_hull
 
 
@@ -106,6 +133,7 @@ def load_convex_hull_vertices(mesh_path):
         )
 
 
+    # A 3D hull needs enough vertices to enclose a volume.
     if len(vertices) < 4:
 
         raise ValueError(
