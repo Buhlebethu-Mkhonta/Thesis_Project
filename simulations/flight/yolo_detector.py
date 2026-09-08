@@ -21,6 +21,8 @@ from std_msgs.msg import Bool, Int32, Float32
 
 from ultralytics import YOLO
 
+from .detector_config import DetectorConfig
+
 
 class YOLOCameraTest(Node):
     """Detect objects, persist measurements, and optionally publish images."""
@@ -34,6 +36,8 @@ class YOLOCameraTest(Node):
         """Initialize camera input, the YOLO model, and result publishers."""
 
         super().__init__("yolo_camera_test")
+
+        self.detector_config = DetectorConfig()
 
         self.world = world
 
@@ -386,7 +390,9 @@ class YOLOCameraTest(Node):
             self.model.predict(
                 source=frame,
                 verbose=False,
-                conf=0.25
+                conf=self.detector_config.confidence_threshold,
+                imgsz=self.detector_config.image_size,
+                device=self.detector_config.device
             )
         )
 

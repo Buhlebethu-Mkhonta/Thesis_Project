@@ -1,3 +1,7 @@
+# Descriptive experiment plan; this file is not loaded by the runtime.
+# Active detector/flight settings: simulations/flight/{detector_config,config}.py.
+# The launcher selects the model; placement defaults live in obstacle_placement.py.
+# Run metadata records active values and hashes this file for traceability.
 experiment:
   id: thesis_primary_v1
 

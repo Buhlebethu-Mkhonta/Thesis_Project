@@ -12,6 +12,7 @@ from .config import FlightConfig
 from .vehicle_state import VehicleState
 from .mavros_interface import MavrosInterface
 from .logger import FlightLogs
+from experimental_pipeline.run_metadata import record_confirmed_takeoff_altitude
 
 
 class EmergencyLanding(Node):
@@ -131,6 +132,20 @@ class EmergencyLanding(Node):
             f'Taking off to '
             f'{self.config.target_altitude:.1f} m...'
         )
+
+        # A successful parameter readback and metadata update are prerequisites
+        # for arming. A service error or mismatch ends the experiment here.
+        try:
+            confirmed_altitude = self.mavros.confirm_takeoff_altitude(
+                self.config.target_altitude
+            )
+            if self.run_directory is not None:
+                record_confirmed_takeoff_altitude(
+                    self.run_directory, confirmed_altitude
+                )
+        except Exception as exc:
+            self.get_logger().error(f'Takeoff altitude confirmation failed: {exc}')
+            return False
 
         # -----------------------------------------------------
         # Arm vehicle
@@ -554,6 +569,8 @@ def main():
         run_directory=run_directory
     )
 
+    success = False
+
     try:
 
         success = node.run()
@@ -587,6 +604,10 @@ def main():
         if rclpy.ok():
 
             rclpy.shutdown()
+
+
+    if not success:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

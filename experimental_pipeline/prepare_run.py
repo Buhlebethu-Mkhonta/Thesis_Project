@@ -4,6 +4,10 @@ import argparse
 from pathlib import Path
 
 from experimental_pipeline.run_metadata import RunMetadata
+from experimental_pipeline.asset_config import load_asset_footprints
+from experimental_pipeline.obstacle_placement import ObstaclePlacementGenerator
+from simulations.flight.config import FlightConfig
+from simulations.flight.detector_config import DetectorConfig
 
 
 def main():
@@ -43,6 +47,12 @@ def main():
     # Create run metadata
     # -----------------------------------------------------
 
+    detector = DetectorConfig()
+    flight = FlightConfig()
+    placement = ObstaclePlacementGenerator(
+        seed=args.seed, asset_footprints=load_asset_footprints()
+    )
+
     metadata = RunMetadata.create(
         run_id=args.run_id,
         scenario_id=args.scenario_id,
@@ -54,16 +64,16 @@ def main():
         target_landing_status=args.landing_status,
 
         model_path=args.model_path,
-        confidence_threshold=0.25,
-        image_size=640,
-        device="cpu",
+        confidence_threshold=detector.confidence_threshold,
+        image_size=detector.image_size,
+        device=detector.device,
 
-        initial_altitude_m=20.0,
-        evaluation_min_altitude_m=5.0,
+        initial_altitude_m=flight.target_altitude,
+        evaluation_min_altitude_m=flight.evaluation_min_altitude,
 
-        landing_zone_radius_m=3.0,
-        observation_area_width_m=20.0,
-        observation_area_height_m=20.0,
+        landing_zone_radius_m=placement.landing_zone_radius_m,
+        observation_area_width_m=placement.observation_width_m,
+        observation_area_height_m=placement.observation_height_m,
 
         camera_config_path="configs/camera_config.yaml",
     )

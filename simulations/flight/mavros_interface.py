@@ -1,7 +1,11 @@
 """Send vehicle arming and mode requests through MAVROS services."""
 
+import math
+
 import rclpy
-from mavros_msgs.srv import CommandBool, SetMode
+from mavros_msgs.srv import CommandBool, ParamPull, SetMode
+from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
+from rcl_interfaces.srv import GetParameters, SetParameters
 
 
 class MavrosInterface:
@@ -21,6 +25,84 @@ class MavrosInterface:
         # Flight mode service used to change the flight mode of the drone.
         # Examples include AUTO.TAKEOFF and AUTO.LAND.
         self.set_mode_client = node.create_client(SetMode,'/mavros/set_mode')
+
+        self.param_pull_client = node.create_client(ParamPull, '/mavros/param/pull')
+        self.param_get_client = node.create_client(GetParameters, '/mavros/param/get_parameters')
+        self.param_set_client = node.create_client(SetParameters, '/mavros/param/set_parameters')
+
+    def _parameter_call(self, client, request, service, timeout=10.0):
+        """Bound service discovery and response waits; abort on every failure."""
+        if not client.wait_for_service(timeout_sec=5.0):
+            raise RuntimeError(f'{service} service unavailable')
+        future = client.call_async(request)
+        rclpy.spin_until_future_complete(self.node, future, timeout_sec=timeout)
+        if not future.done():
+            future.cancel()
+            raise RuntimeError(f'{service} response timed out')
+        response = future.result()
+        if response is None:
+            raise RuntimeError(f'{service} returned no response')
+        return response
+
+    def _refresh_parameters(self):
+        # GetParameters reads MAVROS's cache. Force a vehicle pull so a cached
+        # value from an earlier run cannot masquerade as PX4 confirmation.
+        request = ParamPull.Request()
+        request.force_pull = True
+        response = self._parameter_call(
+            self.param_pull_client, request, 'PX4 parameter pull', timeout=45.0
+        )
+        if not response.success or response.param_received == 0:
+            raise RuntimeError('PX4 parameter pull failed or returned no parameters')
+
+    def _read_takeoff_altitude(self):
+        request = GetParameters.Request()
+        request.names = ['MIS_TAKEOFF_ALT']
+        response = self._parameter_call(
+            self.param_get_client, request, 'MIS_TAKEOFF_ALT read'
+        )
+        if len(response.values) != 1:
+            raise RuntimeError('MIS_TAKEOFF_ALT read returned no unique value')
+        value = response.values[0]
+        if value.type != ParameterType.PARAMETER_DOUBLE:
+            raise RuntimeError('MIS_TAKEOFF_ALT is missing or is not a floating-point parameter')
+        altitude = value.double_value
+        if not math.isfinite(altitude):
+            raise RuntimeError('MIS_TAKEOFF_ALT is not finite')
+        return altitude
+
+    def confirm_takeoff_altitude(self, target_altitude):
+        """Return actual PX4 altitude or raise; callers must not arm on failure."""
+        target_altitude = float(target_altitude)
+        if not math.isfinite(target_altitude) or target_altitude <= 0:
+            raise ValueError('Target takeoff altitude must be positive and finite')
+        self._refresh_parameters()
+        current = self._read_takeoff_altitude()
+        if not math.isclose(current, target_altitude, rel_tol=0, abs_tol=1e-3):
+            self.node.get_logger().info(
+                f'Setting PX4 MIS_TAKEOFF_ALT from {current:.3f} to {target_altitude:.3f} m'
+            )
+            request = SetParameters.Request()
+            request.parameters = [Parameter(
+                name='MIS_TAKEOFF_ALT',
+                value=ParameterValue(
+                    type=ParameterType.PARAMETER_DOUBLE, double_value=target_altitude
+                ),
+            )]
+            response = self._parameter_call(
+                self.param_set_client, request, 'MIS_TAKEOFF_ALT set'
+            )
+            if len(response.results) != 1 or not response.results[0].successful:
+                reason = response.results[0].reason if response.results else 'no result'
+                raise RuntimeError(f'PX4 rejected MIS_TAKEOFF_ALT: {reason}')
+            self._refresh_parameters()
+            current = self._read_takeoff_altitude()
+        if not math.isclose(current, target_altitude, rel_tol=0, abs_tol=1e-3):
+            raise RuntimeError(
+                f'PX4 MIS_TAKEOFF_ALT mismatch: requested {target_altitude}, read back {current}'
+            )
+        self.node.get_logger().info(f'Confirmed PX4 MIS_TAKEOFF_ALT = {current:.3f} m')
+        return current
 
 
     def arm(self):

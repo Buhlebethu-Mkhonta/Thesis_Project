@@ -168,3 +168,22 @@ def test_inference_throughput_name_matches_unchanged_calculation():
     assert "1.0 / inference_time" in source
     assert '"fps"' not in source
     assert '"/thesis/yolo/fps"' not in source
+
+
+def test_predict_explicitly_receives_frozen_detector_settings():
+    from simulations.flight.detector_config import DetectorConfig
+    config = DetectorConfig()
+    assert (config.confidence_threshold, config.image_size, config.device,
+            config.inference_backend) == (0.25, 640, 'cpu', 'ultralytics_pytorch')
+    tree = _detector_tree()
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+             and ast.unparse(node.func) == 'self.model.predict']
+    assert len(calls) == 1
+    keywords = {keyword.arg: keyword.value for keyword in calls[0].keywords}
+    namespace = {'self': SimpleNamespace(detector_config=config)}
+    for key, expected in [('conf', 0.25), ('imgsz', 640), ('device', 'cpu')]:
+        value = eval(compile(ast.Expression(keywords[key]), str(DETECTOR_PATH), 'eval'), namespace)
+        assert value == expected
+    assert any(isinstance(node, ast.Assign)
+               and ast.unparse(node) == 'self.detector_config = DetectorConfig()'
+               for node in ast.walk(tree))
