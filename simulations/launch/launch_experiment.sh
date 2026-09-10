@@ -86,7 +86,7 @@ trap handle_launcher_interrupt INT TERM
 # Experimental detector configuration
 #=====================================
 
-MODEL_PATH="models/yolo/visdrone_person_vehicle_pilot.pt"
+MODEL_PATH="models/yolo/yolo26n_final.pt"
 
 MODEL_FILE="$THESIS_PROJECT/$MODEL_PATH"
 
