@@ -283,13 +283,24 @@ echo ""
 # Preserve exact generated world
 #=====================================
 
-WORLD_FILE="$THESIS_PROJECT/simulations/worlds/$WORLD.sdf"
+ROOT_WORLD_FILE="$THESIS_PROJECT/simulations/worlds/$WORLD.sdf"
+
+GENERATED_WORLD_FILE="$THESIS_PROJECT/simulations/worlds/generated/$WORLD.sdf"
 
 
-if [ ! -f "$WORLD_FILE" ]; then
+if [ -f "$GENERATED_WORLD_FILE" ]; then
+
+    WORLD_FILE="$GENERATED_WORLD_FILE"
+
+elif [ -f "$ROOT_WORLD_FILE" ]; then
+
+    WORLD_FILE="$ROOT_WORLD_FILE"
+
+else
 
     echo "Error: world file not found:"
-    echo "$WORLD_FILE"
+    echo "$GENERATED_WORLD_FILE"
+    echo "$ROOT_WORLD_FILE"
 
     rm -rf "$RUN_DIR"
 

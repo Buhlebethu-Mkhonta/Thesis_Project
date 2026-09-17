@@ -729,3 +729,203 @@ def test_generated_world_has_only_generated_experimental_obstacles(
     ]
 
     assert len(generated) == 3
+
+
+#=====================================
+#Test: Nominal condition preserves standard lighting and adds no fog
+#=====================================
+def test_nominal_visual_condition_preserves_standard_environment(
+    tmp_path,
+):
+    """Nominal worlds keep the base lighting and contain no fog emitters."""
+
+    output_path = tmp_path / "nominal_test.sdf"
+
+    nominal_scenario = Scenario(
+        visual_condition=VisualCondition.NOMINAL,
+        obstacle_density=ObstacleDensity.LOW,
+        target_landing_status=TargetLandingStatus.CLEAR,
+    )
+
+    generate_world(
+        scenario=nominal_scenario,
+        seed=1001,
+        output_path=output_path,
+    )
+
+    tree = ET.parse(output_path)
+    world = tree.getroot().find("world")
+
+    scene = world.find("scene")
+    sun = world.find("light[@name='sun']")
+
+    assert scene.find("ambient").text.strip() == (
+        "0.400000006 0.400000006 0.400000006 1"
+    )
+
+    assert scene.find("background").text.strip() == (
+        "0.699999988 0.699999988 0.699999988 1"
+    )
+
+    assert sun.find("intensity").text.strip() == "1"
+
+    fog_includes = [
+        include
+        for include in world.findall("include")
+        if include.find("uri") is not None
+        and include.find("uri").text == "model://thesis_fog_grid"
+    ]
+
+    assert fog_includes == []
+
+
+#=====================================
+#Test: Low-light condition applies frozen lighting values
+#=====================================
+def test_low_light_visual_condition_applies_frozen_settings(
+    tmp_path,
+):
+    """Low-light worlds use the frozen ambient, background, and sun values."""
+
+    output_path = tmp_path / "low_light_test.sdf"
+
+    low_light_scenario = Scenario(
+        visual_condition=VisualCondition.LOW_LIGHT,
+        obstacle_density=ObstacleDensity.LOW,
+        target_landing_status=TargetLandingStatus.CLEAR,
+    )
+
+    generate_world(
+        scenario=low_light_scenario,
+        seed=1001,
+        output_path=output_path,
+    )
+
+    tree = ET.parse(output_path)
+    world = tree.getroot().find("world")
+
+    scene = world.find("scene")
+    sun = world.find("light[@name='sun']")
+
+    assert scene.find("ambient").text.strip() == (
+        "0.08 0.08 0.08 1"
+    )
+
+    assert scene.find("background").text.strip() == (
+        "0.12 0.12 0.12 1"
+    )
+
+    assert sun.find("intensity").text.strip() == "0.25"
+
+
+#=====================================
+#Test: Reduced visibility adds exactly four frozen fog emitters
+#=====================================
+def test_reduced_visibility_adds_four_fog_emitters(
+    tmp_path,
+):
+    """Reduced-visibility worlds contain the four fixed fog sources."""
+
+    output_path = tmp_path / "fog_test.sdf"
+
+    fog_scenario = Scenario(
+        visual_condition=VisualCondition.REDUCED_VISIBILITY,
+        obstacle_density=ObstacleDensity.LOW,
+        target_landing_status=TargetLandingStatus.CLEAR,
+    )
+
+    generate_world(
+        scenario=fog_scenario,
+        seed=1001,
+        output_path=output_path,
+    )
+
+    tree = ET.parse(output_path)
+    world = tree.getroot().find("world")
+
+    fog_includes = [
+        include
+        for include in world.findall("include")
+        if include.find("uri") is not None
+        and include.find("uri").text == "model://thesis_fog_grid"
+    ]
+
+    assert len(fog_includes) == 4
+
+    actual = {
+        (
+            include.find("name").text,
+            include.find("pose").text.strip(),
+        )
+        for include in fog_includes
+    }
+
+    expected = {
+        ("thesis_fog_nw", "-5 5 0 0 0 0"),
+        ("thesis_fog_ne", "5 5 0 0 0 0"),
+        ("thesis_fog_sw", "-5 -5 0 0 0 0"),
+        ("thesis_fog_se", "5 -5 0 0 0 0"),
+    }
+
+    assert actual == expected
+
+    particle_plugins = [
+        plugin
+        for plugin in world.findall("plugin")
+        if plugin.attrib.get("name")
+        == "gz::sim::systems::ParticleEmitter"
+    ]
+
+    assert len(particle_plugins) == 1
+
+
+#=====================================
+#Test: Visual condition does not change obstacle placement
+#=====================================
+def test_visual_condition_does_not_change_obstacle_layout(
+    tmp_path,
+):
+    """Equal seed, density, and landing status give equal obstacle layouts."""
+
+    signatures = []
+
+    for visual_condition in (
+        VisualCondition.NOMINAL,
+        VisualCondition.REDUCED_VISIBILITY,
+        VisualCondition.LOW_LIGHT,
+    ):
+        scenario_under_test = Scenario(
+            visual_condition=visual_condition,
+            obstacle_density=ObstacleDensity.HIGH,
+            target_landing_status=TargetLandingStatus.BLOCKED,
+        )
+
+        output_path = (
+            tmp_path
+            / f"{visual_condition.value}.sdf"
+        )
+
+        generate_world(
+            scenario=scenario_under_test,
+            seed=1001,
+            output_path=output_path,
+        )
+
+        tree = ET.parse(output_path)
+        world = tree.getroot().find("world")
+
+        obstacle_signature = [
+            (
+                model.attrib["name"],
+                model.find("pose").text.strip(),
+            )
+            for model in world.findall("model")
+            if model.attrib["name"].startswith(
+                GENERATED_MODEL_PREFIX
+            )
+        ]
+
+        signatures.append(obstacle_signature)
+
+    assert signatures[0] == signatures[1]
+    assert signatures[0] == signatures[2]

@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 from experimental_pipeline.asset_config import load_obstacle_assets
 from experimental_pipeline.obstacle_placement import ObstaclePlacementGenerator
+from experimental_pipeline.visual_conditions import apply_visual_condition
 
 
 #=====================================
@@ -252,6 +253,18 @@ def generate_world(
 
     if world is None:
         raise ValueError(f"No <world> element found in {base_world_path}")
+
+
+    #=====================================
+    #Apply the selected visual condition
+    #=====================================
+
+    # Visual degradation is applied at world-generation time so the
+    # scenario label and the rendered environment cannot diverge.
+    apply_visual_condition(
+        world,
+        scenario.visual_condition
+    )
 
 
     #=====================================
