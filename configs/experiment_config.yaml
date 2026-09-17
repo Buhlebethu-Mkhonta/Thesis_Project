@@ -62,8 +62,8 @@ observation_area:
 #=====================================
 #Visibility and obstacle density choices
 #=====================================
-# These are the condition choices to compare across experiments.
-# Recording a visual-condition name does not itself change world lighting.
+# These are the visual conditions compared across experiments.
+# Each condition is implemented directly in the generated Gazebo world.
 factors:
   visual_condition:
     - nominal
@@ -100,3 +100,38 @@ repetitions:
 # Saving it makes a selected layout reproducible.
 randomization:
   seed_required: true
+  seeds:
+    - 1001
+    - 1002
+    - 1003
+
+#=====================================
+#Frozen visual-condition implementation
+#=====================================
+visual_condition_parameters:
+
+  nominal:
+    ambient: [0.4, 0.4, 0.4, 1.0]
+    background: [0.7, 0.7, 0.7, 1.0]
+    sun_intensity: 1.0
+
+  reduced_visibility:
+    model: model://thesis_fog_grid
+    emitter_count: 4
+    positions_m:
+      - [-5.0, 5.0]
+      - [5.0, 5.0]
+      - [-5.0, -5.0]
+      - [5.0, -5.0]
+    emitter_size: [10.0, 10.0, 0.0]
+    particle_size: [1.0, 1.0, 1.0]
+    particle_lifetime_s: 25.0
+    min_velocity_m_s: 0.1
+    max_velocity_m_s: 0.2
+    scale_rate: 0.5
+    emitter_rate: 1.5
+
+  low_light:
+    ambient: [0.08, 0.08, 0.08, 1.0]
+    background: [0.12, 0.12, 0.12, 1.0]
+    sun_intensity: 0.25

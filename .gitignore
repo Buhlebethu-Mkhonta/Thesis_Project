@@ -218,7 +218,21 @@ __marimo__/
 .streamlit/secrets.toml
 
 #Models folder
-simulations/models/
+# Ignore unused simulation model assets
+simulations/models/*
+
+# Keep experiment obstacle assets
+!simulations/models/human/
+simulations/models/human/*
+!simulations/models/human/person_01.glb
+
+!simulations/models/vehicle/
+simulations/models/vehicle/*
+!simulations/models/vehicle/van_01.glb
+
+# Keep reduced-visibility model and all of its resources
+!simulations/models/thesis_fog_grid/
+!simulations/models/thesis_fog_grid/**
 
 # Results
 /results/
