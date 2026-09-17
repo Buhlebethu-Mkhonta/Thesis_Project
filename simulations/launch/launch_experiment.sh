@@ -365,29 +365,29 @@ gnome-terminal --tab --title="Gazebo" \
 -- bash -c "$SCRIPT_DIR/launch_gazebo.sh '$WORLD'"
 
 
-if gz world -l >/dev/null 2>&1; then
+GAZEBO_WORLD_TIMEOUT_SECONDS=60
+GAZEBO_WORLD_WAIT_SECONDS=0
 
-    until gz world -l 2>/dev/null \
-        | grep -q "^$WORLD$"; do
+until gz topic -l 2>/dev/null \
+    | grep -q "^/world/$WORLD/"; do
 
-        echo "Waiting for Gazebo world '$WORLD' to appear..."
+    if [ "$GAZEBO_WORLD_WAIT_SECONDS" -ge \
+        "$GAZEBO_WORLD_TIMEOUT_SECONDS" ]; then
 
-        sleep 1
+        echo "ERROR: Gazebo world did not expose topics after"
+        echo "$GAZEBO_WORLD_TIMEOUT_SECONDS seconds:"
+        echo "$WORLD"
 
-    done
+        exit 1
+    fi
 
-else
+    echo "Waiting for Gazebo world '$WORLD'..."
 
-    until gz topic -l >/dev/null 2>&1; do
+    sleep 1
 
-        echo "Waiting for Gazebo to start..."
+    GAZEBO_WORLD_WAIT_SECONDS=$((GAZEBO_WORLD_WAIT_SECONDS + 1))
 
-        sleep 1
-
-    done
-
-fi
-
+done
 
 echo "Gazebo is ready."
 echo ""

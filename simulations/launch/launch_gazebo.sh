@@ -1,27 +1,34 @@
+#!/bin/bash
 
 #=====================================
 #Start a Gazebo experiment world
 #=====================================
 
-#=====================================
-#Load the project environment
-#=====================================
 source "$(dirname "$0")/env.sh"
 
-#=====================================
-#Choose the world to simulate
-#=====================================
 WORLD=${1:-test}
 
 echo "==============================================================="
 echo "Starting Gazebo with world: $WORLD"
 echo "==============================================================="
 
+ROOT_WORLD_FILE="$THESIS_PROJECT/simulations/worlds/${WORLD}.sdf"
+GENERATED_WORLD_FILE="$THESIS_PROJECT/simulations/worlds/generated/${WORLD}.sdf"
 
-#=====================================
-#Start the Gazebo server with camera rendering
-#=====================================
-# The server runs the chosen SDF and starts simulation immediately.
-# Headless rendering keeps sensor images available without the Gazebo GUI.
-gz sim -s -r --headless-rendering \
-"$THESIS_PROJECT/simulations/worlds/${WORLD}.sdf"
+if [ -f "$GENERATED_WORLD_FILE" ]; then
+    WORLD_FILE="$GENERATED_WORLD_FILE"
+elif [ -f "$ROOT_WORLD_FILE" ]; then
+    WORLD_FILE="$ROOT_WORLD_FILE"
+else
+    echo "ERROR: world file not found."
+    echo "Checked:"
+    echo "  $GENERATED_WORLD_FILE"
+    echo "  $ROOT_WORLD_FILE"
+    exit 1
+fi
+
+echo "Resolved world file:"
+echo "$WORLD_FILE"
+echo ""
+
+gz sim -s -r --headless-rendering "$WORLD_FILE"

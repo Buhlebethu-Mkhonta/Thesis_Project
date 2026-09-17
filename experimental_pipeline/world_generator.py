@@ -30,7 +30,6 @@ DEFAULT_OUTPUT_DIRECTORY = (
     REPOSITORY_ROOT
     / "simulations"
     / "worlds"
-    / "generated"
 )
 
 # This prefix lets postprocessing distinguish experiment obstacles from
