@@ -154,6 +154,7 @@ evaluation:
     - false_negatives
     - mean_tp_iou
   note: >
-    Live metrics use predictions recorded at the operational
-    confidence threshold of 0.25. AP and mAP are calculated
-    separately using offline inference on saved frames.
+    Simulation metrics use predictions recorded at the operational
+    confidence threshold of 0.25. Detector mAP is reported separately
+    from the held-out VisDrone model evaluation and is not recalculated
+    for each simulation run.
