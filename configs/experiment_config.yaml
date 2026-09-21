@@ -135,3 +135,25 @@ visual_condition_parameters:
     ambient: [0.08, 0.08, 0.08, 1.0]
     background: [0.12, 0.12, 0.12, 1.0]
     sun_intensity: 0.25
+
+#=====================================
+#Frozen operational evaluation protocol
+#=====================================
+evaluation:
+  iou_threshold: 0.50
+  matching:
+    class_aware: true
+    one_to_one: true
+    prediction_order: confidence_descending
+    ground_truth_match: highest_iou_unmatched
+  live_metrics:
+    - precision
+    - recall
+    - f1
+    - false_positives
+    - false_negatives
+    - mean_tp_iou
+  note: >
+    Live metrics use predictions recorded at the operational
+    confidence threshold of 0.25. AP and mAP are calculated
+    separately using offline inference on saved frames.
