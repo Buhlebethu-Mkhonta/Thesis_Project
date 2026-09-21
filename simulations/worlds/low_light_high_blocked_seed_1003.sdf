@@ -118,7 +118,7 @@
           </geometry>
         </collision>
       </link>
-      <pose>-1.2345949993089833 0.020625019070732154 0.001 1.5708 0.0 0.0</pose>
+      <pose>-2.0856889353206984 0.03484330820283717 0.001 1.5708 0.0 0.0</pose>
       <static>true</static>
       <self_collide>false</self_collide>
     </model>

@@ -47,6 +47,7 @@ flight:
 landing_zone:
   geometry: circle
   radius_m: 3.0
+  takeoff_exclusion_radius_m: 0.9
   center:
     x: 0.0
     y: 0.0

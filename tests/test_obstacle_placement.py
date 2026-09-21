@@ -181,6 +181,39 @@ def test_blocked_layout_has_geometric_overlap_with_landing_zone():
 
     assert len(blocking_obstacles) >= 1
 
+# ============================================================
+# Test: Blocked layouts keep the takeoff area unobstructed
+# ============================================================
+def test_blocked_layout_preserves_takeoff_exclusion_area():
+    """The blocking obstacle must not overlap the drone takeoff area."""
+
+    takeoff_exclusion_radius = 0.9
+
+    generator = ObstaclePlacementGenerator(
+        seed=1001,
+        asset_footprints=ASSET_FOOTPRINTS,
+        landing_zone_radius_m=3.0,
+        takeoff_exclusion_radius_m=takeoff_exclusion_radius,
+    )
+
+    placements = generator.generate(
+        scenario(target_landing_status=TargetLandingStatus.BLOCKED)
+    )
+
+    blocking_obstacle = placements[0]
+
+    distance = math.hypot(
+        blocking_obstacle.x,
+        blocking_obstacle.y,
+    )
+
+    minimum_safe_distance = (
+        takeoff_exclusion_radius
+        + blocking_obstacle.footprint_radius_m
+    )
+
+    assert distance >= minimum_safe_distance
+
 
 # ============================================================
 # Test: Placements retain their asset IDs and calibrated footprint radii

@@ -41,6 +41,7 @@ class ObstaclePlacementGenerator:
         observation_width_m=20.0,
         observation_height_m=20.0,
         clearance_margin_m=0.5,
+        takeoff_exclusion_radius_m=0.9,
     ):
         # A local generator keeps sampling repeatable without changing global random state.
         self.seed = seed
@@ -53,6 +54,7 @@ class ObstaclePlacementGenerator:
         self.observation_width_m = observation_width_m
         self.observation_height_m = observation_height_m
         self.clearance_margin_m = clearance_margin_m
+        self.takeoff_exclusion_radius_m = takeoff_exclusion_radius_m
 
     # --- Build the layout requested by the scenario ---
     def generate(self, scenario: Scenario):
@@ -77,15 +79,33 @@ class ObstaclePlacementGenerator:
 
     # --- Place an obstacle that overlaps the landing zone ---
     def _generate_blocking_obstacle(self, obstacle_id, asset_id, footprint_radius_m):
-        """Sample a position where the two circular footprints overlap or touch."""
-        angle = self.rng.uniform(0.0, 2.0 * math.pi)
-        maximum_center_distance = self.landing_zone_radius_m + footprint_radius_m
-        radius = self.rng.uniform(0.0, maximum_center_distance)
+        """Place a landing-zone blocker without obstructing the drone takeoff area."""
 
-        # Convert the sampled direction and distance into world coordinates.
+        angle = self.rng.uniform(0.0, 2.0 * math.pi)
+
+        minimum_center_distance = (
+            self.takeoff_exclusion_radius_m + footprint_radius_m
+        )
+
+        maximum_center_distance = (
+            self.landing_zone_radius_m + footprint_radius_m
+        )
+
+        radius = self.rng.uniform(
+            minimum_center_distance,
+            maximum_center_distance,
+        )
+
         x = radius * math.cos(angle)
         y = radius * math.sin(angle)
-        return ObstaclePlacement(obstacle_id, asset_id, footprint_radius_m, x, y)
+
+        return ObstaclePlacement(
+            obstacle_id,
+            asset_id,
+            footprint_radius_m,
+            x,
+            y,
+        )
 
     # --- Place an obstacle outside the landing zone and safety margin ---
     def _generate_clear_position(self, obstacle_id, asset_id, footprint_radius_m):
