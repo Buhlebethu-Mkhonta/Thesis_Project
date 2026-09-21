@@ -1,24 +1,21 @@
-#=====================================
-#Static checks for automatic Gazebo pose recording
-#=====================================
 """Static checks for automatic Gazebo pose recording."""
 
-#=====================================
-#Imports
-#=====================================
+# ============================================================
+# Imports
+# ============================================================
 from pathlib import Path
 
 
-#=====================================
-#Shared test values
-#=====================================
+# ============================================================
+# Shared test values
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER_PATH = REPOSITORY_ROOT / "simulations/launch/launch_experiment.sh"
 
 
-#=====================================
-#Test: The launcher must wait for the exact source topic without hanging
-#=====================================
+# ============================================================
+# Test: The launcher must wait for the exact source topic without hanging
+# ============================================================
 def test_launcher_waits_for_dynamic_pose_with_finite_timeout():
     """The launcher must wait for the exact source topic without hanging."""
 
@@ -33,9 +30,9 @@ def test_launcher_waits_for_dynamic_pose_with_finite_timeout():
     assert "exit 1" in source
 
 
-#=====================================
-#Test: The validated logger must write the canonical run telemetry path
-#=====================================
+# ============================================================
+# Test: The validated logger must write the canonical run telemetry path
+# ============================================================
 def test_launcher_starts_and_tracks_gazebo_pose_logger():
     """The validated logger must write the canonical run telemetry path."""
 
@@ -49,9 +46,9 @@ def test_launcher_starts_and_tracks_gazebo_pose_logger():
     assert "GAZEBO_POSE_LOGGER_PID=$!" in source
 
 
-#=====================================
-#Test: Normal completion and signals must run tracked-PID cleanup
-#=====================================
+# ============================================================
+# Test: Normal completion and signals must run tracked-PID cleanup
+# ============================================================
 def test_launcher_cleanup_terminates_only_the_tracked_logger():
     """Normal completion and signals must run tracked-PID cleanup."""
 

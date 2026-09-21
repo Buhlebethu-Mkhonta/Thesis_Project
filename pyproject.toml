@@ -1,15 +1,15 @@
-#=====================================
-#Tools used to build the Python package
-#=====================================
+# ============================================================
+# Tools used to build the Python package
+# ============================================================
 [build-system]
 # Build tools install these requirements before asking the backend below
 # to produce the package. They are separate from runtime dependencies.
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
-#=====================================
-#Package identity and Python requirements
-#=====================================
+# ============================================================
+# Package identity and Python requirements
+# ============================================================
 [project]
 name = "thesis-project"
 version = "0.1.0"
@@ -17,9 +17,9 @@ description = "Default project configuration"
 # Restrict this project environment to Python 3.12 releases.
 requires-python = ">=3.12,<3.13"
 
-#=====================================
-#Libraries required by the project
-#=====================================
+# ============================================================
+# Libraries required by the project
+# ============================================================
 dependencies = [
     # NumPy supplies array operations; this constraint keeps its major
     # version below 2 for the configured project environment.
@@ -42,9 +42,9 @@ dependencies = [
     "ultralytics>=8.4.138",
 ]
 
-#=====================================
-#Development and test tools
-#=====================================
+# ============================================================
+# Development and test tools
+# ============================================================
 [dependency-groups]
 # Development tools are grouped separately from packages needed to run
 # the experiment and postprocessing code.
@@ -52,23 +52,23 @@ dev = [
     "pytest>=9.1.1",
 ]
 
-#=====================================
-#Where pytest looks for tests
-#=====================================
+# ============================================================
+# Where pytest looks for tests
+# ============================================================
 [tool.pytest.ini_options]
 # A plain pytest invocation searches this directory for the test suite.
 testpaths = ["tests"]
 
-#=====================================
-#Package index for CPU versions of PyTorch
-#=====================================
+# ============================================================
+# Package index for CPU versions of PyTorch
+# ============================================================
 [[tool.uv.index]]
 name = "pytorch"
 url = "https://download.pytorch.org/whl/cpu"
 
-#=====================================
-#Python packages included in the build
-#=====================================
+# ============================================================
+# Python packages included in the build
+# ============================================================
 [tool.setuptools.packages.find]
 # Discover packages from the repository root; the include patterns below
 # select the experiment modules while excluding the test suite from builds.
@@ -80,9 +80,9 @@ include = [
 ]
 exclude = ["tests*"]
 
-#=====================================
-#Use the PyTorch index for torch and torchvision
-#=====================================
+# ============================================================
+# Use the PyTorch index for torch and torchvision
+# ============================================================
 [tool.uv.sources]
 # Bind these two packages to the named CPU wheel index above instead
 # of relying only on the default package index.

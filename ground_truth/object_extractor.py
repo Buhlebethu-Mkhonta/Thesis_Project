@@ -1,11 +1,8 @@
-#=====================================
-#Classify Gazebo model instances using the configured obstacle taxonomy
-#=====================================
 """Classify Gazebo model instances using the configured obstacle taxonomy."""
 
-#=====================================
-#Imports
-#=====================================
+# ============================================================
+# Imports
+# ============================================================
 import os
 import re
 from pathlib import Path
@@ -13,15 +10,13 @@ from pathlib import Path
 import yaml
 
 
-#=====================================
-#A Gazebo model matched to a YOLO class
-#=====================================
+# ============================================================
+# A Gazebo model matched to a YOLO class
+# ============================================================
 class GroundTruthObject:
     """A Gazebo model matched to a YOLO class."""
 
-    #=====================================
-    #Store a model's simulation identity, class, and optional pose
-    #=====================================
+    # --- Store a model's simulation identity, class, and optional pose ---
     def __init__(self, model_name, object_type, semantic_class, class_id, position=None, orientation=None):
         """Store a model's simulation identity, class, and optional pose."""
         self.model_name = model_name
@@ -31,23 +26,26 @@ class GroundTruthObject:
         self.position = position
         self.orientation = orientation
 
-    #=====================================
-    #Return a concise representation useful in logs and debugging
-    #=====================================
+    # --- Return a concise representation useful in logs and debugging ---
     def __repr__(self):
         """Return a concise representation useful in logs and debugging."""
-        return (f"GroundTruthObject(" f"model='{self.model_name}', " f"type='{self.object_type}', " f"class='{self.semantic_class}', " f"class_id={self.class_id}, " f"position={self.position})")
+        return (
+            f"GroundTruthObject("
+            f"model='{self.model_name}', "
+            f"type='{self.object_type}', "
+            f"class='{self.semantic_class}', "
+            f"class_id={self.class_id}, "
+            f"position={self.position})"
+        )
 
 
-#=====================================
-#Map Gazebo names such as person_001 to YOLO classes
-#=====================================
+# ============================================================
+# Map Gazebo names such as person_001 to YOLO classes
+# ============================================================
 class ObjectExtractor:
     """Map Gazebo names such as ``person_001`` to YOLO classes."""
 
-    #=====================================
-    #Load the default taxonomy or a caller-supplied YAML taxonomy
-    #=====================================
+    # --- Load the default taxonomy or a caller-supplied YAML taxonomy ---
     def __init__(self, taxonomy_path=None):
         """Load the default taxonomy or a caller-supplied YAML taxonomy."""
 
@@ -55,15 +53,12 @@ class ObjectExtractor:
             taxonomy_path = Path(__file__).resolve().parents[1] / "configs" / "obstacle_classes.yaml"
 
         self.taxonomy_path = Path(taxonomy_path)
-
         self.classes = {}
         self.object_types = {}
 
         self._load_taxonomy()
 
-    #=====================================
-    #Load the class IDs and model-type mapping from YAML
-    #=====================================
+    # --- Load the class IDs and model-type mapping from YAML ---
     def _load_taxonomy(self):
         """Load the class IDs and model-type mapping from YAML."""
 
@@ -87,9 +82,7 @@ class ObjectExtractor:
         if not self.object_types:
             raise ValueError("No 'object_types' section found in taxonomy.")
 
-    #=====================================
-    #Return the configured type, ignoring a trailing instance number
-    #=====================================
+    # --- Return the configured type, ignoring a trailing instance number ---
     def identify_object_type(self, model_name):
         """Return the configured type, ignoring a trailing instance number."""
         name = model_name.lower().strip()
@@ -102,7 +95,6 @@ class ObjectExtractor:
         object_types = sorted(self.object_types, key=len, reverse=True)
 
         for object_type in object_types:
-
             # Accept configured types as names, prefixes, or underscore-separated
             # parts of generated names while comparing without case differences.
             normalized_type = object_type.lower()
@@ -112,29 +104,23 @@ class ObjectExtractor:
                 or name_without_id.startswith(normalized_type + "_")
                 or name_without_id.startswith(normalized_type + "-")
                 or normalized_type in name_without_id.split("_")
-           ):
+            ):
                 return object_type
 
         # An unrecognized model is outside the configured detector taxonomy.
         return None
 
-    #=====================================
-    #Return the semantic class for an object type
-    #=====================================
+    # --- Return the semantic class for an object type ---
     def get_semantic_class(self, object_type):
         """Return the semantic class for an object type."""
         return self.object_types.get(object_type)
 
-    #=====================================
-    #Return the YOLO ID for a semantic class
-    #=====================================
+    # --- Return the YOLO ID for a semantic class ---
     def get_class_id(self, semantic_class):
         """Return the YOLO ID for a semantic class."""
         return self.classes.get(semantic_class)
 
-    #=====================================
-    #Return a classified obstacle, or None for an unknown model
-    #=====================================
+    # --- Return a classified obstacle, or None for an unknown model ---
     def extract_object(self, model_name, position=None, orientation=None):
         """Return a classified obstacle, or ``None`` for an unknown model."""
 
@@ -153,33 +139,37 @@ class ObjectExtractor:
         if class_id is None:
             return None
 
-        return GroundTruthObject(model_name=model_name, object_type=object_type, semantic_class=semantic_class, class_id=class_id, position=position, orientation=orientation)
+        return GroundTruthObject(
+            model_name=model_name,
+            object_type=object_type,
+            semantic_class=semantic_class,
+            class_id=class_id,
+            position=position,
+            orientation=orientation,
+        )
 
-    #=====================================
-    #Classify all recognised models in a Gazebo model list
-    #=====================================
+    # --- Classify all recognised models in a Gazebo model list ---
     def extract_objects(self, models):
         """Classify all recognised models in a Gazebo model list."""
 
         objects = []
 
         for model in models:
-
             model_name = model.get("name")
 
             if not model_name:
                 continue
 
-            obstacle = self.extract_object(model_name=model_name, position=model.get("position"), orientation=model.get("orientation"))
+            obstacle = self.extract_object(
+                model_name=model_name, position=model.get("position"), orientation=model.get("orientation")
+            )
 
             if obstacle is not None:
                 objects.append(obstacle)
 
         return objects
 
-    #=====================================
-    #Print the loaded class mapping for quick checks
-    #=====================================
+    # --- Print the loaded class mapping for quick checks ---
     def print_taxonomy(self):
         """Print the loaded class mapping for quick checks."""
 
@@ -193,4 +183,4 @@ class ObjectExtractor:
         for object_type, semantic_class in self.object_types.items():
             class_id = self.classes.get(semantic_class)
 
-            print(f"  {object_type:20s}" f" -> {semantic_class:15s}" f" -> {class_id}")
+            print(f"  {object_type:20s} -> {semantic_class:15s} -> {class_id}")

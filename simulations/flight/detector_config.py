@@ -1,17 +1,14 @@
-#=====================================
-#Explicit settings shared by the detector and run preparation
-#=====================================
 """Explicit settings shared by the detector and run preparation."""
 
-#=====================================
-#Imports
-#=====================================
+# ============================================================
+# Imports
+# ============================================================
 from dataclasses import dataclass
 
 
-#=====================================
-#Shared YOLO model settings
-#=====================================
+# ============================================================
+# Shared YOLO model settings
+# ============================================================
 # Both run preparation and the detector create this same settings record.
 # Frozen fields prevent values from being reassigned on an existing record.
 @dataclass(frozen=True)
@@ -25,7 +22,7 @@ class DetectorConfig:
     # Backend name saved with each run for traceability.
     inference_backend: str = "ultralytics_pytorch"
 
-    #Run YOLO 5 times before measuring
+    # Run YOLO 5 times before measuring
     warmup_count: int = 10
     # Use the last 3 warm-up times to check if YOLO has settled.
     warmup_stability_window: int = 3

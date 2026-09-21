@@ -1,25 +1,20 @@
-#=====================================
-#Tests that obstacle asset metadata is complete and taxonomy-consistent
-#=====================================
 """Tests that obstacle asset metadata is complete and taxonomy-consistent."""
 
-#=====================================
-#Imports
-#=====================================
+# ============================================================
+# Imports
+# ============================================================
 from pathlib import Path
 
 import pytest
 import yaml
 
 
-#=====================================
-#Shared test values
-#=====================================
+# ============================================================
+# Shared test values
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 ASSET_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "obstacle_assets.yaml"
-TAXONOMY_CONFIG_PATH = (
-    REPOSITORY_ROOT / "configs" / "obstacle_classes.yaml"
-)
+TAXONOMY_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "obstacle_classes.yaml"
 
 EXPECTED_ASSETS = {
     "person_01": {
@@ -45,9 +40,9 @@ EXPECTED_ASSETS = {
 }
 
 
-#=====================================
-#Load the obstacle asset mapping once for this test module
-#=====================================
+# ============================================================
+# Load the obstacle asset mapping once for this test module
+# ============================================================
 @pytest.fixture(scope="module")
 def assets():
     """Load the obstacle asset mapping once for this test module."""
@@ -56,9 +51,9 @@ def assets():
         return yaml.safe_load(config_file)["assets"]
 
 
-#=====================================
-#Load the taxonomy's object-type mapping once for this test module
-#=====================================
+# ============================================================
+# Load the taxonomy's object-type mapping once for this test module
+# ============================================================
 @pytest.fixture(scope="module")
 def object_types():
     """Load the taxonomy's object-type mapping once for this test module."""
@@ -68,9 +63,9 @@ def object_types():
         return yaml.safe_load(config_file)["object_types"]
 
 
-#=====================================
-#Test: Primary assets exactly match their expected meshes and calibration
-#=====================================
+# ============================================================
+# Test: Primary assets exactly match their expected meshes and calibration
+# ============================================================
 def test_primary_asset_configuration_is_complete(assets):
     """Primary assets exactly match their expected meshes and calibration."""
     # Compare the catalogue with the expected primary asset definitions,
@@ -90,9 +85,9 @@ def test_primary_asset_configuration_is_complete(assets):
         assert asset["yaw"] == expected["yaw"]
 
 
-#=====================================
-#Test: Each asset's semantic class agrees with the shared taxonomy
-#=====================================
+# ============================================================
+# Test: Each asset's semantic class agrees with the shared taxonomy
+# ============================================================
 def test_primary_asset_taxonomy_is_consistent(assets, object_types):
     """Each asset's semantic class agrees with the shared taxonomy."""
     # Cross-check two configuration sources: the asset's class must agree

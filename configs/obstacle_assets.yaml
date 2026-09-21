@@ -1,13 +1,13 @@
-#=====================================
-#Obstacle meshes and measured placement data
-#=====================================
+# ============================================================
+# Obstacle meshes and measured placement data
+# ============================================================
 # Keys identify mesh assets rather than individual world instances.
 # Generated model names carry these keys so labels can reload the same mesh.
 assets:
 
-  #=====================================
-  #Person mesh and calibration
-  #=====================================
+  # ============================================================
+  # Person mesh and calibration
+  # ============================================================
   # This entry supplies both the person detector class and the calibrated
   # pose and radius used when placing the person mesh in a world.
   person_01:
@@ -46,9 +46,9 @@ assets:
       - 1.618664
       - 0.608015
 
-  #=====================================
-  #Vehicle mesh and calibration
-  #=====================================
+  # ============================================================
+  # Vehicle mesh and calibration
+  # ============================================================
   # The van is an asset type within the broader vehicle detector class.
   # Its larger footprint affects landing-zone clearance during placement.
   van_01:

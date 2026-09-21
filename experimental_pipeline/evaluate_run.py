@@ -1,5 +1,8 @@
 """Evaluate YOLO predictions against simulator ground truth."""
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import csv
 import json
@@ -12,6 +15,9 @@ import yaml
 from experimental_pipeline.run_metadata import git_state
 
 
+# ============================================================
+# Camera configuration and matching threshold
+# ============================================================
 ROOT = Path(__file__).resolve().parents[1]
 CAMERA_CONFIG = ROOT / "configs" / "camera_config.yaml"
 DEFAULT_IOU = 0.50
@@ -20,6 +26,7 @@ DEFAULT_IOU = 0.50
 # ============================================================
 # Basic helpers
 # ============================================================
+
 
 def load_camera_size(path=CAMERA_CONFIG):
     """Return the configured camera width and height."""
@@ -36,12 +43,9 @@ def calculate_iou(a, b):
     y1 = max(a["y1"], b["y1"])
     x2 = min(a["x2"], b["x2"])
     y2 = min(a["y2"], b["y2"])
-
     intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
-
     area_a = max(0.0, a["x2"] - a["x1"]) * max(0.0, a["y2"] - a["y1"])
     area_b = max(0.0, b["x2"] - b["x1"]) * max(0.0, b["y2"] - b["y1"])
-
     union = area_a + area_b - intersection
 
     return intersection / union if union > 0 else 0.0
@@ -69,6 +73,7 @@ def gt_to_pixels(row, image_width, image_height):
 # ============================================================
 # Load ground truth and predictions
 # ============================================================
+
 
 def load_ground_truth(path, image_width, image_height):
     """Load ground-truth boxes grouped by frame."""
@@ -114,6 +119,7 @@ def load_predictions(path):
 # Match predictions to ground truth
 # ============================================================
 
+
 def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
     """
     Match predictions to ground truth.
@@ -129,9 +135,10 @@ def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
     if not 0 < iou_threshold <= 1:
         raise ValueError("IoU threshold must be between 0 and 1.")
 
+    # Removing matched indices prevents duplicate predictions from claiming the same object.
     unmatched_gt = set(range(len(ground_truth)))
     results = []
-
+    # Higher-confidence predictions get the first chance to claim a matching box.
     predictions = sorted(predictions, key=lambda x: x["confidence"], reverse=True)
 
     for prediction in predictions:
@@ -154,36 +161,42 @@ def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
             gt = ground_truth[best_gt]
             unmatched_gt.remove(best_gt)
 
-            results.append({
-                "outcome": "TP",
-                "class_id": prediction["class_id"],
-                "class_name": prediction["class_name"],
-                "confidence": prediction["confidence"],
-                "iou": best_iou,
-                "ground_truth": gt,
-            })
+            results.append(
+                {
+                    "outcome": "TP",
+                    "class_id": prediction["class_id"],
+                    "class_name": prediction["class_name"],
+                    "confidence": prediction["confidence"],
+                    "iou": best_iou,
+                    "ground_truth": gt,
+                }
+            )
 
         else:
-            results.append({
-                "outcome": "FP",
-                "class_id": prediction["class_id"],
-                "class_name": prediction["class_name"],
-                "confidence": prediction["confidence"],
-                "iou": best_iou,
-                "ground_truth": None,
-            })
+            results.append(
+                {
+                    "outcome": "FP",
+                    "class_id": prediction["class_id"],
+                    "class_name": prediction["class_name"],
+                    "confidence": prediction["confidence"],
+                    "iou": best_iou,
+                    "ground_truth": None,
+                }
+            )
 
     for gt_index in sorted(unmatched_gt):
         gt = ground_truth[gt_index]
 
-        results.append({
-            "outcome": "FN",
-            "class_id": gt["class_id"],
-            "class_name": gt["class_name"],
-            "confidence": None,
-            "iou": None,
-            "ground_truth": gt,
-        })
+        results.append(
+            {
+                "outcome": "FN",
+                "class_id": gt["class_id"],
+                "class_name": gt["class_name"],
+                "confidence": None,
+                "iou": None,
+                "ground_truth": gt,
+            }
+        )
 
     return results
 
@@ -192,12 +205,12 @@ def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
 # Calculate metrics
 # ============================================================
 
+
 def summarize(results):
     """Calculate TP, FP, FN, precision, recall, F1 and mean matched IoU."""
     tp = sum(r["outcome"] == "TP" for r in results)
     fp = sum(r["outcome"] == "FP" for r in results)
     fn = sum(r["outcome"] == "FN" for r in results)
-
     precision = tp / (tp + fp) if tp + fp else None
     recall = tp / (tp + fn) if tp + fn else None
 
@@ -211,15 +224,7 @@ def summarize(results):
     matched_ious = [r["iou"] for r in results if r["outcome"] == "TP"]
     mean_iou = statistics.mean(matched_ious) if matched_ious else None
 
-    return {
-        "tp": tp,
-        "fp": fp,
-        "fn": fn,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
-        "mean_tp_iou": mean_iou,
-    }
+    return {"tp": tp, "fp": fp, "fn": fn, "precision": precision, "recall": recall, "f1": f1, "mean_tp_iou": mean_iou}
 
 
 def load_timing(path):
@@ -255,51 +260,45 @@ def load_timing(path):
 # Evaluate a complete run
 # ============================================================
 
+
 def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_CONFIG, overwrite=False):
     """Evaluate one completed experiment run."""
 
     run = Path(run_directory)
-
     gt_path = run / "ground_truth" / "annotations.csv"
     prediction_path = run / "predictions" / "predictions.csv"
     timing_path = run / "timing" / "inference.csv"
     metadata_path = run / "run_metadata.json"
-
     required_files = [gt_path, prediction_path, timing_path, metadata_path]
 
     for path in required_files:
         if not path.is_file():
             raise FileNotFoundError(f"Required file not found: {path}")
 
+    # Evaluate every recorded frame, including frames with no detections or annotations.
     frame_paths = sorted((run / "frames").glob("frame_*.png"))
 
     if not frame_paths:
         raise ValueError("No recorded frames found.")
 
     frame_ids = [int(path.stem.split("_")[-1]) for path in frame_paths]
-
     image_width, image_height = load_camera_size(camera_config)
     ground_truth = load_ground_truth(gt_path, image_width, image_height)
     predictions = load_predictions(prediction_path)
-
     all_results = []
 
     for frame_id in frame_ids:
-        frame_results = match_frame(
-            ground_truth.get(frame_id, []),
-            predictions.get(frame_id, []),
-            iou_threshold,
-        )
+        frame_results = match_frame(ground_truth.get(frame_id, []), predictions.get(frame_id, []), iou_threshold)
 
         for result in frame_results:
             result["frame_id"] = frame_id
             all_results.append(result)
 
     metrics = summarize(all_results)
-
     gt_count = sum(len(boxes) for boxes in ground_truth.values())
     prediction_count = sum(len(boxes) for boxes in predictions.values())
 
+    # Every input box must be counted once; mismatches can reveal missing frame records.
     if metrics["tp"] + metrics["fn"] != gt_count:
         raise RuntimeError("Ground-truth count check failed.")
 
@@ -312,11 +311,7 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
     for class_id in sorted({r["class_id"] for r in all_results}):
         class_results = [r for r in all_results if r["class_id"] == class_id]
         class_metrics = summarize(class_results)
-
-        per_class[str(class_id)] = {
-            "class_name": class_results[0]["class_name"],
-            **class_metrics,
-        }
+        per_class[str(class_id)] = {"class_name": class_results[0]["class_name"], **class_metrics}
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     evaluation_commit, evaluation_dirty = git_state(ROOT)
@@ -362,15 +357,17 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
         for result in all_results:
             gt = result["ground_truth"]
 
-            writer.writerow({
-                "frame_id": result["frame_id"],
-                "class_id": result["class_id"],
-                "class_name": result["class_name"],
-                "outcome": result["outcome"],
-                "confidence": "" if result["confidence"] is None else result["confidence"],
-                "iou": "" if result["iou"] is None else result["iou"],
-                "gt_model_name": "" if gt is None else gt["model_name"],
-            })
+            writer.writerow(
+                {
+                    "frame_id": result["frame_id"],
+                    "class_id": result["class_id"],
+                    "class_name": result["class_name"],
+                    "outcome": result["outcome"],
+                    "confidence": "" if result["confidence"] is None else result["confidence"],
+                    "iou": "" if result["iou"] is None else result["iou"],
+                    "gt_model_name": "" if gt is None else gt["model_name"],
+                }
+            )
 
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
@@ -392,6 +389,7 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
 # Command-line interface
 # ============================================================
 
+
 def main():
     parser = argparse.ArgumentParser(description="Evaluate one completed experiment run.")
     parser.add_argument("run_directory")
@@ -402,10 +400,7 @@ def main():
     args = parser.parse_args()
 
     evaluate_run(
-        args.run_directory,
-        iou_threshold=args.iou_threshold,
-        camera_config=args.camera_config,
-        overwrite=args.overwrite,
+        args.run_directory, iou_threshold=args.iou_threshold, camera_config=args.camera_config, overwrite=args.overwrite
     )
 
 

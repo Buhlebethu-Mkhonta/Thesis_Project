@@ -1,15 +1,21 @@
 """Central configuration values for the emergency-landing flight sequence."""
 
+# ============================================================
+# Imports
+# ============================================================
 from dataclasses import dataclass
 
 
+# ============================================================
+# Flight heights, timeouts, and logging settings
+# ============================================================
 @dataclass
 class FlightConfig:
     """Collect target, timeout, stabilization, and logging flight settings."""
 
     # Height the drone should reach, in metres.
     target_altitude: float = 20
-    
+
     # How close the drone must be to the target height, in metres.
     altitude_tolerance: float = 0.5
 
@@ -25,5 +31,5 @@ class FlightConfig:
     # Time between saved flight records.
     log_interval: float = 0.05
 
-    #Lowest altitude used for detector evaluation
+    # Lowest altitude used for detector evaluation
     evaluation_min_altitude: float = 5.0

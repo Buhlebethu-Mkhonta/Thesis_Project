@@ -1,18 +1,15 @@
-#=====================================
-#Shared pytest configuration for the project test suite
-#=====================================
 """Shared pytest configuration for the project test suite."""
 
-#=====================================
-#Imports
-#=====================================
+# ============================================================
+# Imports
+# ============================================================
 import sys
 from pathlib import Path
 
 
-#=====================================
-#Make project packages available to the tests
-#=====================================
+# ============================================================
+# Make project packages available to the tests
+# ============================================================
 # Add the repository root so tests can import the project packages.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 

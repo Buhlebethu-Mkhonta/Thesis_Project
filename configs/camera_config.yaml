@@ -1,40 +1,40 @@
-#=====================================
-#Camera identity and calibration
-#=====================================
+# ============================================================
+# Camera identity and calibration
+# ============================================================
 camera:
   name: x500_mono_cam_down
   type: monocular_rgb
 
-  #=====================================
-  #Saved image size in pixels
-  #=====================================
+  # ============================================================
+  # Saved image size in pixels
+  # ============================================================
   # Postprocessing uses these pixel dimensions when projecting mesh points
   # and normalizing boxes into YOLO coordinates.
   resolution:
     width: 640
     height: 480
 
-  #=====================================
-  #Horizontal viewing angle
-  #=====================================
+  # ============================================================
+  # Horizontal viewing angle
+  # ============================================================
   # The ground-truth generator converts this angle to radians and uses it
   # with the image width to calculate the focal length.
   field_of_view:
     horizontal_degrees: 90.0
     basis: camera_intrinsics
 
-  #=====================================
-  #Camera mounting direction and frame
-  #=====================================
+  # ============================================================
+  # Camera mounting direction and frame
+  # ============================================================
   # These fields describe the mount. The CameraPose class contains the
   # actual fixed mounting transform used during projection.
   orientation:
     mounting: downward_facing
     frame: camera_link
 
-  #=====================================
-  #Lens distortion model and coefficients
-  #=====================================
+  # ============================================================
+  # Lens distortion model and coefficients
+  # ============================================================
   # These recorded coefficients describe a lens with no distortion.
   # The current ground-truth projection uses a pinhole camera model.
   distortion:
@@ -46,9 +46,9 @@ camera:
       d4: 0.0
       d5: 0.0
 
-  #=====================================
-  #Focal lengths and image centre in pixels
-  #=====================================
+  # ============================================================
+  # Focal lengths and image centre in pixels
+  # ============================================================
   # These values retain the measured calibration. Current postprocessing
   # constructs its projection matrix from resolution and field of view.
   intrinsics:
@@ -57,9 +57,9 @@ camera:
     cx: 320.0
     cy: 240.0
 
-  #=====================================
-  #Gazebo camera topics and observed publication rate
-  #=====================================
+  # ============================================================
+  # Gazebo camera topics and observed publication rate
+  # ============================================================
   # Replace the world placeholder with the selected Gazebo world name
   # when interpreting these recorded topic templates.
   image_topic: /world/{world}/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image
