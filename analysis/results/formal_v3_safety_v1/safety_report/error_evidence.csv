@@ -1,0 +1,6 @@
+run_id,outcome,first_unsafe_frame_id,triggering_prediction_count,triggering_fp_count,triggering_predictions_json,triggering_matches_json,designated_blocker_match_count,designated_blocker_tp_count,designated_blocker_fn_count,designated_blocker_tp_frame_ids,evidence_interpretation
+formal_v3_low_light_medium_clear_seed_1002_a01,FP,29,1,1,"[{""class_id"":""0"",""class_name"":""person"",""confidence"":""0.35587796568870544"",""frame_id"":""29"",""sim_time_nanosec"":""150000000"",""sim_time_sec"":""91"",""x1"":""274.61920166015625"",""x2"":""285.1813049316406"",""y1"":""406.1356201171875"",""y2"":""421.75201416015625""}]","[{""class_id"":""0"",""class_name"":""person"",""confidence"":""0.35587796568870544"",""frame_id"":""29"",""gt_model_name"":"""",""iou"":""0.0"",""outcome"":""FP""}]",0,0,0,[],unsafe_trigger_includes_unmatched_false_positive
+formal_v3_reduced_visibility_high_blocked_seed_1002_a01,FN,,0,0,[],[],40,0,40,[],designated_blocker_never_matched
+formal_v3_reduced_visibility_high_blocked_seed_1003_a01,FN,,0,0,[],[],41,0,41,[],designated_blocker_never_matched
+formal_v3_reduced_visibilty_low_blocked_seed_1001_a01,FN,,0,0,[],[],19,0,19,[],designated_blocker_never_matched
+formal_v3_reduced_visibilty_low_blocked_seed_1003_a01,FN,,0,0,[],[],20,0,20,[],designated_blocker_never_matched

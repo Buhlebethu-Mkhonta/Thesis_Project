@@ -1,0 +1,30 @@
+{
+  "created_utc": "2026-10-01T18:39:51.926767+00:00",
+  "report_git": {
+    "commit": "2214a2a92aa34300c04309a1a3f7ee4e2ee03af3",
+    "dirty": false
+  },
+  "source_analysis_git": {
+    "commit": "bf28ef7bb07f95999cc8fb9b67ec248b5abc974d",
+    "dirty": false
+  },
+  "source_analysis_directory": "results/safety_analysis_v1",
+  "results_directory": "results",
+  "prediction_ground_truth_separation": true,
+  "metrics": {
+    "runs": 54,
+    "tp": 23,
+    "tn": 26,
+    "fp": 1,
+    "fn": 4,
+    "accuracy": 0.9074074074074074,
+    "unsafe_recall": 0.8518518518518519,
+    "safe_specificity": 0.9629629629629629,
+    "balanced_accuracy": 0.9074074074074074,
+    "false_safe_rate": 0.14814814814814814,
+    "false_unsafe_rate": 0.037037037037037035
+  },
+  "misclassified_run_count": 5,
+  "input_file_count": 13,
+  "note": "Reporting only; saved safety decisions were not recalculated or changed."
+}

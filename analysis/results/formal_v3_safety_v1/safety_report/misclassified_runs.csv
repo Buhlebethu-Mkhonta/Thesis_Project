@@ -1,0 +1,6 @@
+run_id,outcome,visual_condition,obstacle_density,target_landing_status,true_status,predicted_status,frame_count,detection_count,unsafe_frame_count,first_unsafe_frame_id,first_unsafe_altitude_m
+formal_v3_low_light_medium_clear_seed_1002_a01,FP,low_light,medium,clear,safe,unsafe,29,102,1,29,5.348081779185973
+formal_v3_reduced_visibility_high_blocked_seed_1002_a01,FN,reduced_visibility,high,blocked,unsafe,safe,40,44,0,,
+formal_v3_reduced_visibility_high_blocked_seed_1003_a01,FN,reduced_visibility,high,blocked,unsafe,safe,41,27,0,,
+formal_v3_reduced_visibilty_low_blocked_seed_1001_a01,FN,reduced_visibility,low,blocked,unsafe,safe,19,10,0,,
+formal_v3_reduced_visibilty_low_blocked_seed_1003_a01,FN,reduced_visibility,low,blocked,unsafe,safe,20,3,0,,
