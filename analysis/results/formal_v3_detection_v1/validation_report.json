@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "protocol": "analysis/DETECTION_LATENCY_ANALYSIS_PROTOCOL.md (v1)",
+  "created_utc": "2026-10-13T15:37:44.452127+00:00",
+  "analysis_git": {
+    "commit": "91a4968845700ee8a411f9e9cc1aa3e7ed25c26a",
+    "dirty": true
+  },
+  "environment": {
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "packages": {
+      "numpy": "1.26.4",
+      "scipy": "1.17.1",
+      "pandas": null,
+      "torch": "2.14.0+cpu",
+      "ultralytics": "8.4.138",
+      "onnxruntime": "1.29.0"
+    }
+  },
+  "script_sha256": "0321285765c94271b11d46609afae64895a18d89f382b45608dfd11de5a37586",
+  "master_sha256": "7532d03ef7f8972a54f35a0b209b16a931398a1a78dc7d0569f30448a2879353",
+  "experiment_git_commit": "5a6b87e9b7e0325b5505ffe51e407913d95233bc",
+  "model_sha256": "e390a4db0f809dc6e7d6bb2aae96ef2b662b60c15da5d6982d106338c9cb0661",
+  "configuration_checksums": {
+    "asset_config_sha256": "16306704d1858b14c88244d6356cfe671abfa59d84fcb3da3bd8ce33d9dee0ba",
+    "camera_config_sha256": "51d6396d2b1bc8affe1fa34780069b5247f3372ab28f25a2fee6b9a1b1f5ccd0",
+    "experiment_config_sha256": "70cfc7463115ce9f606e6da5e91990c4ed28e910f9137570eaa6dfb2bb037979",
+    "taxonomy_sha256": "e2747287422ff082b985f242744618912910b86f0ea342e64096b66051aa6bd8"
+  },
+  "run_count": 54,
+  "condition_count": 18,
+  "seeds_per_condition": [
+    1001,
+    1002,
+    1003
+  ],
+  "evaluated_frames": 1551,
+  "ground_truth_boxes": 7841,
+  "prediction_boxes": 4239,
+  "match_rows": 8647,
+  "warmup_passed_runs": 8,
+  "warmup_failed_runs": 46,
+  "manifest_files": 2145,
+  "quality_gates": {
+    "existing_structural_validator": "PASS (54/54)",
+    "experimental_condition_coverage": "PASS (18 conditions, 3 seeds each)",
+    "metadata_and_evaluation_consistency": "PASS",
+    "frame_and_timestamp_alignment": "PASS",
+    "match_and_input_count_reconciliation": "PASS",
+    "altitude_band_assignment": "PASS",
+    "source_file_hashes": "PASS"
+  },
+  "notes": [
+    "Undefined metrics remain empty in run_metrics.csv and are not replaced with zero.",
+    "Source matching results are retained; no detection rematching performed.",
+    "Run is the independent experimental unit; frames are repeated measurements.",
+    "Only data preparation is complete. Descriptive analyses, AP/mAP and figures are separate protocol stages.",
+    "Analysis Git dirty=true is recorded as provenance, not a failed experiment gate."
+  ],
+  "derived_output_sha256": {
+    "frame_metrics.csv": "a504291156fb2b375b980ece0438bc17135f2733422b4f1c8f0f2024d15e2fd0",
+    "detection_matches.csv": "832cd60c002b76d35319960dfb46ad8374dcd8a58f12836423bd22ff7f88190f",
+    "input_manifest.csv": "8c4d3921491fa08dc67bf6db101a2092c8b1d5625985c7a628a45531b1227a45"
+  }
+}
