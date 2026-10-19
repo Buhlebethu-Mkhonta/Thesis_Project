@@ -21,6 +21,7 @@ requires-python = ">=3.12,<3.13"
 # Libraries required by the project
 # ============================================================
 dependencies = [
+    "matplotlib>=3.11.1",
     # NumPy supplies array operations; this constraint keeps its major
     # version below 2 for the configured project environment.
     "numpy<2",
@@ -30,10 +31,13 @@ dependencies = [
     # OpenCV writes camera frames and draws saved comparison images.
     "opencv-python>=4.11.0.86",
     # PyYAML reads the shared camera, asset, and class configuration files.
+    "pandas>=3.0.6",
     "pyyaml>=6.0.3",
     # SciPy provides rotations and quaternion interpolation for camera poses.
+    "scikit-learn>=1.9.1",
     "scipy>=1.12.0",
     # PyTorch and torchvision support the detector's machine-learning runtime.
+    "seaborn>=0.13.2",
     "torch>=2.14.0",
     "torchvision>=0.29.0",
     # Trimesh loads obstacle meshes and builds the hulls used for projection.
@@ -49,6 +53,8 @@ dependencies = [
 # Development tools are grouped separately from packages needed to run
 # the experiment and postprocessing code.
 dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.1.6",
     "pytest>=9.1.1",
 ]
 
