@@ -1,0 +1,35 @@
+{
+  "evaluation": "formal_v3_offline_ap",
+  "timestamp_utc": "2026-10-19T15:38:10.362376+00:00",
+  "model": {
+    "path": "/home/buhle/Thesis-Project/models/yolo/yolo26n_final.pt",
+    "sha256": "e390a4db0f809dc6e7d6bb2aae96ef2b662b60c15da5d6982d106338c9cb0661"
+  },
+  "dataset": {
+    "yaml": "/home/buhle/Thesis-Project/analysis/results/offline_ap_dataset_v1/data.yaml",
+    "images": 1551,
+    "annotations": 7841,
+    "person_annotations": 4431,
+    "vehicle_annotations": 3410
+  },
+  "configuration": {
+    "imgsz": 640,
+    "batch": 1,
+    "device": "cpu",
+    "conf": 0.001,
+    "iou": 0.7,
+    "max_det": 300,
+    "augment": false,
+    "workers": 0
+  },
+  "software": {
+    "python": "3.12.3",
+    "pytorch": "2.14.0+cpu",
+    "ultralytics": "8.4.138"
+  },
+  "results": {
+    "mAP50": 0.4777864505240331,
+    "mAP50_95": 0.3139143921372557
+  },
+  "elapsed_seconds": 237.76330889799965
+}

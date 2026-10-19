@@ -236,3 +236,6 @@ simulations/models/vehicle/*
 
 # Results
 /results/
+
+/analysis/results/offline_ap_dataset_v1/
+/analysis/results/notebooks
