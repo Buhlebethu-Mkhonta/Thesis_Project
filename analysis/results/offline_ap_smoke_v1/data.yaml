@@ -1,6 +1,0 @@
-path: /home/buhle/Thesis-Project/analysis/results/offline_ap_smoke_v1
-train: images/val
-val: images/val
-names:
-  0: person
-  1: vehicle
