@@ -1,0 +1,7 @@
+visual_condition,landing_status,valid_runs,mean,std,median,minimum,maximum,q25,q75,iqr
+low_light,blocked,9,56.88,7.43,57.34,42.5,66.33,51.61,63.18,11.56
+low_light,clear,9,67.59,8.85,67.86,56.4,85.71,63.19,70.45,7.26
+nominal,blocked,9,60.16,9.89,63.77,38.64,68.79,56.98,67.59,10.62
+nominal,clear,9,68.62,11.67,67.78,52.14,89.71,63.01,72.34,9.33
+reduced_visibility,blocked,9,11.08,6.22,9.82,2.22,20.83,8.1,13.97,5.87
+reduced_visibility,clear,9,9.64,7.73,8.77,0.0,22.34,3.03,14.57,11.54

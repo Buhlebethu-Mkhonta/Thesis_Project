@@ -1,0 +1,16 @@
+{
+  "analysis": "Phase H - Final Condition Comparisons",
+  "source_file": "analysis/results/formal_v3_detection_v1/run_metrics.csv",
+  "source_sha256": "7532d03ef7f8972a54f35a0b209b16a931398a1a78dc7d0569f30448a2879353",
+  "experimental_runs": 54,
+  "aggregation_methods": [
+    "mean_run_level",
+    "micro_aggregated"
+  ],
+  "reporting_groups": [
+    "landing_status",
+    "visual_condition_x_landing_status"
+  ],
+  "python_version": "3.12.3",
+  "pandas_version": "3.0.6"
+}
