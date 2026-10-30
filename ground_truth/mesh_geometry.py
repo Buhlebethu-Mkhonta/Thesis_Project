@@ -1,8 +1,5 @@
 """Load compact mesh geometry for simulator-derived ground truth."""
 
-# ============================================================
-# Imports
-# ============================================================
 from functools import lru_cache
 from pathlib import Path
 
@@ -10,15 +7,10 @@ import numpy as np
 import trimesh
 
 
-# ============================================================
 # File paths and default values
-# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
-# ============================================================
-# Resolve an asset mesh path against the repository root
-# ============================================================
 def resolve_mesh_path(mesh_path):
     """Resolve an asset mesh path against the repository root."""
 
@@ -35,11 +27,7 @@ def resolve_mesh_path(mesh_path):
     return path
 
 
-# ============================================================
-# Load one GLB mesh and return its mesh-local convex-hull vertices
-# ============================================================
-# Reuse hull vertices across frames instead of reloading and rebuilding
-# the same obstacle geometry for every projection.
+# Reuse each mesh hull across frames instead of rebuilding it for every projection.
 @lru_cache(maxsize=None)
 def load_convex_hull_vertices(mesh_path):
     """
@@ -51,7 +39,7 @@ def load_convex_hull_vertices(mesh_path):
 
     path = resolve_mesh_path(mesh_path)
 
-    # --- Load the obstacle mesh and reject empty geometry ---
+    # Load the obstacle mesh and reject empty geometry
     scene = trimesh.load(path, force="scene")
 
     if not isinstance(scene, trimesh.Scene):
@@ -68,7 +56,7 @@ def load_convex_hull_vertices(mesh_path):
     if combined.vertices.size == 0:
         raise ValueError(f"Mesh contains no vertices: {path}")
 
-    # --- Find the outer hull and validate its 3D points ---
+    # Find the outer hull and validate its 3D points
     # The convex hull is the outer envelope of the mesh. Its vertices provide
     # a compact set of points for computing projected image bounds.
     hull = combined.convex_hull

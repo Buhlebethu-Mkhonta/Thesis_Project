@@ -1,8 +1,5 @@
 """Project simulated obstacles into images and save YOLO annotations."""
 
-# ============================================================
-# Imports
-# ============================================================
 from pathlib import Path
 
 import numpy as np
@@ -25,20 +22,14 @@ from .mesh_geometry import load_convex_hull_vertices
 from .object_extractor import ObjectExtractor
 
 
-# ============================================================
 # File paths and default values
-# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GT_ASSET_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "obstacle_assets.yaml"
 
 
-# ============================================================
-# Turn Gazebo obstacle poses into image-space annotations
-# ============================================================
 class GroundTruthGenerator:
     """Turn Gazebo obstacle poses into image-space annotations."""
 
-    # --- Configure camera geometry and simulator obstacle assets ---
     def __init__(
         self,
         image_width=640,
@@ -59,7 +50,7 @@ class GroundTruthGenerator:
 
         self.assets = load_obstacle_assets(asset_config_path)
 
-        # --- Build the camera projection matrix from the field of view ---
+        # Build the camera projection matrix from the field of view
         # Convert the horizontal viewing angle into a focal length in pixels.
         focal_length = self.image_width / (2.0 * np.tan(horizontal_fov / 2.0))
 
@@ -74,13 +65,11 @@ class GroundTruthGenerator:
             dtype=float,
         )
 
-    # --- Update the camera from the current Gazebo vehicle pose ---
     def update_camera_pose(self, position, orientation):
         """Update the camera from the current Gazebo vehicle pose."""
 
         self.camera_pose.update_drone_pose(position, orientation)
 
-    # --- Project one mesh convex hull into an image-aligned bounding box ---
     def generate_object_bbox(self, position, mesh_vertices_local, orientation_rpy=(0.0, 0.0, 0.0)):
         """Project one mesh convex hull into an image-aligned bounding box."""
 
@@ -93,24 +82,23 @@ class GroundTruthGenerator:
         if points_local.ndim != 2 or points_local.shape[1] != 3:
             raise ValueError("mesh_vertices_local must have shape (N, 3).")
 
-        # --- Rotate mesh points and place them in the world ---
+        # Rotate mesh points and place them in the world
         points_world = transform_points(points_local, rotation, position)
 
-        # --- World -> camera optical frame ---
+        # World -> camera optical frame
         points_camera = world_to_camera(
             points_world, self.camera_pose.camera_position_world, self.camera_pose.camera_rotation_world
         )
 
-        # --- Camera -> image ---
+        # Camera -> image
         points_2d = project_points(points_camera, self.camera_matrix)
 
         return bounding_box_from_points(points_2d, self.image_width, self.image_height)
 
-    # --- Return required cached mesh hull vertices for a configured asset ---
     def _mesh_vertices_for_object(self, object_data):
         """Return required cached mesh hull vertices for a configured asset."""
 
-        # --- Find the mesh asset for this obstacle ---
+        # Find the mesh asset for this obstacle
         asset_id = object_data.get("asset_id")
         model_name = object_data.get("name", "<unknown>")
 
@@ -150,7 +138,6 @@ class GroundTruthGenerator:
                 f"mesh path '{mesh_path}': {error}"
             ) from error
 
-    # --- Create one annotation or None when the object is not visible ---
     def generate_annotation(self, object_data):
         """Create one annotation or None when the object is not visible."""
 
@@ -165,7 +152,7 @@ class GroundTruthGenerator:
         orientation_rpy = object_data.get("orientation_rpy", (0.0, 0.0, 0.0))
         mesh_vertices_local = self._mesh_vertices_for_object(object_data)
 
-        # --- Project the obstacle and skip it if no image box is visible ---
+        # Project the obstacle and skip it if no image box is visible
         bbox = self.generate_object_bbox(
             position=object_data["position"], orientation_rpy=orientation_rpy, mesh_vertices_local=mesh_vertices_local
         )
@@ -176,13 +163,16 @@ class GroundTruthGenerator:
 
         return (obstacle.class_id, *bbox_to_yolo(bbox, self.image_width, self.image_height))
 
-    # --- Create annotations for every recognised visible object ---
     def generate_annotations(self, objects):
         """Create annotations for every recognised visible object."""
 
-        return [annotation for obj in objects if (annotation := self.generate_annotation(obj))]
+        annotations = []
+        for object_data in objects:
+            annotation = self.generate_annotation(object_data)
+            if annotation is not None:
+                annotations.append(annotation)
+        return annotations
 
-    # --- Save annotations in YOLO format ---
     def save_annotations(self, annotations, output_path):
         """Save annotations in YOLO format."""
 
@@ -190,14 +180,13 @@ class GroundTruthGenerator:
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # --- Write one class and normalized box per line ---
+        # Write one class and normalized box per line
         with output_path.open("w", encoding="utf-8") as file:
             # Each output line contains the numeric class ID followed by normalized
             # centre x, centre y, width, and height.
             for class_id, x, y, width, height in annotations:
                 file.write(f"{class_id} {x:.6f} {y:.6f} {width:.6f} {height:.6f}\n")
 
-    # --- Print annotations in readable form ---
     def print_annotations(self, annotations):
         """Print annotations in readable form."""
 

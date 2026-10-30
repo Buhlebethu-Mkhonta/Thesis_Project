@@ -1,18 +1,12 @@
 """Explicit settings shared by the detector and run preparation."""
 
-# ============================================================
-# Imports
-# ============================================================
 from dataclasses import dataclass
 
 
-# ============================================================
-# Shared YOLO model settings
-# ============================================================
-# Both run preparation and the detector create this same settings record.
-# Frozen fields prevent values from being reassigned on an existing record.
+# Preparation and runtime share this immutable settings record.
 @dataclass(frozen=True)
 class DetectorConfig:
+    """Frozen inference and warm-up settings shared by preparation and runtime."""
     # Ignore detections with confidence below this value.
     confidence_threshold: float = 0.25
     # Image size passed to YOLO for inference, in pixels.
@@ -22,11 +16,11 @@ class DetectorConfig:
     # Backend name saved with each run for traceability.
     inference_backend: str = "ultralytics_pytorch"
 
-    # Run YOLO 5 times before measuring
+    # Run ten predictions before collecting experimental measurements.
     warmup_count: int = 10
     # Use the last 3 warm-up times to check if YOLO has settled.
     warmup_stability_window: int = 3
-    # Allowe a 20% variation between the last 3 times
+    # Diagnostic limit: (maximum - minimum) / median for the last three times.
     warmup_max_range_fraction: float = 0.20
-    # Always use the same image for YOLO warmup
+    # Use the same input image for every run's warm-up.
     warmup_image: str = "simulations/assets/warmup/warmup_frame.png"

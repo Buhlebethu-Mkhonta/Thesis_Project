@@ -1,22 +1,15 @@
 """Generate the complete frozen 54-world thesis experiment matrix."""
 
-# ============================================================
-# Imports
-# ============================================================
 from experimental_pipeline.scenario import Scenario, VisualCondition, ObstacleDensity, TargetLandingStatus
 from experimental_pipeline.world_generator import generate_world
 
 
-# ============================================================
 # Frozen experiment seeds
-# ============================================================
 SEEDS = (1001, 1002, 1003)
 
 
-# ============================================================
-# Generate and verify the complete scenario matrix
-# ============================================================
 def main():
+    """Write the 54 worlds covering every configured condition and seed."""
     generated = []
 
     # Reuse the same seeds across every condition to make scenario comparisons repeatable.

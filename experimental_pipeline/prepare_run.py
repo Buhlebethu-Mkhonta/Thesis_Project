@@ -1,8 +1,5 @@
 """Prepare one experimental run and save its metadata."""
 
-# ============================================================
-# Imports
-# ============================================================
 import argparse
 from pathlib import Path
 
@@ -13,13 +10,10 @@ from simulations.flight.config import FlightConfig
 from simulations.flight.detector_config import DetectorConfig
 
 
-# ============================================================
-# Prepare run metadata from active settings
-# ============================================================
 def main():
     """Create metadata for one experimental run and save it as JSON."""
 
-    # --- Command-line arguments ---
+    # Command-line arguments
     parser = argparse.ArgumentParser(description="Prepare metadata for one thesis run")
 
     parser.add_argument("--run-id", required=True)
@@ -34,12 +28,12 @@ def main():
 
     args = parser.parse_args()
 
-    # --- Load shared experiment settings ---
+    # Load shared experiment settings
     detector = DetectorConfig()
     flight = FlightConfig()
     placement = ObstaclePlacementGenerator(seed=args.seed, asset_footprints=load_asset_footprints())
 
-    # --- Create run metadata ---
+    # Create run metadata
     metadata = RunMetadata.create(
         run_id=args.run_id,
         scenario_id=args.scenario_id,
@@ -65,7 +59,7 @@ def main():
         camera_config_path="configs/camera_config.yaml",
     )
 
-    # --- Save metadata ---
+    # Save metadata
     output_directory = Path(args.run_directory)
     metadata_path = metadata.save(output_directory)
 

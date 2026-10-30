@@ -1,8 +1,5 @@
 """Generate reproducible obstacle positions for experimental scenarios."""
 
-# ============================================================
-# Imports
-# ============================================================
 from dataclasses import dataclass
 import math
 import random
@@ -11,9 +8,6 @@ from experimental_pipeline.asset_config import load_asset_footprints
 from experimental_pipeline.scenario import Scenario, TargetLandingStatus
 
 
-# ============================================================
-# Obstacle data
-# ============================================================
 @dataclass(frozen=True)
 class ObstaclePlacement:
     """Store an obstacle's asset, footprint radius, and world position."""
@@ -26,13 +20,9 @@ class ObstaclePlacement:
     y: float
 
 
-# ============================================================
-# Reproducible obstacle generation
-# ============================================================
 class ObstaclePlacementGenerator:
     """Generate matching layouts from new instances with the same seed and inputs."""
 
-    # --- Configure assets, random sampling, and landing-zone dimensions ---
     def __init__(
         self,
         seed,
@@ -43,6 +33,7 @@ class ObstaclePlacementGenerator:
         clearance_margin_m=0.5,
         takeoff_exclusion_radius_m=0.9,
     ):
+        """Set a local random seed and placement dimensions, all in metres."""
         # A local generator keeps sampling repeatable without changing global random state.
         self.seed = seed
         self.rng = random.Random(seed)
@@ -56,7 +47,6 @@ class ObstaclePlacementGenerator:
         self.clearance_margin_m = clearance_margin_m
         self.takeoff_exclusion_radius_m = takeoff_exclusion_radius_m
 
-    # --- Build the layout requested by the scenario ---
     def generate(self, scenario: Scenario):
         """Generate a layout, advancing this instance's random sequence."""
         placements = []
@@ -77,7 +67,6 @@ class ObstaclePlacementGenerator:
 
         return placements
 
-    # --- Place an obstacle that overlaps the landing zone ---
     def _generate_blocking_obstacle(self, obstacle_id, asset_id, footprint_radius_m):
         """Place a landing-zone blocker without obstructing the drone takeoff area."""
 
@@ -107,7 +96,6 @@ class ObstaclePlacementGenerator:
             y,
         )
 
-    # --- Place an obstacle outside the landing zone and safety margin ---
     def _generate_clear_position(self, obstacle_id, asset_id, footprint_radius_m):
         """Sample until the entire obstacle footprint clears the protected zone."""
         # The observation area is centered at the landing-zone origin, (0, 0).

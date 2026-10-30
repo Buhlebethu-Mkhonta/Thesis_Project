@@ -1,8 +1,5 @@
 """Build Gazebo SDF worlds from scenario settings and obstacle assets."""
 
-# ============================================================
-# Imports
-# ============================================================
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -11,9 +8,7 @@ from experimental_pipeline.obstacle_placement import ObstaclePlacementGenerator
 from experimental_pipeline.visual_conditions import apply_visual_condition
 
 
-# ============================================================
 # File paths and default values
-# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BASE_WORLD = REPOSITORY_ROOT / "simulations" / "worlds" / "base_experiment.sdf"
 DEFAULT_OUTPUT_DIRECTORY = REPOSITORY_ROOT / "simulations" / "worlds"
@@ -23,23 +18,20 @@ DEFAULT_OUTPUT_DIRECTORY = REPOSITORY_ROOT / "simulations" / "worlds"
 GENERATED_MODEL_PREFIX = "generated_obstacle_"
 
 
-# ============================================================
-# Create an SDF model element for one static obstacle mesh
-# ============================================================
 def _build_model_element(obstacle_id, asset_id, asset, x, y):
     """Create an SDF model element for one static obstacle mesh."""
 
-    # --- Preserve obstacle asset identity in the model name ---
+    # Preserve obstacle asset identity in the model name
     # Include both the source asset and the instance ID. Ground-truth code
     # uses the name to recover the exact mesh that was placed.
     model_name = f"{GENERATED_MODEL_PREFIX}{asset_id}_{obstacle_id}"
     model = ET.Element("model", {"name": model_name})
 
-    # --- Link ---
+    # Link
     # An SDF link holds the visible shape and collision shape of this model.
     link = ET.SubElement(model, "link", {"name": "link"})
 
-    # --- Visual geometry ---
+    # Visual geometry
     visual = ET.SubElement(link, "visual", {"name": "visual"})
 
     # Build the nested visual -> geometry -> mesh -> uri elements expected
@@ -53,7 +45,7 @@ def _build_model_element(obstacle_id, asset_id, asset, x, y):
     # This is the resource layout used by these experiment worlds.
     visual_uri.text = f"../{mesh_path.relative_to('simulations')}"
 
-    # --- Collision geometry ---
+    # Collision geometry
     collision = ET.SubElement(link, "collision", {"name": "collision"})
     collision_geometry = ET.SubElement(collision, "geometry")
     collision_mesh = ET.SubElement(collision_geometry, "mesh")
@@ -63,14 +55,14 @@ def _build_model_element(obstacle_id, asset_id, asset, x, y):
     # the same obstacle shape.
     collision_uri.text = visual_uri.text
 
-    # --- Obstacle pose ---
+    # Obstacle pose
     pose = ET.SubElement(model, "pose")
 
     # SDF pose values are x, y, z, roll, pitch, yaw. The sampled x/y locate
     # the obstacle; calibrated height and rotation place its mesh on the ground.
     pose.text = f"{x} {y} {asset['z_m']} {asset['roll']} {asset['pitch']} {asset['yaw']}"
 
-    # --- Static-object settings ---
+    # Static-object settings
     static = ET.SubElement(model, "static")
 
     # Static obstacles stay fixed instead of moving under the physics engine.
@@ -83,9 +75,6 @@ def _build_model_element(obstacle_id, asset_id, asset, x, y):
     return model
 
 
-# ============================================================
-# Generate and save a deterministic SDF world for one scenario and seed
-# ============================================================
 def generate_world(scenario, seed, output_path=None, base_world_path=None, asset_config_path=None):
     """Generate and save a deterministic SDF world for one scenario and seed.
 
@@ -96,20 +85,20 @@ def generate_world(scenario, seed, output_path=None, base_world_path=None, asset
     uses a restricted detector taxonomy.
     """
 
-    # --- Load obstacle assets ---
+    # Load obstacle assets
     assets = load_obstacle_assets(asset_config_path)
 
     # Take placement radii from the same catalogue used to build the meshes,
     # so the clearance calculation describes the selected assets.
     asset_footprints = {asset_id: asset["footprint_radius_m"] for asset_id, asset in assets.items()}
 
-    # --- Generate deterministic obstacle placements ---
+    # Generate deterministic obstacle placements
     # Create a fresh random generator for this world. Reusing the same seed
     # and scenario starts from the same random state and reproduces the layout.
     generator = ObstaclePlacementGenerator(seed=seed, asset_footprints=asset_footprints)
     placements = generator.generate(scenario)
 
-    # --- Load base Gazebo world ---
+    # Load base Gazebo world
     base_world_path = Path(base_world_path) if base_world_path is not None else DEFAULT_BASE_WORLD
 
     # Load the complete template and append obstacles to its existing world.
@@ -121,12 +110,12 @@ def generate_world(scenario, seed, output_path=None, base_world_path=None, asset
     if world is None:
         raise ValueError(f"No <world> element found in {base_world_path}")
 
-    # --- Apply the selected visual condition ---
+    # Apply the selected visual condition
     # Visual degradation is applied at world-generation time so the
     # scenario label and the rendered environment cannot diverge.
     apply_visual_condition(world, scenario.visual_condition)
 
-    # --- Add generated obstacle models ---
+    # Add generated obstacle models
     for placement in placements:
         # Look up this placement's mesh calibration before turning it into XML.
         asset = assets[placement.asset_id]
@@ -137,7 +126,7 @@ def generate_world(scenario, seed, output_path=None, base_world_path=None, asset
 
         world.append(model)
 
-    # --- Determine output path ---
+    # Determine output path
     # The default filename includes the scenario and seed. A supplied path
     # lets callers, including tests, choose their own output location.
     if output_path is None:
@@ -150,12 +139,12 @@ def generate_world(scenario, seed, output_path=None, base_world_path=None, asset
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # --- Make Gazebo world name match file name ---
+    # Make Gazebo world name match file name
     # Gazebo uses the internal world name in topic paths. Match the filename
     # stem so launcher arguments and world topics refer to the same world.
     world.set("name", output_path.stem)
 
-    # --- Format and save SDF ---
+    # Format and save SDF
     # Indent the XML for reading, then write the complete document to disk.
     ET.indent(tree, space="  ")
 

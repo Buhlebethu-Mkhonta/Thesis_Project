@@ -38,9 +38,7 @@ import statistics
 import subprocess
 import sys
 
-# -----------------------------------------------------------------------------
 # Paths and dependencies
-# -----------------------------------------------------------------------------
 # Resolve paths relative to this script, not the current terminal directory.
 # Adding ROOT to sys.path lets us reuse the existing, committed run validator
 # without copying or changing its checks.
@@ -52,9 +50,7 @@ from experimental_pipeline.validate_run import validate_run  # noqa: E402
 RESULTS = ROOT / "results"
 OUTPUT = ROOT / "analysis/results/formal_v3_detection_v1"
 MASTER = OUTPUT / "run_metrics.csv"
-# -----------------------------------------------------------------------------
 # Frozen protocol constants: changing these requires a new protocol version.
-# -----------------------------------------------------------------------------
 # This checksum identifies the exact trained model used for all formal runs.
 EXPECTED_MODEL_SHA256 = "e390a4db0f809dc6e7d6bb2aae96ef2b662b60c15da5d6982d106338c9cb0661"
 EXPECTED_SEEDS = {1001, 1002, 1003}
@@ -80,9 +76,6 @@ INPUT_FILES = [
 ]
 
 
-# -----------------------------------------------------------------------------
-# Small I/O and validation helpers
-# -----------------------------------------------------------------------------
 def require(condition, message):
     """Fail immediately when a required quality gate is not satisfied."""
     if not condition:
@@ -108,7 +101,10 @@ def sha256_file(path):
     """Hash file bytes in chunks, so large PNG/SDF files fit in limited RAM."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
+        while True:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                break
             digest.update(chunk)
     return digest.hexdigest()
 
@@ -133,9 +129,9 @@ def one_per_frame(rows, label, run_id):
     """
     result = {}
     for row in rows:
-        fid = int(row["frame_id"])
-        require(fid > 0 and fid not in result, f"{run_id}: duplicate/invalid {label} frame {fid}")
-        result[fid] = row
+        frame_id = int(row["frame_id"])
+        require(frame_id > 0 and frame_id not in result, f"{run_id}: duplicate/invalid {label} frame {frame_id}")
+        result[frame_id] = row
     return result
 
 
@@ -153,25 +149,22 @@ def compatible_metric(recorded, calculated, label):
                 f"Metric mismatch: {label}: {recorded} vs {calculated}")
 
 
-def altitude_band(z):
+def altitude_band(altitude_m):
     """Assign each frame to exactly one of the protocol's altitude intervals.
 
     Lower bounds are inclusive. The 10 m and 15 m boundaries belong to the
     higher band; 20 m is included in the highest band. Values outside the
     evaluated 5–20 m range are errors, not observations to silently discard.
     """
-    if 5.0 <= z < 10.0:
+    if 5.0 <= altitude_m < 10.0:
         return "low_5_to_10m"
-    if 10.0 <= z < 15.0:
+    if 10.0 <= altitude_m < 15.0:
         return "medium_10_to_15m"
-    if 15.0 <= z <= 20.0:
+    if 15.0 <= altitude_m <= 20.0:
         return "high_15_to_20m"
-    raise ValueError(f"Altitude {z!r} m lies outside predefined bands [5, 20]")
+    raise ValueError(f"Altitude {altitude_m!r} m lies outside predefined bands [5, 20]")
 
 
-# -----------------------------------------------------------------------------
-# Reproducibility helpers
-# -----------------------------------------------------------------------------
 def git_state():
     """Record analysis-time Git commit and whether local changes are present.
 
@@ -179,6 +172,7 @@ def git_state():
     the clean experiment Git state required for all 54 original runs.
     """
     def git(*args):
+        """Run a Git query in the project and return its stripped output."""
         return subprocess.run(["git", *args], cwd=ROOT, check=True,
                               capture_output=True, text=True).stdout.strip()
     return {"commit": git("rev-parse", "HEAD"),
@@ -205,9 +199,194 @@ def write_csv_new(path, rows, columns):
         writer.writerows(rows)
 
 
-# -----------------------------------------------------------------------------
-# Main workflow: complete all quality gates before writing any derived files.
-# -----------------------------------------------------------------------------
+def validate_master_row(master, metadata, evaluation, run_id):
+    """Check the master row against original metadata and saved metrics."""
+    # Refuse to continue if a master CSV row disagrees with the original
+    # metadata/summary. We do not repair or replace any source measurements.
+    source_fields = (
+        ("visual_condition", "visual_condition"),
+        ("obstacle_density", "obstacle_density"),
+        ("landing_status", "target_landing_status"),
+        ("seed", "seed"),
+        ("frames", "frames"),
+        ("ground_truth_boxes", "ground_truth_boxes"),
+        ("prediction_boxes", "prediction_boxes"),
+        ("tp", "tp"),
+        ("fp", "fp"),
+        ("fn", "fn"),
+    )
+    for key, source in source_fields:
+        if key in ("visual_condition", "obstacle_density", "landing_status", "seed"):
+            source_value = metadata[source]
+        else:
+            source_value = evaluation[source]
+        require(str(master[key]) == str(source_value), f"{run_id}: master CSV {key} differs from source")
+    for metric in ("precision", "recall", "f1", "mean_tp_iou"):
+        value = master[metric]
+        compatible_metric(None if value == "" else float(value), evaluation[metric], f"{run_id}: master {metric}")
+    for class_id, prefix in (("0", "person"), ("1", "vehicle")):
+        class_metrics = evaluation["per_class"].get(class_id)
+        require(class_metrics is not None and class_metrics["class_name"] == prefix, f"{run_id}: missing/wrong class {prefix}")
+        for metric in ("precision", "recall"):
+            value = master[f"{prefix}_{metric}"]
+            compatible_metric(None if value == "" else float(value), class_metrics[metric], f"{run_id}: {prefix} {metric}")
+    compatible_metric(float(master["median_inference_ms"]),
+                      evaluation["timing"]["inference_time_ms"]["median"], f"{run_id}: latency")
+    compatible_metric(float(master["median_inference_fps"]),
+                      evaluation["timing"]["inference_throughput_fps"]["median"], f"{run_id}: fps")
+
+
+def prepare_frame_tables(run, metadata, evaluation):
+    """Validate frame-level evidence and return derived rows plus source counts.
+
+    Saved TP/FP/FN outcomes are checked and copied, never recomputed. This
+    function reads source files but does not write any output.
+    """
+    run_id = run.name
+    frame_rows = []
+    match_rows = []
+    # FRAME ALIGNMENT: one inference row and one aligned vehicle pose per
+    # recorded camera frame. Both must share the same simulation timestamp.
+    alignment = one_per_frame(read_csv(run / "ground_truth/alignment.csv"), "alignment", run_id)
+    inference = one_per_frame(read_csv(run / "timing/inference.csv"), "inference", run_id)
+    annotations = read_csv(run / "ground_truth/annotations.csv")
+    predictions = read_csv(run / "predictions/predictions.csv")
+    matches = read_csv(run / "evaluation/matches.csv")
+    frame_ids = set(inference)
+    require(set(alignment) == frame_ids, f"{run_id}: alignment/inference frame set differs")
+    require(len(inference) == evaluation["frames"], f"{run_id}: inference/evaluation frame count mismatch")
+    for frame_id in frame_ids:
+        require(stamp(inference[frame_id]) == stamp(alignment[frame_id]),
+                f"{run_id}: alignment/inference timestamp differs at frame {frame_id}")
+
+    # Prepare independent counts from raw GT/prediction files and from
+    # the SAVED evaluator matches. Comparing them catches omissions without
+    # rerunning the detection matching algorithm or changing its rules.
+    gt_by_frame, pred_by_frame, matches_by_frame = Counter(), Counter(), defaultdict(Counter)
+    gt_by_class, pred_by_class, match_by_class = Counter(), Counter(), defaultdict(Counter)
+    # Preserve instance identity: each GT object occurrence must appear
+    # once in the evaluator as either TP or FN (not both, not twice).
+    gt_names, matched_gt_names = Counter(), Counter()
+    tp_ious = []
+    # GT and prediction files may contain multiple objects for the same
+    # frame. Confirm that each object belongs to a valid frame and that
+    # its timestamp matches that frame's inference timestamp exactly.
+    for label, rows in (("ground truth", annotations), ("prediction", predictions)):
+        for row in rows:
+            frame_id = int(row["frame_id"])
+            require(frame_id in frame_ids and stamp(row) == stamp(inference[frame_id]),
+                    f"{run_id}: invalid {label} frame/time at {frame_id}")
+            class_id = int(row["class_id"])
+            require(class_id in (0, 1), f"{run_id}: unsupported class ID {class_id}")
+            require(row["class_name"] == ("person" if class_id == 0 else "vehicle"),
+                    f"{run_id}: invalid class name")
+            if label == "ground truth":
+                gt_by_frame[frame_id] += 1
+                gt_by_class[class_id] += 1
+                gt_names[(frame_id, class_id, row["model_name"])] += 1
+            else:
+                pred_by_frame[frame_id] += 1
+                pred_by_class[class_id] += 1
+    # Match rows encode the frozen evaluator's TP/FP/FN decisions. Attach
+    # condition and altitude metadata so later notebooks can group them,
+    # but NEVER compute a new IoU match or reclassify an outcome here.
+    for row in matches:
+        frame_id = int(row["frame_id"])
+        require(frame_id in frame_ids, f"{run_id}: match references unknown frame {frame_id}")
+        class_id = int(row["class_id"])
+        outcome = row["outcome"]
+        require(class_id in (0, 1) and outcome in ("TP", "FP", "FN"), f"{run_id}: invalid match")
+        require(row["class_name"] == ("person" if class_id == 0 else "vehicle"), f"{run_id}: match class-name mismatch")
+        matches_by_frame[frame_id][outcome] += 1
+        match_by_class[class_id][outcome] += 1
+        if outcome in ("TP", "FN"):
+            require(bool(row["gt_model_name"]), f"{run_id}: missing GT name for {outcome}")
+            matched_gt_names[(frame_id, class_id, row["gt_model_name"])] += 1
+        # A true positive must meet the experiment's IoU >= 0.50 rule.
+        if outcome == "TP":
+            value = float(row["iou"])
+            require(0.5 <= value <= 1.0, f"{run_id}: TP IoU below matching threshold")
+            tp_ious.append(value)
+        if outcome in ("TP", "FP"):
+            confidence = float(row["confidence"])
+            require(0 <= confidence <= 1, f"{run_id}: invalid prediction confidence")
+        altitude_m = float(alignment[frame_id]["vehicle_z"])
+        # Keep one row per evaluated object outcome. Frames with zero
+        # detections still appear in frame_metrics.csv below.
+        enriched = {
+            "run_id": run_id, "frame_id": frame_id, "visual_condition": metadata["visual_condition"],
+            "obstacle_density": metadata["obstacle_density"], "landing_status": metadata["target_landing_status"],
+            "seed": metadata["seed"], "vehicle_altitude_m": altitude_m, "altitude_band": altitude_band(altitude_m),
+            "class_id": class_id, "class_name": row["class_name"], "outcome": outcome,
+            "confidence": row["confidence"], "iou": row["iou"],
+            "gt_model_name": row["gt_model_name"]
+        }
+        match_rows.append(enriched)
+    # PER-FRAME RECONCILIATION: TP + FN must equal ground truth count;
+    # TP + FP must equal prediction count. This runs for EACH frame,
+    # including valid frames where YOLO made no predictions at all.
+    require(gt_names == matched_gt_names, f"{run_id}: TP/FN GT model identities do not reconcile")
+    for frame_id in sorted(frame_ids):
+        counts = matches_by_frame[frame_id]
+        require(counts["TP"] + counts["FN"] == gt_by_frame[frame_id], f"{run_id}: ground truth/matches disagree for frame {frame_id}")
+        require(counts["TP"] + counts["FP"] == pred_by_frame[frame_id], f"{run_id}: predictions/matches disagree for frame {frame_id}")
+        # Timing rows measure MODEL INFERENCE only, not camera, ROS 2,
+        # communications, landing control or complete end-to-end latency.
+        timing = inference[frame_id]
+        require(int(timing["detection_count"]) == pred_by_frame[frame_id], f"{run_id}: inference count mismatch frame {frame_id}")
+        ms = float(timing["inference_time_ms"])
+        fps = float(timing["inference_throughput_fps"])
+        require(math.isfinite(ms) and ms > 0 and math.isfinite(fps) and fps > 0,
+                f"{run_id}: invalid frame timing")
+        altitude_m = float(alignment[frame_id]["vehicle_z"])
+        # This is a repeated frame-level observation within a run,
+        # NOT an additional independent experimental repetition.
+        frame_rows.append({
+            "run_id": run_id, "frame_id": frame_id, "sim_time_sec": timing["sim_time_sec"],
+            "sim_time_nanosec": timing["sim_time_nanosec"],
+            "visual_condition": metadata["visual_condition"], "obstacle_density": metadata["obstacle_density"],
+            "landing_status": metadata["target_landing_status"], "seed": metadata["seed"],
+            "vehicle_altitude_m": altitude_m, "altitude_band": altitude_band(altitude_m),
+            "ground_truth_boxes": gt_by_frame[frame_id], "prediction_boxes": pred_by_frame[frame_id],
+            "tp": counts["TP"], "fp": counts["FP"], "fn": counts["FN"],
+            "inference_time_ms": ms, "inference_throughput_fps": fps,
+        })
+    # Aggregate matches back to the source's run-level and class-level
+    # summaries, then check saved median latency and throughput. A mismatch
+    # invalidates the run rather than being silently "fixed" here.
+    for outcome in ("TP", "FP", "FN"):
+        require(sum(matches_by_frame[f][outcome] for f in frame_ids) == evaluation[outcome.lower()],
+                f"{run_id}: match count {outcome} disagrees with summary")
+    require(len(annotations) == evaluation["ground_truth_boxes"] and len(predictions) == evaluation["prediction_boxes"],
+            f"{run_id}: input totals disagree with summary")
+    for class_id in (0, 1):
+        per_class = evaluation["per_class"][str(class_id)]
+        require(match_by_class[class_id]["TP"] == per_class["tp"]
+                and match_by_class[class_id]["FP"] == per_class["fp"]
+                and match_by_class[class_id]["FN"] == per_class["fn"],
+                f"{run_id}: per-class match totals disagree")
+        require(match_by_class[class_id]["TP"] + match_by_class[class_id]["FN"] == gt_by_class[class_id],
+                f"{run_id}: ground truth class count mismatch")
+        require(match_by_class[class_id]["TP"] + match_by_class[class_id]["FP"] == pred_by_class[class_id],
+                f"{run_id}: prediction class count mismatch")
+    compatible_metric(evaluation["mean_tp_iou"], statistics.mean(tp_ious) if tp_ious else None,
+                      f"{run_id}: mean TP IoU")
+    compatible_metric(evaluation["timing"]["inference_time_ms"]["median"],
+                      statistics.median(float(row["inference_time_ms"]) for row in inference.values()),
+                      f"{run_id}: median inference latency")
+    compatible_metric(evaluation["timing"]["inference_throughput_fps"]["median"],
+                      statistics.median(float(row["inference_throughput_fps"]) for row in inference.values()),
+                      f"{run_id}: median inference throughput")
+    return {
+        "frame_rows": frame_rows,
+        "match_rows": match_rows,
+        "frame_count": len(frame_ids),
+        "annotation_count": len(annotations),
+        "prediction_count": len(predictions),
+        "match_count": len(matches),
+    }
+
+
 def main():
     """Validate the frozen input dataset and write auditable derived tables."""
 
@@ -239,238 +418,82 @@ def main():
     frame_total, annotation_total, prediction_total, match_total = 0, 0, 0, 0
     print("Checking frozen input data (including the existing structural validator)...")
 
-    # -------------------------------------------------------------------------
     # Repeat all required checks for each of the 54 immutable run directories.
-    # -------------------------------------------------------------------------
-    for i, run in enumerate(runs, 1):
-        rid = run.name
-        for rel in INPUT_FILES:
-            require((run / rel).is_file(), f"{rid}: missing {rel}")
+    for run_number, run in enumerate(runs, 1):
+        run_id = run.name
+        for relative_path in INPUT_FILES:
+            require((run / relative_path).is_file(), f"{run_id}: missing {relative_path}")
 
         # Reuse the committed structural validator. This checks saved frames,
         # uniqueness, simulator pose coverage and per-frame prediction counts.
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture):
             passed = validate_run(run)
-        require(passed, f"{rid}: existing structural validator failed:\n{capture.getvalue()}")
+        require(passed, f"{run_id}: existing structural validator failed:\n{capture.getvalue()}")
 
         # Cross-check the original run metadata, the saved object-detection
         # evaluation, and the already-created master run-level CSV.
-        m = read_json(run / "run_metadata.json")
-        e = read_json(run / "evaluation/summary.json")
-        master = by_id[rid]
-        require(m["run_id"] == e["run_id"] == rid, f"{rid}: run ID mismatch")
-        require(e["experiment_git_commit"] == m["git_commit"], f"{rid}: evaluator experiment commit differs")
-        require(e["experiment_git_dirty"] is False and m["git_dirty"] is False,
-                f"{rid}: run has dirty experiment Git state")
-        require(e["iou_threshold"] == 0.5 and e["confidence_threshold"] == m["confidence_threshold"] == 0.25,
-                f"{rid}: unexpected evaluation threshold")
-        require(m["image_size"] == 640 and m["device"] == "cpu"
-                and m["inference_backend"] == "ultralytics_pytorch", f"{rid}: operational model configuration changed")
-        require(m["model_sha256"] == EXPECTED_MODEL_SHA256 and m["model_path"] == "models/yolo/yolo26n_final.pt",
-                f"{rid}: unexpected frozen model identity")
+        metadata = read_json(run / "run_metadata.json")
+        evaluation = read_json(run / "evaluation/summary.json")
+        master = by_id[run_id]
+        require(metadata["run_id"] == evaluation["run_id"] == run_id, f"{run_id}: run ID mismatch")
+        require(evaluation["experiment_git_commit"] == metadata["git_commit"], f"{run_id}: evaluator experiment commit differs")
+        require(evaluation["experiment_git_dirty"] is False and metadata["git_dirty"] is False,
+                f"{run_id}: run has dirty experiment Git state")
+        require(evaluation["iou_threshold"] == 0.5 and evaluation["confidence_threshold"] == metadata["confidence_threshold"] == 0.25,
+                f"{run_id}: unexpected evaluation threshold")
+        require(metadata["image_size"] == 640 and metadata["device"] == "cpu"
+                and metadata["inference_backend"] == "ultralytics_pytorch", f"{run_id}: operational model configuration changed")
+        require(metadata["model_sha256"] == EXPECTED_MODEL_SHA256 and metadata["model_path"] == "models/yolo/yolo26n_final.pt",
+                f"{run_id}: unexpected frozen model identity")
         # Record configuration identities for a final across-run equality
         # check. Experimental factors change by design; these controls must not.
-        model_hashes.add(m["model_sha256"])
-        commits.add(m["git_commit"])
+        model_hashes.add(metadata["model_sha256"])
+        commits.add(metadata["git_commit"])
         for key in ("experiment_config_sha256", "camera_config_sha256", "taxonomy_sha256", "asset_config_sha256"):
-            constant_hashes[key].add(m[key])
-        require(m["visual_condition"] in EXPECTED_VISUAL and m["obstacle_density"] in EXPECTED_DENSITY
-                and m["target_landing_status"] in EXPECTED_STATUS and int(m["seed"]) in EXPECTED_SEEDS,
-                f"{rid}: unexpected experimental factor")
+            constant_hashes[key].add(metadata[key])
+        require(metadata["visual_condition"] in EXPECTED_VISUAL and metadata["obstacle_density"] in EXPECTED_DENSITY
+                and metadata["target_landing_status"] in EXPECTED_STATUS and int(metadata["seed"]) in EXPECTED_SEEDS,
+                f"{run_id}: unexpected experimental factor")
         # Derive factor values ONLY from metadata. Some filenames spell
         # 'reduced_visibility' incorrectly, so parsing names would be unsafe.
-        coverage[(m["visual_condition"], m["obstacle_density"], m["target_landing_status"])].add(int(m["seed"]))
-        require(type(m["warmup_passed"]) is bool, f"{rid}: warm-up result not recorded")
-        warmup_counts[str(m["warmup_passed"]).lower()] += 1
-        require(m["warmup_stability_fraction"] is not None,
-                f"{rid}: warm-up stability fraction not recorded")
+        condition = (
+            metadata["visual_condition"],
+            metadata["obstacle_density"],
+            metadata["target_landing_status"],
+        )
+        coverage[condition].add(int(metadata["seed"]))
+        require(type(metadata["warmup_passed"]) is bool, f"{run_id}: warm-up result not recorded")
+        warmup_counts[str(metadata["warmup_passed"]).lower()] += 1
+        require(metadata["warmup_stability_fraction"] is not None,
+                f"{run_id}: warm-up stability fraction not recorded")
 
-        # Refuse to continue if a master CSV row disagrees with the original
-        # metadata/summary. We do not repair or replace any source measurements.
-        for key, source in (("visual_condition", "visual_condition"),
-                            ("obstacle_density", "obstacle_density"),
-                            ("landing_status", "target_landing_status"),
-                            ("seed", "seed"), ("frames", "frames"),
-                            ("ground_truth_boxes", "ground_truth_boxes"),
-                            ("prediction_boxes", "prediction_boxes"),
-                            ("tp", "tp"), ("fp", "fp"), ("fn", "fn")):
-            true = m[source] if key in ("visual_condition", "obstacle_density", "landing_status", "seed") else e[source]
-            require(str(master[key]) == str(true), f"{rid}: master CSV {key} differs from source")
-        for metric in ("precision", "recall", "f1", "mean_tp_iou"):
-            value = master[metric]
-            compatible_metric(None if value == "" else float(value), e[metric], f"{rid}: master {metric}")
-        for clsid, prefix in (("0", "person"), ("1", "vehicle")):
-            cls = e["per_class"].get(clsid)
-            require(cls is not None and cls["class_name"] == prefix, f"{rid}: missing/wrong class {prefix}")
-            for metric in ("precision", "recall"):
-                value = master[f"{prefix}_{metric}"]
-                compatible_metric(None if value == "" else float(value), cls[metric], f"{rid}: {prefix} {metric}")
-        compatible_metric(float(master["median_inference_ms"]),
-                          e["timing"]["inference_time_ms"]["median"], f"{rid}: latency")
-        compatible_metric(float(master["median_inference_fps"]),
-                          e["timing"]["inference_throughput_fps"]["median"], f"{rid}: fps")
+        validate_master_row(master, metadata, evaluation, run_id)
 
-        # ---------------------------------------------------------------------
-        # FRAME ALIGNMENT: one inference row and one aligned vehicle pose per
-        # recorded camera frame. Both must share the same simulation timestamp.
-        # ---------------------------------------------------------------------
-        alignment = one_per_frame(read_csv(run / "ground_truth/alignment.csv"), "alignment", rid)
-        inference = one_per_frame(read_csv(run / "timing/inference.csv"), "inference", rid)
-        annotations = read_csv(run / "ground_truth/annotations.csv")
-        predictions = read_csv(run / "predictions/predictions.csv")
-        matches = read_csv(run / "evaluation/matches.csv")
-        frame_ids = set(inference)
-        require(set(alignment) == frame_ids, f"{rid}: alignment/inference frame set differs")
-        require(len(inference) == e["frames"], f"{rid}: inference/evaluation frame count mismatch")
-        for fid in frame_ids:
-            require(stamp(inference[fid]) == stamp(alignment[fid]),
-                    f"{rid}: alignment/inference timestamp differs at frame {fid}")
-
-        # Prepare independent counts from raw GT/prediction files and from
-        # the SAVED evaluator matches. Comparing them catches omissions without
-        # rerunning the detection matching algorithm or changing its rules.
-        gt_by_frame, pred_by_frame, matches_by_frame = Counter(), Counter(), defaultdict(Counter)
-        gt_by_class, pred_by_class, match_by_class = Counter(), Counter(), defaultdict(Counter)
-        # Preserve instance identity: each GT object occurrence must appear
-        # once in the evaluator as either TP or FN (not both, not twice).
-        gt_names, matched_gt_names = Counter(), Counter()
-        tp_ious = []
-        # GT and prediction files may contain multiple objects for the same
-        # frame. Confirm that each object belongs to a valid frame and that
-        # its timestamp matches that frame's inference timestamp exactly.
-        for label, rows in (("ground truth", annotations), ("prediction", predictions)):
-            for row in rows:
-                fid = int(row["frame_id"])
-                require(fid in frame_ids and stamp(row) == stamp(inference[fid]),
-                        f"{rid}: invalid {label} frame/time at {fid}")
-                clsid = int(row["class_id"])
-                require(clsid in (0, 1), f"{rid}: unsupported class ID {clsid}")
-                require(row["class_name"] == ("person" if clsid == 0 else "vehicle"),
-                        f"{rid}: invalid class name")
-                if label == "ground truth":
-                    gt_by_frame[fid] += 1
-                    gt_by_class[clsid] += 1
-                    gt_names[(fid, clsid, row["model_name"])] += 1
-                else:
-                    pred_by_frame[fid] += 1
-                    pred_by_class[clsid] += 1
-        # Match rows encode the frozen evaluator's TP/FP/FN decisions. Attach
-        # condition and altitude metadata so later notebooks can group them,
-        # but NEVER compute a new IoU match or reclassify an outcome here.
-        for row in matches:
-            fid = int(row["frame_id"])
-            require(fid in frame_ids, f"{rid}: match references unknown frame {fid}")
-            clsid = int(row["class_id"])
-            outcome = row["outcome"]
-            require(clsid in (0, 1) and outcome in ("TP", "FP", "FN"), f"{rid}: invalid match")
-            require(row["class_name"] == ("person" if clsid == 0 else "vehicle"), f"{rid}: match class-name mismatch")
-            matches_by_frame[fid][outcome] += 1
-            match_by_class[clsid][outcome] += 1
-            if outcome in ("TP", "FN"):
-                require(bool(row["gt_model_name"]), f"{rid}: missing GT name for {outcome}")
-                matched_gt_names[(fid, clsid, row["gt_model_name"])] += 1
-            # A true positive must meet the experiment's IoU >= 0.50 rule.
-            if outcome == "TP":
-                value = float(row["iou"])
-                require(0.5 <= value <= 1.0, f"{rid}: TP IoU below matching threshold")
-                tp_ious.append(value)
-            if outcome in ("TP", "FP"):
-                conf = float(row["confidence"])
-                require(0 <= conf <= 1, f"{rid}: invalid prediction confidence")
-            z = float(alignment[fid]["vehicle_z"])
-            # Keep one row per evaluated object outcome. Frames with zero
-            # detections still appear in frame_metrics.csv below.
-            enriched = {
-                "run_id": rid, "frame_id": fid, "visual_condition": m["visual_condition"],
-                "obstacle_density": m["obstacle_density"], "landing_status": m["target_landing_status"],
-                "seed": m["seed"], "vehicle_altitude_m": z, "altitude_band": altitude_band(z),
-                "class_id": clsid, "class_name": row["class_name"], "outcome": outcome,
-                "confidence": row["confidence"], "iou": row["iou"],
-                "gt_model_name": row["gt_model_name"]
-            }
-            match_rows.append(enriched)
-        # ---------------------------------------------------------------------
-        # PER-FRAME RECONCILIATION: TP + FN must equal ground truth count;
-        # TP + FP must equal prediction count. This runs for EACH frame,
-        # including valid frames where YOLO made no predictions at all.
-        # ---------------------------------------------------------------------
-        require(gt_names == matched_gt_names, f"{rid}: TP/FN GT model identities do not reconcile")
-        for fid in sorted(frame_ids):
-            c = matches_by_frame[fid]
-            require(c["TP"] + c["FN"] == gt_by_frame[fid], f"{rid}: ground truth/matches disagree for frame {fid}")
-            require(c["TP"] + c["FP"] == pred_by_frame[fid], f"{rid}: predictions/matches disagree for frame {fid}")
-            # Timing rows measure MODEL INFERENCE only, not camera, ROS 2,
-            # communications, landing control or complete end-to-end latency.
-            timing = inference[fid]
-            require(int(timing["detection_count"]) == pred_by_frame[fid], f"{rid}: inference count mismatch frame {fid}")
-            ms = float(timing["inference_time_ms"])
-            fps = float(timing["inference_throughput_fps"])
-            require(math.isfinite(ms) and ms > 0 and math.isfinite(fps) and fps > 0,
-                    f"{rid}: invalid frame timing")
-            z = float(alignment[fid]["vehicle_z"])
-            # This is a repeated frame-level observation within a run,
-            # NOT an additional independent experimental repetition.
-            frame_rows.append({
-                "run_id": rid, "frame_id": fid, "sim_time_sec": timing["sim_time_sec"],
-                "sim_time_nanosec": timing["sim_time_nanosec"],
-                "visual_condition": m["visual_condition"], "obstacle_density": m["obstacle_density"],
-                "landing_status": m["target_landing_status"], "seed": m["seed"],
-                "vehicle_altitude_m": z, "altitude_band": altitude_band(z),
-                "ground_truth_boxes": gt_by_frame[fid], "prediction_boxes": pred_by_frame[fid],
-                "tp": c["TP"], "fp": c["FP"], "fn": c["FN"],
-                "inference_time_ms": ms, "inference_throughput_fps": fps,
-            })
-        # Aggregate matches back to the source's run-level and class-level
-        # summaries, then check saved median latency and throughput. A mismatch
-        # invalidates the run rather than being silently "fixed" here.
-        for outcome in ("TP", "FP", "FN"):
-            require(sum(matches_by_frame[f][outcome] for f in frame_ids) == e[outcome.lower()],
-                    f"{rid}: match count {outcome} disagrees with summary")
-        require(len(annotations) == e["ground_truth_boxes"] and len(predictions) == e["prediction_boxes"],
-                f"{rid}: input totals disagree with summary")
-        for clsid in (0, 1):
-            per_class = e["per_class"][str(clsid)]
-            require(match_by_class[clsid]["TP"] == per_class["tp"]
-                    and match_by_class[clsid]["FP"] == per_class["fp"]
-                    and match_by_class[clsid]["FN"] == per_class["fn"],
-                    f"{rid}: per-class match totals disagree")
-            require(match_by_class[clsid]["TP"] + match_by_class[clsid]["FN"] == gt_by_class[clsid],
-                    f"{rid}: ground truth class count mismatch")
-            require(match_by_class[clsid]["TP"] + match_by_class[clsid]["FP"] == pred_by_class[clsid],
-                    f"{rid}: prediction class count mismatch")
-        compatible_metric(e["mean_tp_iou"], statistics.mean(tp_ious) if tp_ious else None,
-                          f"{rid}: mean TP IoU")
-        compatible_metric(e["timing"]["inference_time_ms"]["median"],
-                          statistics.median(float(row["inference_time_ms"]) for row in inference.values()),
-                          f"{rid}: median inference latency")
-        compatible_metric(e["timing"]["inference_throughput_fps"]["median"],
-                          statistics.median(float(row["inference_throughput_fps"]) for row in inference.values()),
-                          f"{rid}: median inference throughput")
-
-        frame_total += len(frame_ids)
-        annotation_total += len(annotations)
-        prediction_total += len(predictions)
-        match_total += len(matches)
+        tables = prepare_frame_tables(run, metadata, evaluation)
+        frame_rows.extend(tables["frame_rows"])
+        match_rows.extend(tables["match_rows"])
+        frame_total += tables["frame_count"]
+        annotation_total += tables["annotation_count"]
+        prediction_total += tables["prediction_count"]
+        match_total += tables["match_count"]
         # Manifest every input needed for audit/reproduction: JSON/CSV files,
         # the run's SDF world snapshot, and ALL recorded frame images.
         # SHA-256 hashes fingerprint file CONTENT, not just paths or dates.
-        source_paths = [run / rel for rel in INPUT_FILES]
+        source_paths = [run / relative_path for relative_path in INPUT_FILES]
         source_paths.extend(sorted((run / "world").glob("*.sdf")))
         source_paths.extend(sorted((run / "frames").glob("frame_*.png")))
         for path in source_paths:
-            require(path.is_file(), f"{rid}: input missing {path}")
+            require(path.is_file(), f"{run_id}: input missing {path}")
             manifest.append({
-                "run_id": rid, "relative_path": path.relative_to(ROOT).as_posix(),
+                "run_id": run_id, "relative_path": path.relative_to(ROOT).as_posix(),
                 "bytes": path.stat().st_size, "sha256": sha256_file(path)
             })
-        if i % 9 == 0:
-            print(f"  Checked {i}/54 runs")
+        if run_number % 9 == 0:
+            print(f"  Checked {run_number}/54 runs")
 
-    # -------------------------------------------------------------------------
     # DATASET-WIDE GATES: 3 visual conditions × 3 densities × 2 zone statuses;
     # each condition must contain the 3 predefined independent run seeds.
-    # -------------------------------------------------------------------------
     require(len(coverage) == 18, f"Expected 18 exact experimental conditions, found {len(coverage)}")
     require(all(seeds == EXPECTED_SEEDS for seeds in coverage.values()), "Incomplete seed coverage")
     require(len(model_hashes) == 1 and len(commits) == 1 and all(len(v) == 1 for v in constant_hashes.values()),
@@ -522,11 +545,9 @@ def main():
     match_columns = list(match_rows[0])
     manifest.sort(key=lambda row: row["relative_path"])
 
-    # -------------------------------------------------------------------------
     # WRITE OUTPUTS: use exclusive-create mode so existing results remain
     # untouched. Files are written only after all input validations succeed.
     # Each generated CSV is also hashed and referenced by the JSON report.
-    # -------------------------------------------------------------------------
     # No output files are created until all 54 runs have passed all checks.
     write_csv_new(OUTPUT / "frame_metrics.csv", frame_rows, frame_columns)
     write_csv_new(OUTPUT / "detection_matches.csv", match_rows, match_columns)

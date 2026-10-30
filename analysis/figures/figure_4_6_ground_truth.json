@@ -1,0 +1,16 @@
+{
+  "figure": "Figure 4.6",
+  "run_id": "formal_v3_nominal_high_blocked_seed_1001_a01",
+  "frame_id": 1,
+  "source_frame": "/home/buhle/Thesis-Project/results/formal_v3_nominal_high_blocked_seed_1001_a01/frames/frame_000001.png",
+  "source_frame_sha256": "bc1ecae97745f74a6ac361eca730edd6ffde444e6a9c3acabd73b2054aee7e1c",
+  "source_annotations": "/home/buhle/Thesis-Project/results/formal_v3_nominal_high_blocked_seed_1001_a01/ground_truth/annotations.csv",
+  "source_annotations_sha256": "11c2e2e3220f117abc6790822b7ef7a216ae881ace3ac9aeaea3135811940b28",
+  "ground_truth_box_count": 9,
+  "class_names": [
+    "person",
+    "vehicle"
+  ],
+  "overlay": "simulator-derived ground truth only; no YOLO predictions",
+  "output_png": "/home/buhle/Thesis-Project/analysis/figures/figure_4_6_ground_truth.png"
+}

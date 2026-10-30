@@ -1,24 +1,17 @@
 """Apply the experiment's visual conditions to Gazebo SDF worlds."""
 
-# ============================================================
-# Imports
-# ============================================================
 import xml.etree.ElementTree as ET
 
 from experimental_pipeline.scenario import VisualCondition
 
 
-# ============================================================
 # Frozen low-light configuration
-# ============================================================
 LOW_LIGHT_AMBIENT = "0.08 0.08 0.08 1"
 LOW_LIGHT_BACKGROUND = "0.12 0.12 0.12 1"
 LOW_LIGHT_SUN_INTENSITY = "0.25"
 
 
-# ============================================================
 # Frozen reduced-visibility configuration
-# ============================================================
 FOG_MODEL_URI = "model://thesis_fog_grid"
 FOG_POSITIONS = (("nw", -5.0, 5.0), ("ne", 5.0, 5.0), ("sw", -5.0, -5.0), ("se", 5.0, -5.0))
 

@@ -1,17 +1,10 @@
 """Define the controlled conditions that make up an experiment scenario."""
 
-# ============================================================
-# Imports
-# ============================================================
 from dataclasses import dataclass
 from enum import Enum
 
 
-# ============================================================
-# Supported lighting and visibility conditions
-# ============================================================
-# String enums provide named choices in Python while keeping readable
-# values for scenario IDs and saved metadata.
+# String enums provide named choices while preserving readable metadata values.
 class VisualCondition(str, Enum):
     """Enum for visual conditions."""
 
@@ -20,9 +13,6 @@ class VisualCondition(str, Enum):
     LOW_LIGHT = "low_light"
 
 
-# ============================================================
-# Supported obstacle density levels
-# ============================================================
 class ObstacleDensity(str, Enum):
     """Enum for obstacle densities."""
 
@@ -31,9 +21,6 @@ class ObstacleDensity(str, Enum):
     HIGH = "high"
 
 
-# ============================================================
-# Supported landing zone states
-# ============================================================
 class TargetLandingStatus(str, Enum):
     """Enum for target landing statuses."""
 
@@ -41,39 +28,30 @@ class TargetLandingStatus(str, Enum):
     BLOCKED = "blocked"
 
 
-# ============================================================
 # Number of obstacles for each density level
-# ============================================================
 # Translate the density choice into a fixed count so every run with that
 # density requests the same number of obstacles.
 OBSTACLE_COUNTS = {ObstacleDensity.LOW: 3, ObstacleDensity.MEDIUM: 6, ObstacleDensity.HIGH: 9}
 
 
-# ============================================================
-# Settings that define one experiment scenario
-# ============================================================
-# The dataclass creates the constructor and equality comparison. Freezing
-# its fields prevents scenario settings from being reassigned after creation.
+# Frozen dataclass fields prevent a scenario from changing after creation.
 @dataclass(frozen=True)
 class Scenario:
-    """
-    Defines one experimental scenario.
-    It describes the controlled experimental conditions. It does
-    not describe a specific execution of that scenario
+    """Describe controlled conditions, shared by repeated executions of a scenario.
+
+    A separate seed and run ID identify each execution.
     """
 
     visual_condition: VisualCondition
     obstacle_density: ObstacleDensity
     target_landing_status: TargetLandingStatus
 
-    # --- Return the number of obstacles assigned to this density level ---
     @property
     def obstacle_count(self):
         """Return the number of obstacles assigned to this density level."""
         # This property is calculated from the density rather than stored twice.
         return OBSTACLE_COUNTS[self.obstacle_density]
 
-    # --- Returns a unique identifier for the scenario ---
     @property
     def scenario_id(self):
         """Returns a unique identifier for the scenario."""

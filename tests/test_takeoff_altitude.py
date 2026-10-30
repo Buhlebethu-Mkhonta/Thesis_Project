@@ -86,6 +86,33 @@ def readback(value, type_=3):
     return SimpleNamespace(values=[SimpleNamespace(type=type_, double_value=value)])
 
 
+@pytest.mark.parametrize("armed", [True, False])
+@pytest.mark.parametrize("outcome", ["accepted", "rejected", "unavailable", "unfinished"])
+def test_arming_commands_preserve_requested_state_and_service_failures(interface, armed, outcome):
+    """Arm and disarm share transport logic but must send opposite Boolean values."""
+    obj, ros = interface
+    client = obj.arming_client
+    client.wait_for_service.return_value = outcome != "unavailable"
+    response = future(SimpleNamespace(success=outcome == "accepted", result=1))
+    response.done.return_value = outcome != "unfinished"
+    client.call_async.return_value = response
+
+    if armed:
+        accepted = obj.arm()
+    else:
+        accepted = obj.disarm()
+
+    assert accepted is (outcome == "accepted")
+    if outcome == "unavailable":
+        client.call_async.assert_not_called()
+        ros.spin_until_future_complete.assert_not_called()
+    else:
+        assert client.call_async.call_args.args[0].value is armed
+        ros.spin_until_future_complete.assert_called_once_with(obj.node, response)
+    if outcome == "unfinished":
+        response.result.assert_not_called()
+
+
 # ============================================================
 # Test: matching altitude is pulled and confirmed without setting
 # ============================================================

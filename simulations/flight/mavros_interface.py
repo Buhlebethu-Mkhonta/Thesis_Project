@@ -1,8 +1,5 @@
 """Send vehicle arming and mode requests through MAVROS services."""
 
-# ============================================================
-# Imports
-# ============================================================
 import math
 
 import rclpy
@@ -11,17 +8,14 @@ from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
 from rcl_interfaces.srv import GetParameters, SetParameters
 
 
-# ============================================================
-# Wrap the MAVROS service clients used by the flight experiment
-# ============================================================
 class MavrosInterface:
     """Wrap the MAVROS service clients used by the flight experiment."""
 
-    # --- Create MAVROS service clients ---
     def __init__(self, node):
-        """
-        node:
-            The ROS node that will be used to create service clients for MAVROS.
+        """Create MAVROS clients on the supplied ROS node.
+
+        Args:
+            node: The ROS node used to create clients and process responses.
         """
         self.node = node
 
@@ -38,7 +32,6 @@ class MavrosInterface:
         self.param_get_client = node.create_client(GetParameters, "/mavros/param/get_parameters")
         self.param_set_client = node.create_client(SetParameters, "/mavros/param/set_parameters")
 
-    # --- Call a parameter service with a time limit ---
     def _parameter_call(self, client, request, service, timeout=10.0):
         """Bound service discovery and response waits; abort on every failure."""
         if not client.wait_for_service(timeout_sec=5.0):
@@ -57,8 +50,8 @@ class MavrosInterface:
             raise RuntimeError(f"{service} returned no response")
         return response
 
-    # --- Refresh cached parameters from PX4 ---
     def _refresh_parameters(self):
+        """Refresh the MAVROS parameter cache from the connected PX4 vehicle."""
         # GetParameters reads MAVROS's cache. Force a vehicle pull so a cached
         # value from an earlier run cannot masquerade as PX4 confirmation.
         request = ParamPull.Request()
@@ -67,8 +60,8 @@ class MavrosInterface:
         if not response.success or response.param_received == 0:
             raise RuntimeError("PX4 parameter pull failed or returned no parameters")
 
-    # --- Read the PX4 takeoff height in metres ---
     def _read_takeoff_altitude(self):
+        """Read and validate MIS_TAKEOFF_ALT in metres from the refreshed cache."""
         request = GetParameters.Request()
         # Read the PX4 parameter that controls automatic takeoff height; the
         # Python flight target alone does not change the flight controller.
@@ -86,7 +79,6 @@ class MavrosInterface:
             raise RuntimeError("MIS_TAKEOFF_ALT is not finite")
         return altitude
 
-    # --- Set and verify the PX4 takeoff height ---
     def confirm_takeoff_altitude(self, target_altitude):
         """Return actual PX4 altitude or raise; callers must not arm on failure."""
         # Read freshly pulled PX4 values before comparing them with the requested
@@ -118,97 +110,40 @@ class MavrosInterface:
         self.node.get_logger().info(f"Confirmed PX4 MIS_TAKEOFF_ALT = {current:.3f} m")
         return current
 
-    # --- Ask PX4 to arm the drone ---
     def arm(self):
-        """
-        Arms the drone using the MAVROS arming service,
-        sending the command to PX4.
+        """Ask PX4 to arm; return whether MAVROS accepted the command."""
+        return self._set_armed(True)
 
-        Returns:
-            True  - If the command was accepted by MAVROS.
-            False - If the command was rejected or the service failed.
-        """
-
-        # Checking if the arming service is available first.
-        if not self.arming_client.wait_for_service(timeout_sec=2.0):
-            self.node.get_logger().error("Arming service is not available")
-            return False
-
-        # Creating the service request.
-        # True means ARM the drone.
-        request = CommandBool.Request()
-        request.value = True
-
-        self.node.get_logger().info("Sending ARM command")
-
-        # Sending the request asynchronously.
-        future = self.arming_client.call_async(request)
-
-        # Wait for the service to respond to the request.
-        rclpy.spin_until_future_complete(self.node, future)
-
-        # Check that ROS 2 received a response.
-        if not future.done():
-            self.node.get_logger().error("No response received from arming service")
-            return False
-
-        # Get the response from MAVROS.
-        response = future.result()
-
-        # Check whether MAVROS accepted the command.
-        if response.success:
-            self.node.get_logger().info("ARM command accepted")
-            return True
-
-        self.node.get_logger().error(f"ARM command rejected. Result: {response.result}")
-        return False
-
-    # --- Ask PX4 to disarm the drone ---
     def disarm(self):
-        """
-        Disarms the drone using the MAVROS arming service,
-        sending the command to PX4.
+        """Ask PX4 to disarm; return whether MAVROS accepted the command."""
+        return self._set_armed(False)
 
-        Returns:
-            True  - If the command was accepted by MAVROS.
-            False - If the command was rejected or the service failed.
-        """
-
-        # Checking if the arming service is available first.
+    def _set_armed(self, armed):
+        """Send the shared arming-service request with the requested state."""
+        command = "ARM" if armed else "DISARM"
         if not self.arming_client.wait_for_service(timeout_sec=2.0):
             self.node.get_logger().error("Arming service is not available")
             return False
 
-        # Creating the service request.
-        # False means DISARM the drone.
         request = CommandBool.Request()
-        request.value = False
+        request.value = armed
+        self.node.get_logger().info(f"Sending {command} command")
 
-        self.node.get_logger().info("Sending DISARM command")
-
-        # Sending the request asynchronously.
+        # Process ROS events while waiting for the asynchronous service response.
         future = self.arming_client.call_async(request)
-
-        # Wait for the service to respond to the request.
         rclpy.spin_until_future_complete(self.node, future)
-
-        # Check that ROS 2 received a response.
         if not future.done():
             self.node.get_logger().error("No response received from arming service")
             return False
 
-        # Get the response from MAVROS.
         response = future.result()
-
-        # Check whether MAVROS accepted the command.
         if response.success:
-            self.node.get_logger().info("DISARM command accepted")
+            self.node.get_logger().info(f"{command} command accepted")
             return True
 
-        self.node.get_logger().error(f"DISARM command rejected. Result: {response.result}")
+        self.node.get_logger().error(f"{command} command rejected. Result: {response.result}")
         return False
 
-    # --- Ask PX4 to change flight mode ---
     def set_mode(self, mode):
         """
         Sets the flight mode of the drone using the MAVROS
@@ -263,7 +198,6 @@ class MavrosInterface:
         self.node.get_logger().error(f"Mode change request rejected: {mode}")
         return False
 
-    # --- Request automatic takeoff ---
     def takeoff(self):
         """
         Request the AUTO.TAKEOFF mode from PX4

@@ -71,11 +71,13 @@ RUN_SCORING_FIELDS = (
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
+    """Read CSV records as strings, preserving blank values for later checks."""
     with path.open(newline="", encoding="utf-8") as file:
         return list(csv.DictReader(file))
 
 
 def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
+    """Write rows with a fixed header so downstream reports share one schema."""
     path.parent.mkdir(parents=True, exist_ok=True)
 
     with path.open("w", newline="", encoding="utf-8") as file:
@@ -312,6 +314,7 @@ def calculate_safety_metrics(scored_rows: list[dict]) -> dict:
 
 
 def _git_state(repository_root: Path) -> dict:
+    """Return the analysis code's Git commit and working-tree status."""
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=repository_root,
@@ -419,6 +422,7 @@ def analyse_results(
 
 
 def main() -> None:
+    """Read command-line settings and assess all selected experiment runs."""
     parser = argparse.ArgumentParser(
         description="Calculate offline landing-zone safety decisions for formal runs."
     )

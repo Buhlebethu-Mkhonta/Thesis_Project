@@ -32,6 +32,7 @@ NAMES = {0: "person", 1: "vehicle"}
 
 
 def main() -> None:
+    """Inspect the frozen case and save false-positive evidence beside it."""
     metadata = json.loads((CASE_DIR / "metadata.json").read_text(encoding="utf-8"))
     image_path = CASE_DIR / metadata["image"]
     label_path = CASE_DIR / "labels_two_class.txt"
@@ -102,8 +103,11 @@ def main() -> None:
     for index, (pred, outcome) in enumerate(zip(sorted_predictions, prediction_outcomes), start=1):
         if outcome["outcome"] != "FP":
             continue
-        best_iou = max((calculate_iou(pred, gt) for gt in ground_truth
-                        if gt["class_id"] == pred["class_id"]), default=0.0)
+        # Report the closest same-class overlap even when it misses the TP threshold.
+        best_iou = 0.0
+        for ground_truth_box in ground_truth:
+            if ground_truth_box["class_id"] == pred["class_id"]:
+                best_iou = max(best_iou, calculate_iou(pred, ground_truth_box))
         x1, y1, x2, y2 = (pred[key] for key in ("x1", "y1", "x2", "y2"))
         fp_rows.append({
             "prediction_rank": index,

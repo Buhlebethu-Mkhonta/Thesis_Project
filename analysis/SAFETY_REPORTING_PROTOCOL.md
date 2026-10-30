@@ -38,8 +38,15 @@ code:
 uv run python -m experimental_pipeline.report_safety \
     results \
     results/safety_analysis_v1 \
-    results/safety_report_v1
+    analysis/results/formal_v3_safety_v1/safety_report
 ```
+
+The retained report is stored at
+`analysis/results/formal_v3_safety_v1/safety_report`. The byte-identical copy
+formerly at `results/safety_report_v1` was removed during directory cleanup.
+The command above documents the retained output location; because that directory
+already contains the frozen report, choose a new, empty output directory when
+rerunning it. Original safety-analysis input paths remain unchanged.
 
 ## Interpretation
 

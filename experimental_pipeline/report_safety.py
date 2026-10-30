@@ -72,11 +72,13 @@ MANIFEST_FIELDS = ("path", "sha256", "size_bytes")
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
+    """Read rows as strings, preserving blank cells in frozen results."""
     with path.open(newline="", encoding="utf-8") as file:
         return list(csv.DictReader(file))
 
 
 def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
+    """Write report rows in the specified column order, including a header."""
     path.parent.mkdir(parents=True, exist_ok=True)
 
     with path.open("w", newline="", encoding="utf-8") as file:
@@ -86,16 +88,21 @@ def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
 
 
 def _sha256(path: Path) -> str:
+    """Fingerprint file contents without loading the whole file into memory."""
     digest = hashlib.sha256()
 
     with path.open("rb") as file:
-        for block in iter(lambda: file.read(1024 * 1024), b""):
+        while True:
+            block = file.read(1024 * 1024)
+            if not block:
+                break
             digest.update(block)
 
     return digest.hexdigest()
 
 
 def _git_state(repository_root: Path) -> dict:
+    """Record the reporting code's commit and working-tree status."""
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=repository_root,
@@ -116,6 +123,7 @@ def _git_state(repository_root: Path) -> dict:
 
 
 def _condition_metrics(scoring: list[dict[str, str]]) -> list[dict]:
+    """Summarize runs overall, by visual condition, by density, and by both."""
     groups: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
     groups[("overall", "all")] = list(scoring)
 
@@ -129,9 +137,10 @@ def _condition_metrics(scoring: list[dict[str, str]]) -> list[dict]:
     order = {"overall": 0, "visual_condition": 1, "obstacle_density": 2, "visual_x_density": 3}
     output = []
 
-    for (grouping, condition), rows in sorted(
-        groups.items(), key=lambda item: (order[item[0][0]], item[0][1])
-    ):
+    # Sort group names first so the overall row always leads the report.
+    group_keys = sorted(groups, key=lambda key: (order[key[0]], key[1]))
+    for grouping, condition in group_keys:
+        rows = groups[(grouping, condition)]
         metrics = calculate_safety_metrics(rows)
         output.append({"grouping": grouping, "condition": condition, **metrics})
 
@@ -143,6 +152,7 @@ def _validate_inputs(
     predictions: list[dict[str, str]],
     summary: dict,
 ) -> None:
+    """Reject duplicate runs, mismatched files, and inconsistent saved totals."""
     scoring_ids = [row["run_id"] for row in scoring]
     prediction_ids = [row["run_id"] for row in predictions]
 
@@ -167,6 +177,7 @@ def _validate_inputs(
 def _misclassified_rows(
     scoring: list[dict[str, str]], predictions: list[dict[str, str]]
 ) -> list[dict]:
+    """Join each misclassified run to its saved prediction details."""
     predictions_by_run = {row["run_id"]: row for row in predictions}
     rows = []
 
@@ -175,26 +186,20 @@ def _misclassified_rows(
             continue
 
         prediction = predictions_by_run[score["run_id"]]
-        rows.append(
-            {
-                **{field: score[field] for field in (
-                    "run_id",
-                    "outcome",
-                    "visual_condition",
-                    "obstacle_density",
-                    "target_landing_status",
-                    "true_status",
-                    "predicted_status",
-                )},
-                **{field: prediction[field] for field in (
-                    "frame_count",
-                    "detection_count",
-                    "unsafe_frame_count",
-                    "first_unsafe_frame_id",
-                    "first_unsafe_altitude_m",
-                )},
-            }
-        )
+        rows.append({
+            "run_id": score["run_id"],
+            "outcome": score["outcome"],
+            "visual_condition": score["visual_condition"],
+            "obstacle_density": score["obstacle_density"],
+            "target_landing_status": score["target_landing_status"],
+            "true_status": score["true_status"],
+            "predicted_status": score["predicted_status"],
+            "frame_count": prediction["frame_count"],
+            "detection_count": prediction["detection_count"],
+            "unsafe_frame_count": prediction["unsafe_frame_count"],
+            "first_unsafe_frame_id": prediction["first_unsafe_frame_id"],
+            "first_unsafe_altitude_m": prediction["first_unsafe_altitude_m"],
+        })
 
     return rows
 
@@ -203,6 +208,7 @@ def _error_evidence(
     results_directory: Path,
     misclassified: list[dict],
 ) -> tuple[list[dict], list[Path]]:
+    """Collect recorded evidence for errors without changing any safety decision."""
     evidence_rows = []
     source_paths: list[Path] = []
 
@@ -216,16 +222,15 @@ def _error_evidence(
         source_paths.extend((predictions_path, matches_path))
 
         first_unsafe_frame = error["first_unsafe_frame_id"]
-        triggering_predictions = (
-            [row for row in predictions if row["frame_id"] == first_unsafe_frame]
-            if first_unsafe_frame
-            else []
-        )
-        triggering_matches = (
-            [row for row in matches if row["frame_id"] == first_unsafe_frame]
-            if first_unsafe_frame
-            else []
-        )
+        triggering_predictions = []
+        triggering_matches = []
+        if first_unsafe_frame:
+            triggering_predictions = [
+                row for row in predictions if row["frame_id"] == first_unsafe_frame
+            ]
+            triggering_matches = [
+                row for row in matches if row["frame_id"] == first_unsafe_frame
+            ]
         triggering_fp_count = sum(row["outcome"] == "FP" for row in triggering_matches)
 
         blocker_matches = []
@@ -274,6 +279,7 @@ def _error_evidence(
 
 
 def _format_rate(value) -> str:
+    """Format a fraction as a percentage, keeping undefined values explicit."""
     return "not defined" if value is None else f"{100.0 * float(value):.1f}%"
 
 
@@ -283,6 +289,7 @@ def _markdown_report(
     misclassified: list[dict],
     evidence_rows: list[dict],
 ) -> str:
+    """Render the saved metrics and error evidence as a Markdown report."""
     overall = condition_rows[0]
     evidence_by_run = {row["run_id"]: row for row in evidence_rows}
     lines = [
@@ -448,6 +455,7 @@ def generate_report(
 
 
 def main() -> None:
+    """Read command-line paths and generate a report in a new directory."""
     parser = argparse.ArgumentParser(
         description="Generate condition tables and error evidence for a safety analysis."
     )

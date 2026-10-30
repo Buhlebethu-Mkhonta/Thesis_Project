@@ -1,8 +1,5 @@
 """Run the ROS 2 takeoff-to-emergency-landing experiment sequence."""
 
-# ============================================================
-# Imports
-# ============================================================
 import sys
 from pathlib import Path
 import time
@@ -18,13 +15,9 @@ from .logger import FlightLogs
 from experimental_pipeline.run_metadata import record_confirmed_takeoff_altitude
 
 
-# ============================================================
-# Coordinate PX4 connection, takeoff, landing, and disarming steps
-# ============================================================
 class EmergencyLanding(Node):
     """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
-    # --- Initialize the ROS node and its vehicle and MAVROS interfaces ---
     def __init__(self, run_directory=None):
         """Initialize the ROS node and its vehicle and MAVROS interfaces."""
 
@@ -51,7 +44,6 @@ class EmergencyLanding(Node):
 
         self.get_logger().info("Emergency landing experiment initialized.")
 
-    # --- Wait helper ---
     def wait_until(self, condition, timeout, timeout_message):
         """Process ROS events until condition succeeds or time expires."""
 
@@ -69,7 +61,6 @@ class EmergencyLanding(Node):
 
         return False
 
-    # --- PX4/MAVROS connection ---
     def wait_for_connection(self):
         """Wait for MAVROS to report an active PX4 connection."""
 
@@ -82,7 +73,6 @@ class EmergencyLanding(Node):
 
         return success
 
-    # --- Takeoff ---
     def takeoff(self):
         """Arm, request automatic takeoff, and wait for target altitude."""
 
@@ -98,19 +88,19 @@ class EmergencyLanding(Node):
             self.get_logger().error(f"Takeoff altitude confirmation failed: {exc}")
             return False
 
-        # --- Arm vehicle ---
+        # Arm vehicle
         if not self.mavros.arm():
             self.get_logger().error("Failed to arm vehicle.")
 
             return False
 
-        # --- Request PX4 automatic takeoff ---
+        # Request PX4 automatic takeoff
         if not self.mavros.set_mode("AUTO.TAKEOFF"):
             self.get_logger().error("Failed to enter AUTO.TAKEOFF.")
 
             return False
 
-        # --- Monitor altitude progress ---
+        # Monitor altitude progress
         start = time.monotonic()
         last_report = start
 
@@ -143,7 +133,6 @@ class EmergencyLanding(Node):
 
         return False
 
-    # --- Stabilisation / hover ---
     def stabilize(self):
         """Keep processing ROS events during the hover period."""
 
@@ -158,7 +147,6 @@ class EmergencyLanding(Node):
 
         return True
 
-    # --- Experiment recording trigger ---
     def set_record_active(self, active: bool):
         """Tell experiment recorders whether the evaluation window is active."""
 
@@ -171,7 +159,6 @@ class EmergencyLanding(Node):
 
         self.get_logger().info(f"Experiment recording {state}.")
 
-    # --- Emergency trigger ---
     def trigger_emergency(self):
         """Trigger the emergency response by requesting automatic landing."""
 
@@ -197,7 +184,6 @@ class EmergencyLanding(Node):
 
         return success
 
-    # --- Landing ---
     def wait_for_landing(self):
         """Wait for MAVROS to report that the vehicle has landed."""
 
@@ -254,7 +240,6 @@ class EmergencyLanding(Node):
 
         return success
 
-    # --- Disarm ---
     def confirm_disarmed(self):
         """Wait for automatic disarming, then request it manually if needed."""
 
@@ -273,7 +258,6 @@ class EmergencyLanding(Node):
 
         return self.mavros.disarm()
 
-    # --- Complete emergency landing experiment ---
     def run(self):
         """Run each experiment stage in order and stop on the first failure."""
 
@@ -302,11 +286,6 @@ class EmergencyLanding(Node):
         self.get_logger().info("========================================")
 
         return True
-
-
-# ============================================================
-# Main
-# ============================================================
 
 
 def main():
@@ -350,8 +329,6 @@ def main():
         raise SystemExit(1)
 
 
-# ============================================================
 # Start the program when run directly
-# ============================================================
 if __name__ == "__main__":
     main()

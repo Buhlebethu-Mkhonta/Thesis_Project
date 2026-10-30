@@ -1,8 +1,5 @@
 """Record active run settings and content/Git identities for reproducibility."""
 
-# ============================================================
-# Imports
-# ============================================================
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -15,9 +12,7 @@ import tempfile
 from simulations.flight.detector_config import DetectorConfig
 
 
-# ============================================================
 # Project paths and configuration fingerprints
-# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG_HASH_PATHS = {
@@ -28,16 +23,16 @@ CONFIG_HASH_PATHS = {
 }
 
 
-# ============================================================
-# File fingerprints and Git state
-# ============================================================
 def sha256_file(path):
     """Create a SHA256 fingerprint for the exact contents of a file."""
 
     digest = hashlib.sha256()
 
     with Path(path).open("rb") as file:
-        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+        while True:
+            chunk = file.read(1024 * 1024)
+            if not chunk:
+                break
             digest.update(chunk)
 
     return digest.hexdigest()
@@ -47,6 +42,7 @@ def git_state(repository_root=REPOSITORY_ROOT):
     """Record the exact Git commit and whether local files have changed."""
 
     def git(*args):
+        """Run Git and translate command failures into a metadata error."""
         try:
             return subprocess.run(
                 ["git", "-C", str(repository_root), *args], capture_output=True, text=True, check=True
@@ -69,26 +65,23 @@ def git_state(repository_root=REPOSITORY_ROOT):
     return commit, dirty
 
 
-# ============================================================
-# Run settings and metadata persistence
-# ============================================================
 @dataclass
 class RunMetadata:
     """Settings used by one experimental run."""
 
-    # --- Run identity ---
+    # Run identity
     run_id: str
     scenario_id: str
     seed: int
     world: str
 
-    # --- Experimental condition ---
+    # Experimental condition
     visual_condition: str
     obstacle_density: str
     target_landing_status: str
     landing_status: str
 
-    # --- YOLO model configuration ---
+    # YOLO model configuration
     model_path: str
     model_sha256: str
     confidence_threshold: float
@@ -96,47 +89,45 @@ class RunMetadata:
     device: str
     inference_backend: str
 
-    # --- YOLO warm-up protocol ---
+    # YOLO warm-up protocol
     warmup_count: int
     warmup_stability_window: int
     warmup_max_range_fraction: float
     warmup_image: str
     warmup_input_sha256: str
 
-    # --- Flight configuration ---
+    # Flight configuration
     initial_altitude_m: float
     target_altitude_m: float
     evaluation_min_altitude_m: float
 
-    # --- Experiment geometry ---
+    # Experiment geometry
     landing_zone_radius_m: float
     observation_area_width_m: float
     observation_area_height_m: float
 
-    # --- Configuration identity ---
+    # Configuration identity
     camera_config_path: str
     taxonomy_sha256: str
     asset_config_sha256: str
     camera_config_sha256: str
     experiment_config_sha256: str
 
-    # --- Git / reproducibility information ---
+    # Git / reproducibility information
     git_commit: str
     git_dirty: bool
     created_utc: str
 
-    # -----------------------------------------------------
     # Runtime warm-up results
     #
     # These begin empty because prepare_run creates the
     # metadata before the detector performs its warm-up.
-    # -----------------------------------------------------
 
     warmup_latencies_ms: list[float] | None = None
     warmup_stability_fraction: float | None = None
     warmup_passed: bool | None = None
 
-    # --- Runtime PX4 confirmation ---
+    # Runtime PX4 confirmation
     confirmed_px4_takeoff_altitude_m: float | None = None
     px4_takeoff_altitude_confirmed_utc: str | None = None
 
@@ -171,7 +162,7 @@ class RunMetadata:
 
         root = Path(repository_root)
 
-        # --- Verify and fingerprint selected YOLO model ---
+        # Verify and fingerprint selected YOLO model
         selected_model = root / model_path
 
         if not selected_model.is_file():
@@ -179,7 +170,7 @@ class RunMetadata:
 
         model_hash = sha256_file(selected_model)
 
-        # --- Fingerprint configuration files ---
+        # Fingerprint configuration files
         hashes = {field: sha256_file(root / path) for field, path in CONFIG_HASH_PATHS.items()}
 
         # Hash the camera configuration actually selected
@@ -187,7 +178,7 @@ class RunMetadata:
 
         hashes["camera_config_sha256"] = sha256_file(root / camera_config_path)
 
-        # --- Verify and fingerprint warm-up image ---
+        # Verify and fingerprint warm-up image
         warmup_image_path = root / warmup_image
 
         if not warmup_image_path.is_file():
@@ -195,10 +186,10 @@ class RunMetadata:
 
         warmup_image_hash = sha256_file(warmup_image_path)
 
-        # --- Record Git state ---
+        # Record Git state
         commit, dirty = git_state(root)
 
-        # --- Create metadata object ---
+        # Create metadata object
         return cls(
             run_id=run_id,
             scenario_id=scenario_id,
@@ -213,12 +204,12 @@ class RunMetadata:
             confidence_threshold=confidence_threshold,
             image_size=image_size,
             device=device,
-            inference_backend=(DetectorConfig().inference_backend),
+            inference_backend=DetectorConfig().inference_backend,
             warmup_count=warmup_count,
-            warmup_stability_window=(warmup_stability_window),
-            warmup_max_range_fraction=(warmup_max_range_fraction),
+            warmup_stability_window=warmup_stability_window,
+            warmup_max_range_fraction=warmup_max_range_fraction,
             warmup_image=str(warmup_image),
-            warmup_input_sha256=(warmup_image_hash),
+            warmup_input_sha256=warmup_image_hash,
             initial_altitude_m=float(initial_altitude_m),
             target_altitude_m=float(initial_altitude_m),
             evaluation_min_altitude_m=float(evaluation_min_altitude_m),
@@ -228,7 +219,7 @@ class RunMetadata:
             camera_config_path=str(camera_config_path),
             git_commit=commit,
             git_dirty=dirty,
-            created_utc=(datetime.now(timezone.utc).isoformat()),
+            created_utc=datetime.now(timezone.utc).isoformat(),
             **hashes,
         )
 
@@ -246,21 +237,12 @@ class RunMetadata:
         return path
 
 
-# ============================================================
-# Record verified runtime results
-# ============================================================
-def record_confirmed_takeoff_altitude(run_directory, confirmed_altitude):
-    """Record the PX4 takeoff altitude actually confirmed at runtime."""
+def _write_metadata_atomically(path, data):
+    """Replace metadata only after a complete JSON file has been written.
 
-    path = Path(run_directory) / "run_metadata.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    intended = data["target_altitude_m"]
-
-    if not math.isfinite(confirmed_altitude) or not math.isclose(confirmed_altitude, intended, rel_tol=0, abs_tol=1e-3):
-        raise ValueError(f"PX4 MIS_TAKEOFF_ALT {confirmed_altitude} does not match metadata target {intended}")
-
-    data["confirmed_px4_takeoff_altitude_m"] = float(confirmed_altitude)
-    data["px4_takeoff_altitude_confirmed_utc"] = datetime.now(timezone.utc).isoformat()
+    The temporary file stays beside the destination so replacement happens on
+    the same filesystem. Cleanup also runs if serialization or replacement fails.
+    """
     temporary = None
 
     try:
@@ -278,6 +260,21 @@ def record_confirmed_takeoff_altitude(run_directory, confirmed_altitude):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def record_confirmed_takeoff_altitude(run_directory, confirmed_altitude):
+    """Record the PX4 takeoff altitude actually confirmed at runtime."""
+
+    path = Path(run_directory) / "run_metadata.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    intended = data["target_altitude_m"]
+
+    if not math.isfinite(confirmed_altitude) or not math.isclose(confirmed_altitude, intended, rel_tol=0, abs_tol=1e-3):
+        raise ValueError(f"PX4 MIS_TAKEOFF_ALT {confirmed_altitude} does not match metadata target {intended}")
+
+    data["confirmed_px4_takeoff_altitude_m"] = float(confirmed_altitude)
+    data["px4_takeoff_altitude_confirmed_utc"] = datetime.now(timezone.utc).isoformat()
+    _write_metadata_atomically(path, data)
 
 
 def record_warmup_result(run_directory, latencies_ms, stability_fraction, passed):
@@ -306,20 +303,4 @@ def record_warmup_result(run_directory, latencies_ms, stability_fraction, passed
     data["warmup_latencies_ms"] = converted_latencies
     data["warmup_stability_fraction"] = stability_fraction
     data["warmup_passed"] = bool(passed)
-    temporary = None
-
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=path.parent, prefix=".run_metadata-", suffix=".tmp", delete=False
-        ) as file:
-            temporary = Path(file.name)
-
-            json.dump(data, file, indent=2, allow_nan=False)
-
-            file.write("\n")
-
-        temporary.replace(path)
-
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    _write_metadata_atomically(path, data)
