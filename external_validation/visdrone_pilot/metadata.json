@@ -1,0 +1,13 @@
+{
+  "source_dataset": "VisDrone2019-DET",
+  "source_split": "test-dev",
+  "image": "0000337_04000_d_0000044.jpg",
+  "width": 1360,
+  "height": 765,
+  "class_mapping": {
+    "0": "person",
+    "1": "vehicle"
+  },
+  "ground_truth_objects": 15,
+  "selection": "Scene suitability, before detector inference"
+}

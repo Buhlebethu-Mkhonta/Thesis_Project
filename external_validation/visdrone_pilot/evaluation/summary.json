@@ -1,0 +1,39 @@
+{
+  "source": "VisDrone2019-DET-test-dev",
+  "image": "0000337_04000_d_0000044.jpg",
+  "model": "models/yolo/yolo26n_final.pt",
+  "confidence_threshold": 0.25,
+  "image_size": 640,
+  "matching_iou_threshold": 0.5,
+  "ground_truth_count": 15,
+  "prediction_count": 17,
+  "overall": {
+    "tp": 15,
+    "fp": 2,
+    "fn": 0,
+    "precision": 0.8823529411764706,
+    "recall": 1.0,
+    "f1": 0.9375,
+    "mean_tp_iou": 0.8094032067829106
+  },
+  "by_class": {
+    "person": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mean_tp_iou": 0.633097187322097
+    },
+    "vehicle": {
+      "tp": 13,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.8666666666666667,
+      "recall": 1.0,
+      "f1": 0.9285714285714286,
+      "mean_tp_iou": 0.8365272097768819
+    }
+  }
+}

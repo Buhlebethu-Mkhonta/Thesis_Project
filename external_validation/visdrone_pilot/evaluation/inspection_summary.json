@@ -1,0 +1,44 @@
+{
+  "image": "0000337_04000_d_0000044.jpg",
+  "model_sha256": "e390a4db0f809dc6e7d6bb2aae96ef2b662b60c15da5d6982d106338c9cb0661",
+  "settings": {
+    "confidence": 0.25,
+    "imgsz": 640,
+    "iou": 0.5,
+    "device": "cpu",
+    "warmups": 10
+  },
+  "gt_count": 15,
+  "prediction_count": 17,
+  "overall": {
+    "tp": 15,
+    "fp": 2,
+    "fn": 0,
+    "precision": 0.8823529411764706,
+    "recall": 1.0,
+    "f1": 0.9375,
+    "mean_tp_iou": 0.8094032067829106
+  },
+  "false_positives": [
+    {
+      "prediction_rank": 16,
+      "class": "vehicle",
+      "confidence": 0.280009,
+      "x1": 967.6,
+      "y1": 271.6,
+      "x2": 992.6,
+      "y2": 304.5,
+      "best_same_class_gt_iou": 0.0
+    },
+    {
+      "prediction_rank": 17,
+      "class": "vehicle",
+      "confidence": 0.271813,
+      "x1": 919.5,
+      "y1": 493.8,
+      "x2": 941.3,
+      "y2": 543.0,
+      "best_same_class_gt_iou": 0.0
+    }
+  ]
+}
