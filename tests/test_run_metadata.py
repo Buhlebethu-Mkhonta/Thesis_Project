@@ -123,6 +123,9 @@ def test_hash_is_real_and_changes_with_contents(tmp_path):
     assert sha256_file(path) == hashlib.sha256(content).hexdigest()
 
 
+# ============================================================
+# Test: Metadata identifies the selected files and awaits PX4 confirmation
+# ============================================================
 def test_metadata_hashes_exact_selected_files_and_records_runtime(tmp_path):
     """
     Compare saved checksums with the actual selected files and check that
@@ -172,6 +175,9 @@ def test_metadata_hashes_exact_selected_files_and_records_runtime(tmp_path):
     assert _create(str(model)).model_sha256 != data["model_sha256"]
 
 
+# ============================================================
+# Test: Missing model weights prevent metadata preparation
+# ============================================================
 def test_missing_selected_model_fails(tmp_path):
     """
     An absent model must fail during preparation instead of producing
@@ -211,6 +217,9 @@ def test_git_traceability_includes_untracked_files(monkeypatch, capsys):
         assert ("WARNING" in capsys.readouterr().out) == bool(status)
 
 
+# ============================================================
+# Test: Unknown Git state must produce an error
+# ============================================================
 def test_unknown_git_state_fails(monkeypatch):
     """Unknown Git state must produce an error."""
 
@@ -269,6 +278,9 @@ def test_runtime_altitude_confirmation_preserves_metadata_and_rejects_mismatch(t
     assert not list(tmp_path.glob(".run_metadata-*.tmp"))
 
 
+# ============================================================
+# Test: prepare_run records the active experiment settings
+# ============================================================
 def test_prepare_run_records_active_settings(tmp_path, monkeypatch):
     """prepare_run records the active experiment settings."""
 

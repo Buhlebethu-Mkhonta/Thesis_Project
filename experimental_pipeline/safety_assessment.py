@@ -6,6 +6,9 @@ PX4 control logic: the resulting safe/unsafe label is an analysis output and
 must not be described as a closed-loop landing command.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,6 +19,9 @@ import yaml
 from ground_truth.camera_pose import CameraPose
 
 
+# ============================================================
+# Build the same pinhole matrix used by the ground-truth generator
+# ============================================================
 def load_camera_matrix(camera_config_path: str | Path) -> np.ndarray:
     """Build the same pinhole matrix used by the ground-truth generator."""
 
@@ -37,6 +43,9 @@ def load_camera_matrix(camera_config_path: str | Path) -> np.ndarray:
     )
 
 
+# ============================================================
+# Return the largest configured footprint radius for each detector class
+# ============================================================
 def load_class_footprint_radii(asset_config_path: str | Path) -> dict[str, float]:
     """Return the largest configured footprint radius for each detector class."""
 
@@ -53,6 +62,9 @@ def load_class_footprint_radii(asset_config_path: str | Path) -> dict[str, float
     return radii
 
 
+# ============================================================
+# Back-project one image pixel to the horizontal simulated ground plane
+# ============================================================
 def pixel_to_ground(
     u: float,
     v: float,
@@ -119,6 +131,9 @@ def pixel_to_ground(
     return ground_point
 
 
+# ============================================================
+# Return the image point used as the obstacle's estimated ground contact
+# ============================================================
 def bounding_box_bottom_center(
     x1: float,
     y1: float,
@@ -133,6 +148,9 @@ def bounding_box_bottom_center(
     return (float(x1) + float(x2)) / 2.0, float(y2)
 
 
+# ============================================================
+# Return whether the estimated circular footprint overlaps the landing zone
+# ============================================================
 def footprint_overlaps_landing_zone(
     ground_point: tuple[float, float] | np.ndarray,
     obstacle_footprint_radius_m: float,

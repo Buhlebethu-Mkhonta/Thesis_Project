@@ -6,6 +6,9 @@ Run from thesis project root:
 Preserves the frozen evaluation settings; does not alter weights or existing runs.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 from __future__ import annotations
 
 import csv
@@ -14,6 +17,9 @@ import json
 import sys
 from pathlib import Path
 
+# ============================================================
+# Locate the project for shared evaluation imports
+# ============================================================
 # Make thesis package imports available when invoked by file path.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -31,8 +37,15 @@ EXPECTED_HASH = "e390a4db0f809dc6e7d6bb2aae96ef2b662b60c15da5d6982d106338c9cb066
 NAMES = {0: "person", 1: "vehicle"}
 
 
+# ============================================================
+# Inspect the frozen VisDrone validation case
+# ============================================================
 def main() -> None:
     """Inspect the frozen case and save false-positive evidence beside it."""
+
+    # ============================================================
+    # Locate the validation inputs and verify the frozen checkpoint
+    # ============================================================
     metadata = json.loads((CASE_DIR / "metadata.json").read_text(encoding="utf-8"))
     image_path = CASE_DIR / metadata["image"]
     label_path = CASE_DIR / "labels_two_class.txt"
@@ -48,6 +61,9 @@ def main() -> None:
         image = source.convert("RGB")
     width, height = image.size
 
+    # ============================================================
+    # Convert normalized labels to ground-truth pixel boxes
+    # ============================================================
     ground_truth = []
     for index, line in enumerate(label_path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
@@ -68,6 +84,9 @@ def main() -> None:
             "y2": (yc + h / 2) * height,
         })
 
+    # ============================================================
+    # Load the model and run warm-up and measured inference
+    # ============================================================
     model = YOLO(str(MODEL_PATH))
     if {int(i): name for i, name in model.names.items()} != NAMES:
         raise RuntimeError(f"Unexpected class names: {model.names}")
@@ -77,6 +96,9 @@ def main() -> None:
         model.predict(**opts)
     result = model.predict(**opts)[0]
 
+    # ============================================================
+    # Convert detector outputs into prediction records
+    # ============================================================
     predictions = []
     for box in result.boxes:
         cls = int(box.cls[0].item())
@@ -91,6 +113,9 @@ def main() -> None:
             "y2": y2,
         })
 
+    # ============================================================
+    # Match predictions to ground truth and inspect false positives
+    # ============================================================
     # match_frame returns one row per prediction in descending confidence order,
     # followed by unmatched ground truths (FN rows).
     sorted_predictions = sorted(predictions, key=lambda p: p["confidence"], reverse=True)
@@ -122,6 +147,9 @@ def main() -> None:
         text_y = max(0, int(y1) - 19)
         drawing.text((int(x1), text_y), caption, fill="red", stroke_width=2, stroke_fill="white")
 
+    # ============================================================
+    # Save the false-positive overlay, table, and summary
+    # ============================================================
     image_path_out = OUTPUT_DIR / "false_positive_overlay.jpg"
     image.save(image_path_out, quality=95)
 
@@ -152,5 +180,8 @@ def main() -> None:
         print("WARNING: This inference does not reproduce the earlier 15 GT / 17 pred / 15 TP / 2 FP / 0 FN result.")
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

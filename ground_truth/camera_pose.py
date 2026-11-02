@@ -1,13 +1,22 @@
 """Transform simulated drone poses into world-space camera poses."""
 
+# ============================================================
+# Imports
+# ============================================================
 import numpy as np
 
 from scipy.spatial.transform import Rotation
 
 
+# ============================================================
+# Transform the drone pose into the camera pose
+# ============================================================
 class CameraPose:
     """Convert the drone pose into the fixed camera pose."""
 
+    # ============================================================
+    # Set up the fixed camera mount
+    # ============================================================
     def __init__(self):
         """Initialize the fixed X500 camera mount and empty drone pose."""
         # X500 camera mount: 0.1 m above the drone origin.
@@ -20,6 +29,9 @@ class CameraPose:
         self.drone_position_world = None
         self.drone_rotation_world = None
 
+    # ============================================================
+    # Update and check the drone pose
+    # ============================================================
     def update_drone_pose(self, position, orientation):
         """Store a world position and quaternion ``[x, y, z, w]``."""
         self.drone_position_world = np.asarray(position, dtype=float)
@@ -34,6 +46,9 @@ class CameraPose:
         # can be transformed into world coordinates.
         return self.drone_position_world is not None and self.drone_rotation_world is not None
 
+    # ============================================================
+    # Transform the camera position into world coordinates
+    # ============================================================
     @property
     def camera_position_world(self):
         """Camera position in world coordinates."""
@@ -45,6 +60,9 @@ class CameraPose:
         camera_offset = self.drone_rotation_world.apply(self.camera_position_body)
         return self.drone_position_world + camera_offset
 
+    # ============================================================
+    # Express camera orientation as a matrix, quaternion, or Euler angles
+    # ============================================================
     @property
     def camera_rotation_world(self):
         """Camera orientation in world coordinates."""

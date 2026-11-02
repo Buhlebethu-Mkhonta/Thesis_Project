@@ -1,5 +1,8 @@
 """Validate recorded run completeness and integrity without repairing data."""
 
+# ============================================================
+# Imports
+# ============================================================
 from collections import Counter
 import csv
 import json
@@ -11,10 +14,16 @@ import sys
 from experimental_pipeline.run_metadata import CONFIG_HASH_PATHS
 
 
+# ============================================================
+# Expected SHA256 fingerprint format
+# ============================================================
 # Expected format for file hashes
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+# ============================================================
+# Return all metadata problems, including missing PX4 height confirmation
+# ============================================================
 def _metadata_errors(data):
     """Return all metadata problems, including missing PX4 height confirmation."""
     # Accumulate diagnostics so the caller can see all detected metadata
@@ -23,7 +32,9 @@ def _metadata_errors(data):
     if not isinstance(data, dict):
         return ["run_metadata.json must contain a JSON object"]
 
+    # ============================================================
     # Check saved file hashes
+    # ============================================================
     for field in ("model_sha256", *CONFIG_HASH_PATHS):
         if not isinstance(data.get(field), str) or not SHA256.fullmatch(data[field]):
             errors.append(f"Metadata {field} must be 64 lowercase hexadecimal characters")
@@ -42,7 +53,9 @@ def _metadata_errors(data):
         if not isinstance(data.get(field), str) or not data[field].strip():
             errors.append(f"Metadata {field} must be a nonempty string")
 
+    # ============================================================
     # Check Git history and numeric settings
+    # ============================================================
     if not isinstance(data.get("git_commit"), str) or not re.fullmatch(
         r"(?:[0-9a-f]{40}|[0-9a-f]{64})", data["git_commit"]
     ):
@@ -64,7 +77,9 @@ def _metadata_errors(data):
     if data.get("landing_status") != data.get("target_landing_status"):
         errors.append("Metadata landing_status and target_landing_status disagree")
 
+    # ============================================================
     # Check the supported scenario choices
+    # ============================================================
     for field, allowed in (
         ("visual_condition", {"nominal", "reduced_visibility", "low_light"}),
         ("obstacle_density", {"low", "medium", "high"}),
@@ -73,7 +88,9 @@ def _metadata_errors(data):
         if not isinstance(data.get(field), str) or data[field] not in allowed:
             errors.append(f"Metadata {field} is not a supported scenario value")
 
+    # ============================================================
     # Compare the requested height with the PX4 readback
+    # ============================================================
     confirmed = data.get("confirmed_px4_takeoff_altitude_m")
     intended = data.get("target_altitude_m")
     if type(confirmed) not in (int, float) or not math.isfinite(confirmed):
@@ -83,6 +100,9 @@ def _metadata_errors(data):
     return errors
 
 
+# ============================================================
+# Read valid CSV rows, appending file/column errors to the caller's list
+# ============================================================
 def _read_csv(path, required, errors):
     """Read valid CSV rows, appending file/column errors to the caller's list."""
     try:
@@ -105,6 +125,9 @@ def _read_csv(path, required, errors):
         return []
 
 
+# ============================================================
+# Convert one column to integers and report invalid values by CSV line
+# ============================================================
 def _integers(rows, column, label, errors, minimum=0):
     """Convert one column to integers and report invalid values by CSV line."""
     values = []
@@ -120,6 +143,9 @@ def _integers(rows, column, label, errors, minimum=0):
     return values
 
 
+# ============================================================
+# Return integer nanosecond timestamps and report duplicates/order errors
+# ============================================================
 def _timestamps(rows, label, errors):
     """Return integer nanosecond timestamps and report duplicates/order errors."""
     seconds = _integers(rows, "sim_time_sec", label, errors)
@@ -140,6 +166,9 @@ def _timestamps(rows, label, errors):
     return stamps
 
 
+# ============================================================
+# Return False with actionable diagnostics for incomplete/malformed runs
+# ============================================================
 def validate_run(run_directory):
     """Return False with actionable diagnostics for incomplete/malformed runs."""
     run = Path(run_directory)
@@ -152,7 +181,9 @@ def validate_run(run_directory):
     except (OSError, UnicodeError, ValueError) as exc:
         errors.append(f"Cannot read run_metadata.json: {exc}")
 
+    # ============================================================
     # Check the saved world and camera frames
+    # ============================================================
     worlds = [path for path in (run / "world").glob("*.sdf") if path.is_file()]
     if len(worlds) != 1:
         errors.append(f"Expected exactly one world SDF snapshot; found {len(worlds)}")
@@ -169,7 +200,9 @@ def validate_run(run_directory):
     if len(frame_ids) != len(set(frame_ids)):
         errors.append("Frame IDs must be unique")
 
+    # ============================================================
     # Load timing, prediction, and telemetry records
+    # ============================================================
     time_columns = {"sim_time_sec", "sim_time_nanosec"}
     inference = _read_csv(
         run / "timing/inference.csv",
@@ -187,7 +220,9 @@ def validate_run(run_directory):
     if not (run / "telemetry/flight.csv").is_file():
         errors.append("Missing telemetry/flight.csv")
 
+    # ============================================================
     # Match recorded frames to detector records
+    # ============================================================
     inference_ids = _integers(inference, "frame_id", "inference.csv", errors, minimum=1)
     prediction_ids = _integers(predictions, "frame_id", "predictions.csv", errors, minimum=1)
     if len(frames) != len(inference):
@@ -204,7 +239,9 @@ def validate_run(run_directory):
     if invalid_ids:
         errors.append(f"Predictions reference missing frames: {sorted(invalid_ids)}")
 
+    # ============================================================
     # Compare detection counts with prediction rows
+    # ============================================================
     # A prediction row represents one detected object. Several rows may
     # share a frame ID, and a frame with no detections has no prediction rows.
     counts = Counter(prediction_ids)
@@ -216,7 +253,9 @@ def validate_run(run_directory):
                     f"Frame {frame_id}: inference.csv reports {expected} detections, but predictions.csv contains {counts[frame_id]} rows"
                 )
 
+    # ============================================================
     # Check that pose timestamps cover every processed frame
+    # ============================================================
     frame_stamps = _timestamps(inference, "inference.csv", errors)
     pose_stamps = _timestamps(poses, "gazebo_pose.csv", errors)
     # Require poses at or beyond both ends of the frame interval so later
@@ -224,7 +263,9 @@ def validate_run(run_directory):
     if frame_stamps and pose_stamps and (pose_stamps[0] > min(frame_stamps) or pose_stamps[-1] < max(frame_stamps)):
         errors.append("Gazebo pose interval does not cover all processed-frame timestamps")
 
+    # ============================================================
     # Report all problems or confirm the run passed
+    # ============================================================
     if errors:
         print("RUN VALIDATION FAILED")
         for error in errors:
@@ -237,6 +278,9 @@ def validate_run(run_directory):
     return True
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Validate a run from the command line, exiting with status 1 on failure."""
     if len(sys.argv) != 2:
@@ -246,6 +290,9 @@ def main():
         raise SystemExit(1)
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 if __name__ == "__main__":
     main()

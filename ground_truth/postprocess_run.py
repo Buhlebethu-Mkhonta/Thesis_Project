@@ -1,5 +1,8 @@
 """Generate simulator ground truth for a completed experiment run."""
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import csv
 import hashlib
@@ -18,19 +21,27 @@ from experimental_pipeline.asset_config import load_obstacle_assets
 from ground_truth.generate_annotations import GroundTruthGenerator
 
 
+# ============================================================
 # File paths and default values
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TAXONOMY_PATH = REPOSITORY_ROOT / "configs" / "obstacle_classes.yaml"
 DEFAULT_ASSET_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "obstacle_assets.yaml"
 DEFAULT_CAMERA_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "camera_config.yaml"
 
 
+# ============================================================
+# Convert a ROS timestamp into one integer nanosecond value
+# ============================================================
 def timestamp_to_ns(sec, nanosec):
     """Convert a ROS timestamp into one integer nanosecond value."""
 
     return int(sec) * 1_000_000_000 + int(nanosec)
 
 
+# ============================================================
+# Return the SHA256 checksum of one file
+# ============================================================
 def sha256_file(path):
     """Return the SHA256 checksum of one file."""
 
@@ -46,6 +57,9 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+# ============================================================
+# Load the image dimensions and horizontal field of view
+# ============================================================
 def load_camera_configuration(camera_config_path):
     """Load the image dimensions and horizontal field of view."""
 
@@ -63,6 +77,9 @@ def load_camera_configuration(camera_config_path):
     }
 
 
+# ============================================================
+# Load frame IDs and camera timestamps from inference.csv
+# ============================================================
 def load_frame_records(run_directory):
     """Load frame IDs and camera timestamps from inference.csv."""
 
@@ -93,7 +110,9 @@ def load_frame_records(run_directory):
     if not records:
         raise ValueError("No frame timing records were found.")
 
+    # ============================================================
     # Reject duplicate frame IDs and check that their images exist
+    # ============================================================
     frame_ids = [record["frame_id"] for record in records]
 
     if len(frame_ids) != len(set(frame_ids)):
@@ -113,6 +132,9 @@ def load_frame_records(run_directory):
     return records
 
 
+# ============================================================
+# Load timestamped simulator-truth vehicle poses from Gazebo
+# ============================================================
 def load_gazebo_pose(run_directory):
     """Load timestamped simulator-truth vehicle poses from Gazebo."""
 
@@ -123,7 +145,9 @@ def load_gazebo_pose(run_directory):
 
     required_fields = {"sim_time_sec", "sim_time_nanosec", "x", "y", "z", "qx", "qy", "qz", "qw"}
 
+    # ============================================================
     # Read pose samples using their simulator timestamps
+    # ============================================================
     records_by_timestamp = {}
     duplicate_count = 0
 
@@ -180,7 +204,9 @@ def load_gazebo_pose(run_directory):
 
             records_by_timestamp[timestamp_ns] = record
 
+    # ============================================================
     # Sort unique poses and require enough samples to interpolate
+    # ============================================================
     records = sorted(records_by_timestamp.values(), key=lambda record: record["timestamp_ns"])
 
     if len(records) < 2:
@@ -192,9 +218,15 @@ def load_gazebo_pose(run_directory):
     return records
 
 
+# ============================================================
+# Align vehicle poses with camera timestamps
+# ============================================================
 class TelemetryInterpolator:
     """Interpolate vehicle pose to exact camera-frame timestamps."""
 
+    # ============================================================
+    # Store pose samples and the maximum alignment gap
+    # ============================================================
     def __init__(self, telemetry_records, max_alignment_ms=200.0):
         """Store telemetry and the maximum accepted timing separation."""
 
@@ -202,6 +234,9 @@ class TelemetryInterpolator:
         self.timestamps = [record["timestamp_ns"] for record in telemetry_records]
         self.max_alignment_ms = float(max_alignment_ms)
 
+    # ============================================================
+    # Return position and quaternion at one target timestamp
+    # ============================================================
     def interpolate(self, target_timestamp_ns):
         """Return position and quaternion at one target timestamp."""
 
@@ -209,7 +244,9 @@ class TelemetryInterpolator:
         # Its neighbor on the left is the preceding pose sample.
         index = bisect_left(self.timestamps, target_timestamp_ns)
 
+        # ============================================================
         # Exact telemetry timestamp
+        # ============================================================
         if index < len(self.timestamps) and self.timestamps[index] == target_timestamp_ns:
             record = self.records[index]
 
@@ -220,7 +257,9 @@ class TelemetryInterpolator:
                 "method": "exact",
             }
 
+        # ============================================================
         # Target before first telemetry sample
+        # ============================================================
         # Before the first sample, use that sample only if it is within the
         # allowed timing gap; there is no earlier pose to interpolate from.
         if index == 0:
@@ -237,7 +276,9 @@ class TelemetryInterpolator:
                 "method": "nearest_start",
             }
 
+        # ============================================================
         # Target after final telemetry sample
+        # ============================================================
         # Apply the same timing limit when the frame follows the final pose.
         if index == len(self.records):
             record = self.records[-1]
@@ -253,7 +294,9 @@ class TelemetryInterpolator:
                 "method": "nearest_end",
             }
 
+        # ============================================================
         # Interpolate between surrounding telemetry poses
+        # ============================================================
         previous_record = self.records[index - 1]
         next_record = self.records[index]
         previous_timestamp = previous_record["timestamp_ns"]
@@ -288,6 +331,9 @@ class TelemetryInterpolator:
         }
 
 
+# ============================================================
+# Return the single world snapshot stored in a run
+# ============================================================
 def find_world_file(run_directory):
     """Return the single world snapshot stored in a run."""
 
@@ -300,6 +346,9 @@ def find_world_file(run_directory):
     return world_files[0]
 
 
+# ============================================================
+# Load generated obstacles and their configured mesh identities
+# ============================================================
 def load_world_obstacles(world_path, asset_config_path):
     """Load generated obstacles and their configured mesh identities."""
 
@@ -318,7 +367,9 @@ def load_world_obstacles(world_path, asset_config_path):
         if not model_name.startswith("generated_obstacle_"):
             continue
 
+        # ============================================================
         # Match each generated model to its configured mesh asset
+        # ============================================================
         # Match the full asset prefix, including its separator, so each generated
         # instance can be linked back to exactly one configured mesh.
         matching_asset_ids = [
@@ -331,7 +382,9 @@ def load_world_obstacles(world_path, asset_config_path):
         asset_id = matching_asset_ids[0]
         asset = assets[asset_id]
 
+        # ============================================================
         # Read the obstacle position and rotation from the world
+        # ============================================================
         pose_text = model.findtext("pose")
 
         if pose_text is None:
@@ -360,6 +413,9 @@ def load_world_obstacles(world_path, asset_config_path):
     return obstacles
 
 
+# ============================================================
+# Prepare the ground-truth directory without silently replacing results
+# ============================================================
 def prepare_output_directory(run_directory, overwrite=False):
     """Prepare the ground-truth directory without silently replacing results."""
 
@@ -367,7 +423,9 @@ def prepare_output_directory(run_directory, overwrite=False):
 
     output_directory.mkdir(parents=True, exist_ok=True)
 
+    # ============================================================
     # Check for previous labels before allowing replacement
+    # ============================================================
     existing_outputs = list(output_directory.glob("frame_*.txt"))
 
     existing_outputs += [
@@ -392,6 +450,9 @@ def prepare_output_directory(run_directory, overwrite=False):
     return output_directory
 
 
+# ============================================================
+# Generate ground truth for all recorded frames in one completed run
+# ============================================================
 def process_run(
     run_directory,
     taxonomy_path=DEFAULT_TAXONOMY_PATH,
@@ -407,12 +468,16 @@ def process_run(
     asset_config_path = Path(asset_config_path)
     camera_config_path = Path(camera_config_path)
 
+    # ============================================================
     # Load recorded frames and timestamped Gazebo poses
+    # ============================================================
     frame_records = load_frame_records(run_directory)
     telemetry_records = load_gazebo_pose(run_directory)
     interpolator = TelemetryInterpolator(telemetry_records, max_alignment_ms=max_alignment_ms)
 
+    # ============================================================
     # Load the saved world and camera geometry
+    # ============================================================
     world_path = find_world_file(run_directory)
     obstacles = load_world_obstacles(world_path, asset_config_path)
     camera_config = load_camera_configuration(camera_config_path)
@@ -425,7 +490,9 @@ def process_run(
         asset_config_path=asset_config_path,
     )
 
+    # ============================================================
     # Prepare label and alignment output files
+    # ============================================================
     output_directory = prepare_output_directory(run_directory, overwrite=overwrite)
     annotations_path = output_directory / "annotations.csv"
     alignment_path = output_directory / "alignment.csv"
@@ -474,7 +541,9 @@ def process_run(
             ]
         )
 
+        # ============================================================
         # Align the drone pose to each camera frame
+        # ============================================================
         # Use the image's simulator timestamp to reconstruct the camera pose for
         # that image, rather than using the time postprocessing happens to run.
         for frame in frame_records:
@@ -493,7 +562,9 @@ def process_run(
 
             frame_annotations = []
 
+            # ============================================================
             # Project visible obstacles and write their box coordinates
+            # ============================================================
             for obstacle in obstacles:
                 annotation = generator.generate_annotation(obstacle)
 
@@ -521,7 +592,9 @@ def process_run(
 
                 annotation_count += 1
 
+            # ============================================================
             # Save the YOLO label file for this frame
+            # ============================================================
             label_path = output_directory / f"frame_{frame['frame_id']:06d}.txt"
 
             # Write a file even when the annotation list is empty: an empty label
@@ -545,7 +618,9 @@ def process_run(
                 ]
             )
 
+    # ============================================================
     # Summarize source files, checksums, and alignment quality
+    # ============================================================
     # Save source-file checksums and timing statistics so generated labels
     # can be traced to their geometry, calibration, and alignment quality.
     manifest = {
@@ -569,7 +644,9 @@ def process_run(
         "alignment_methods": dict(alignment_methods),
     }
 
+    # ============================================================
     # Save the ground-truth summary as JSON
+    # ============================================================
     manifest_path = output_directory / "ground_truth_manifest.json"
 
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -586,6 +663,9 @@ def process_run(
     return manifest
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Generate post-run ground truth from the command line."""
 
@@ -610,6 +690,9 @@ def main():
     )
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 if __name__ == "__main__":
     main()

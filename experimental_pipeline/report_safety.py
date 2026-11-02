@@ -5,6 +5,9 @@ and scoring files, computes descriptive subgroup metrics, and records the raw
 evidence associated with every false-safe or false-unsafe run.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 from __future__ import annotations
 
 import argparse
@@ -20,6 +23,9 @@ from typing import Iterable
 from experimental_pipeline.evaluate_safety import calculate_safety_metrics
 
 
+# ============================================================
+# Repository path and safety-report CSV columns
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 CONDITION_FIELDS = (
@@ -71,12 +77,18 @@ ERROR_EVIDENCE_FIELDS = (
 MANIFEST_FIELDS = ("path", "sha256", "size_bytes")
 
 
+# ============================================================
+# Read rows as strings, preserving blank cells in frozen results
+# ============================================================
 def _read_csv(path: Path) -> list[dict[str, str]]:
     """Read rows as strings, preserving blank cells in frozen results."""
     with path.open(newline="", encoding="utf-8") as file:
         return list(csv.DictReader(file))
 
 
+# ============================================================
+# Write report rows in the specified column order, including a header
+# ============================================================
 def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
     """Write report rows in the specified column order, including a header."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -87,6 +99,9 @@ def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+# ============================================================
+# Fingerprint file contents without loading the whole file into memory
+# ============================================================
 def _sha256(path: Path) -> str:
     """Fingerprint file contents without loading the whole file into memory."""
     digest = hashlib.sha256()
@@ -101,6 +116,9 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+# ============================================================
+# Record the reporting code's commit and working-tree status
+# ============================================================
 def _git_state(repository_root: Path) -> dict:
     """Record the reporting code's commit and working-tree status."""
     commit = subprocess.run(
@@ -122,6 +140,9 @@ def _git_state(repository_root: Path) -> dict:
     return {"commit": commit, "dirty": dirty}
 
 
+# ============================================================
+# Summarize runs overall, by visual condition, by density, and by both
+# ============================================================
 def _condition_metrics(scoring: list[dict[str, str]]) -> list[dict]:
     """Summarize runs overall, by visual condition, by density, and by both."""
     groups: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
@@ -147,6 +168,9 @@ def _condition_metrics(scoring: list[dict[str, str]]) -> list[dict]:
     return output
 
 
+# ============================================================
+# Reject duplicate runs, mismatched files, and inconsistent saved totals
+# ============================================================
 def _validate_inputs(
     scoring: list[dict[str, str]],
     predictions: list[dict[str, str]],
@@ -174,6 +198,9 @@ def _validate_inputs(
             raise ValueError(f"summary.json metric {key!r} does not match run_scoring.csv.")
 
 
+# ============================================================
+# Join each misclassified run to its saved prediction details
+# ============================================================
 def _misclassified_rows(
     scoring: list[dict[str, str]], predictions: list[dict[str, str]]
 ) -> list[dict]:
@@ -204,6 +231,9 @@ def _misclassified_rows(
     return rows
 
 
+# ============================================================
+# Collect recorded evidence for errors without changing any safety decision
+# ============================================================
 def _error_evidence(
     results_directory: Path,
     misclassified: list[dict],
@@ -278,11 +308,17 @@ def _error_evidence(
     return evidence_rows, source_paths
 
 
+# ============================================================
+# Format a fraction as a percentage, keeping undefined values explicit
+# ============================================================
 def _format_rate(value) -> str:
     """Format a fraction as a percentage, keeping undefined values explicit."""
     return "not defined" if value is None else f"{100.0 * float(value):.1f}%"
 
 
+# ============================================================
+# Render the saved metrics and error evidence as a Markdown report
+# ============================================================
 def _markdown_report(
     source_summary: dict,
     condition_rows: list[dict],
@@ -322,6 +358,9 @@ def _markdown_report(
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 
+    # ============================================================
+    # Build the visual-condition comparison table
+    # ============================================================
     for row in condition_rows:
         if row["grouping"] != "visual_condition":
             continue
@@ -341,6 +380,9 @@ def _markdown_report(
         ]
     )
 
+    # ============================================================
+    # Add misclassified runs and supporting evidence
+    # ============================================================
     for row in misclassified:
         evidence = evidence_by_run[row["run_id"]]
         lines.append(
@@ -371,6 +413,9 @@ def _markdown_report(
     return "\n".join(lines)
 
 
+# ============================================================
+# Create permanent descriptive tables and error evidence from saved outputs
+# ============================================================
 def generate_report(
     results_directory: str | Path,
     analysis_directory: str | Path,
@@ -387,6 +432,9 @@ def generate_report(
     if output_directory.exists() and any(output_directory.iterdir()):
         raise FileExistsError(f"Output directory is not empty: {output_directory}")
 
+    # ============================================================
+    # Load and validate the saved safety analysis
+    # ============================================================
     scoring_path = analysis_directory / "run_scoring.csv"
     predictions_path = analysis_directory / "run_predictions.csv"
     summary_path = analysis_directory / "summary.json"
@@ -398,10 +446,16 @@ def generate_report(
     if expected_runs is not None and len(scoring) != expected_runs:
         raise ValueError(f"Expected {expected_runs} scored runs but found {len(scoring)}.")
 
+    # ============================================================
+    # Summarize conditions and collect misclassification evidence
+    # ============================================================
     condition_rows = _condition_metrics(scoring)
     misclassified = _misclassified_rows(scoring, predictions)
     evidence_rows, raw_source_paths = _error_evidence(results_directory, misclassified)
 
+    # ============================================================
+    # Save condition metrics and error-evidence tables
+    # ============================================================
     output_directory.mkdir(parents=True, exist_ok=True)
     _write_csv(output_directory / "condition_metrics.csv", CONDITION_FIELDS, condition_rows)
     _write_csv(
@@ -415,6 +469,9 @@ def generate_report(
         evidence_rows,
     )
 
+    # ============================================================
+    # Fingerprint the source files used by the report
+    # ============================================================
     source_paths = [scoring_path, predictions_path, summary_path, *raw_source_paths]
     unique_source_paths = list(dict.fromkeys(source_paths))
     manifest_rows = [
@@ -427,6 +484,9 @@ def generate_report(
     ]
     _write_csv(output_directory / "input_manifest.csv", MANIFEST_FIELDS, manifest_rows)
 
+    # ============================================================
+    # Write the readable report and its provenance summary
+    # ============================================================
     report_text = _markdown_report(
         source_summary, condition_rows, misclassified, evidence_rows
     )
@@ -454,6 +514,9 @@ def generate_report(
     return report_summary
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main() -> None:
     """Read command-line paths and generate a report in a new directory."""
     parser = argparse.ArgumentParser(
@@ -478,5 +541,8 @@ def main() -> None:
     print(f"Output: {args.output_directory}")
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

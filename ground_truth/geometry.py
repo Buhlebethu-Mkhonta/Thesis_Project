@@ -1,8 +1,14 @@
 """Geometry helpers for projecting 3D simulation data into camera images."""
 
+# ============================================================
+# Imports
+# ============================================================
 import numpy as np
 
 
+# ============================================================
+# Return the rotation matrix for roll, pitch and yaw in radians
+# ============================================================
 def rotation_matrix_from_rpy(roll, pitch, yaw):
     """Return the rotation matrix for roll, pitch and yaw in radians."""
 
@@ -20,6 +26,9 @@ def rotation_matrix_from_rpy(roll, pitch, yaw):
     return rz @ ry @ rx
 
 
+# ============================================================
+# Rotate N local points, then translate them into world coordinates
+# ============================================================
 def transform_points(points, rotation, translation):
     """Rotate N local points, then translate them into world coordinates.
 
@@ -40,6 +49,9 @@ def transform_points(points, rotation, translation):
     return (rotation @ points.T).T + translation
 
 
+# ============================================================
+# Convert world points to pinhole coordinates: right, down, forward
+# ============================================================
 def world_to_camera(points_world, camera_position, camera_rotation):
     """Convert world points to pinhole coordinates: right, down, forward."""
 
@@ -57,6 +69,9 @@ def world_to_camera(points_world, camera_position, camera_rotation):
     return points_optical
 
 
+# ============================================================
+# Return pixel coordinates (u, v), or None at/behind the camera
+# ============================================================
 def project_point(point_camera, camera_matrix):
     """Return pixel coordinates (u, v), or None at/behind the camera.
 
@@ -82,6 +97,9 @@ def project_point(point_camera, camera_matrix):
     return float(u), float(v)
 
 
+# ============================================================
+# Project every point in front of the camera
+# ============================================================
 def project_points(points_camera, camera_matrix):
     """Project every point in front of the camera."""
 
@@ -94,6 +112,9 @@ def project_points(points_camera, camera_matrix):
     return projected_points
 
 
+# ============================================================
+# Make a pixel box around projected points and clip it to the image
+# ============================================================
 def bounding_box_from_points(points_2d, image_width, image_height):
     """Make a pixel box around projected points and clip it to the image."""
 
@@ -116,6 +137,9 @@ def bounding_box_from_points(points_2d, image_width, image_height):
     return x_min, y_min, x_max, y_max
 
 
+# ============================================================
+# Convert a pixel box to normalized YOLO centre, width and height
+# ============================================================
 def bbox_to_yolo(bbox, image_width, image_height):
     """Convert a pixel box to normalized YOLO centre, width and height."""
 

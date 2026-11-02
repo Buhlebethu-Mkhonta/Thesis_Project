@@ -1,5 +1,8 @@
 """Project simulated obstacles into images and save YOLO annotations."""
 
+# ============================================================
+# Imports
+# ============================================================
 from pathlib import Path
 
 import numpy as np
@@ -22,14 +25,22 @@ from .mesh_geometry import load_convex_hull_vertices
 from .object_extractor import ObjectExtractor
 
 
+# ============================================================
 # File paths and default values
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GT_ASSET_CONFIG_PATH = REPOSITORY_ROOT / "configs" / "obstacle_assets.yaml"
 
 
+# ============================================================
+# Generate image labels from simulated obstacle geometry
+# ============================================================
 class GroundTruthGenerator:
     """Turn Gazebo obstacle poses into image-space annotations."""
 
+    # ============================================================
+    # Configure camera projection and obstacle geometry
+    # ============================================================
     def __init__(
         self,
         image_width=640,
@@ -50,7 +61,9 @@ class GroundTruthGenerator:
 
         self.assets = load_obstacle_assets(asset_config_path)
 
+        # ============================================================
         # Build the camera projection matrix from the field of view
+        # ============================================================
         # Convert the horizontal viewing angle into a focal length in pixels.
         focal_length = self.image_width / (2.0 * np.tan(horizontal_fov / 2.0))
 
@@ -65,11 +78,17 @@ class GroundTruthGenerator:
             dtype=float,
         )
 
+    # ============================================================
+    # Update the camera from the current Gazebo vehicle pose
+    # ============================================================
     def update_camera_pose(self, position, orientation):
         """Update the camera from the current Gazebo vehicle pose."""
 
         self.camera_pose.update_drone_pose(position, orientation)
 
+    # ============================================================
+    # Project one mesh convex hull into an image-aligned bounding box
+    # ============================================================
     def generate_object_bbox(self, position, mesh_vertices_local, orientation_rpy=(0.0, 0.0, 0.0)):
         """Project one mesh convex hull into an image-aligned bounding box."""
 
@@ -95,10 +114,15 @@ class GroundTruthGenerator:
 
         return bounding_box_from_points(points_2d, self.image_width, self.image_height)
 
+    # ============================================================
+    # Return required cached mesh hull vertices for a configured asset
+    # ============================================================
     def _mesh_vertices_for_object(self, object_data):
         """Return required cached mesh hull vertices for a configured asset."""
 
+        # ============================================================
         # Find the mesh asset for this obstacle
+        # ============================================================
         asset_id = object_data.get("asset_id")
         model_name = object_data.get("name", "<unknown>")
 
@@ -138,6 +162,9 @@ class GroundTruthGenerator:
                 f"mesh path '{mesh_path}': {error}"
             ) from error
 
+    # ============================================================
+    # Create one annotation or None when the object is not visible
+    # ============================================================
     def generate_annotation(self, object_data):
         """Create one annotation or None when the object is not visible."""
 
@@ -163,6 +190,9 @@ class GroundTruthGenerator:
 
         return (obstacle.class_id, *bbox_to_yolo(bbox, self.image_width, self.image_height))
 
+    # ============================================================
+    # Create annotations for every recognised visible object
+    # ============================================================
     def generate_annotations(self, objects):
         """Create annotations for every recognised visible object."""
 
@@ -173,6 +203,9 @@ class GroundTruthGenerator:
                 annotations.append(annotation)
         return annotations
 
+    # ============================================================
+    # Save annotations in YOLO format
+    # ============================================================
     def save_annotations(self, annotations, output_path):
         """Save annotations in YOLO format."""
 
@@ -187,6 +220,9 @@ class GroundTruthGenerator:
             for class_id, x, y, width, height in annotations:
                 file.write(f"{class_id} {x:.6f} {y:.6f} {width:.6f} {height:.6f}\n")
 
+    # ============================================================
+    # Print annotations in readable form
+    # ============================================================
     def print_annotations(self, annotations):
         """Print annotations in readable form."""
 

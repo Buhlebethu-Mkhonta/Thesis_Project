@@ -1,10 +1,16 @@
 """Subscribe to MAVROS telemetry and expose the latest vehicle state."""
 
+# ============================================================
+# Imports
+# ============================================================
 from mavros_msgs.msg import State, ExtendedState  # Drone state messages from MAVROS.
 from geometry_msgs.msg import PoseStamped, TwistStamped  # Position and velocity messages.
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 
 
+# ============================================================
+# Cache and expose MAVROS vehicle state
+# ============================================================
 class VehicleState:
     """
     Interface for vehicle state information received from MAVROS.
@@ -13,6 +19,9 @@ class VehicleState:
     vehicle state, position, and velocity information.
     """
 
+    # ============================================================
+    # Set up MAVROS telemetry subscriptions
+    # ============================================================
     def __init__(self, node):
         """Create telemetry subscriptions using the supplied ROS 2 node."""
 
@@ -42,6 +51,9 @@ class VehicleState:
         # Listen for the drone's local velocity.
         node.create_subscription(TwistStamped, "/mavros/local_position/velocity_local", self.velocity_callback, qos)
 
+    # ============================================================
+    # Update cached vehicle messages
+    # ============================================================
     def state_callback(self, msg):
         """Keep the newest basic drone-state message."""
         # Callbacks replace stored messages; properties below expose their latest
@@ -60,6 +72,9 @@ class VehicleState:
         """Keep the newest local velocity message."""
         self.twist = msg
 
+    # ============================================================
+    # Read position and velocity
+    # ============================================================
     @property
     def altitude(self):
         """Return the drone's current height in metres."""
@@ -76,6 +91,9 @@ class VehicleState:
         """Return the drone's current vertical velocity in metres per second."""
         return self.twist.twist.linear.z
 
+    # ============================================================
+    # Read arming, connection, flight mode, and landed state
+    # ============================================================
     @property
     def is_armed(self):
         """Return True when the drone is armed."""

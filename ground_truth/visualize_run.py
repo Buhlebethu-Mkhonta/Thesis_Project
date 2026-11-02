@@ -1,5 +1,8 @@
 """Visualize simulator ground truth and YOLO predictions for one experiment run."""
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import csv
 from collections import defaultdict
@@ -8,6 +11,9 @@ from pathlib import Path
 import cv2
 
 
+# ============================================================
+# Load normalized simulator ground-truth boxes by frame
+# ============================================================
 def load_ground_truth(run_directory):
     """Load normalized simulator ground-truth boxes by frame."""
 
@@ -40,6 +46,9 @@ def load_ground_truth(run_directory):
     return ground_truth
 
 
+# ============================================================
+# Load detector predictions by frame
+# ============================================================
 def load_predictions(run_directory):
     """Load detector predictions by frame."""
 
@@ -72,6 +81,9 @@ def load_predictions(run_directory):
     return predictions
 
 
+# ============================================================
+# Convert normalized YOLO coordinates to pixel coordinates
+# ============================================================
 def normalized_yolo_to_xyxy(annotation, image_width, image_height):
     """Convert normalized YOLO coordinates to pixel coordinates."""
 
@@ -91,6 +103,9 @@ def normalized_yolo_to_xyxy(annotation, image_width, image_height):
     return (int(round(x1)), int(round(y1)), int(round(x2)), int(round(y2)))
 
 
+# ============================================================
+# Clamp one bounding box to the image boundaries
+# ============================================================
 def clamp_box(x1, y1, x2, y2, image_width, image_height):
     """Clamp one bounding box to the image boundaries."""
 
@@ -102,6 +117,9 @@ def clamp_box(x1, y1, x2, y2, image_width, image_height):
     return (x1, y1, x2, y2)
 
 
+# ============================================================
+# Draw a readable label above a bounding box
+# ============================================================
 def draw_label(image, text, x, y, color):
     """Draw a readable label above a bounding box."""
 
@@ -134,6 +152,9 @@ def draw_label(image, text, x, y, color):
     )
 
 
+# ============================================================
+# Draw simulator ground-truth boxes
+# ============================================================
 def draw_ground_truth(image, annotations):
     """Draw simulator ground-truth boxes."""
 
@@ -153,6 +174,9 @@ def draw_ground_truth(image, annotations):
         draw_label(image, label, x1, y1, color)
 
 
+# ============================================================
+# Draw YOLO prediction boxes
+# ============================================================
 def draw_predictions(image, predictions):
     """Draw YOLO prediction boxes."""
 
@@ -176,6 +200,9 @@ def draw_predictions(image, predictions):
         draw_label(image, label, x1, y1, color)
 
 
+# ============================================================
+# Create overlay images for selected or all recorded frames
+# ============================================================
 def visualize_run(run_directory, frame_ids=None):
     """Create overlay images for selected or all recorded frames."""
 
@@ -185,7 +212,9 @@ def visualize_run(run_directory, frame_ids=None):
 
     output_directory.mkdir(parents=True, exist_ok=True)
 
+    # ============================================================
     # Load ground truth and detector predictions for comparison
+    # ============================================================
     ground_truth = load_ground_truth(run_directory)
     predictions = load_predictions(run_directory)
     frame_paths = sorted(frames_directory.glob("frame_*.png"))
@@ -193,7 +222,9 @@ def visualize_run(run_directory, frame_ids=None):
     if not frame_paths:
         raise FileNotFoundError(f"No recorded frames found in {frames_directory}")
 
+    # ============================================================
     # Choose all frames or validate the requested frame IDs
+    # ============================================================
     available_frame_ids = {int(path.stem.split("_")[-1]) for path in frame_paths}
 
     if frame_ids is None:
@@ -208,7 +239,9 @@ def visualize_run(run_directory, frame_ids=None):
         if missing:
             raise ValueError(f"Requested frame IDs do not exist: {sorted(missing)}")
 
+    # ============================================================
     # Draw both sets of boxes on each selected frame
+    # ============================================================
     for frame_id in selected_frame_ids:
         frame_path = frames_directory / f"frame_{frame_id:06d}.png"
         image = cv2.imread(str(frame_path))
@@ -242,6 +275,9 @@ def visualize_run(run_directory, frame_ids=None):
         print(f"Frame {frame_id}: GT={len(frame_ground_truth)}, Pred={len(frame_predictions)} -> {output_path}")
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Command-line entry point."""
 
@@ -264,6 +300,9 @@ def main():
     visualize_run(run_directory=args.run_directory, frame_ids=args.frames)
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 if __name__ == "__main__":
     main()

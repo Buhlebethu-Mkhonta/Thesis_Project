@@ -1,5 +1,8 @@
 """Send vehicle arming and mode requests through MAVROS services."""
 
+# ============================================================
+# Imports
+# ============================================================
 import math
 
 import rclpy
@@ -8,9 +11,15 @@ from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
 from rcl_interfaces.srv import GetParameters, SetParameters
 
 
+# ============================================================
+# Send flight commands and verify PX4 parameters
+# ============================================================
 class MavrosInterface:
     """Wrap the MAVROS service clients used by the flight experiment."""
 
+    # ============================================================
+    # Create MAVROS command and parameter clients
+    # ============================================================
     def __init__(self, node):
         """Create MAVROS clients on the supplied ROS node.
 
@@ -32,6 +41,9 @@ class MavrosInterface:
         self.param_get_client = node.create_client(GetParameters, "/mavros/param/get_parameters")
         self.param_set_client = node.create_client(SetParameters, "/mavros/param/set_parameters")
 
+    # ============================================================
+    # Bound service discovery and response waits; abort on every failure
+    # ============================================================
     def _parameter_call(self, client, request, service, timeout=10.0):
         """Bound service discovery and response waits; abort on every failure."""
         if not client.wait_for_service(timeout_sec=5.0):
@@ -50,6 +62,9 @@ class MavrosInterface:
             raise RuntimeError(f"{service} returned no response")
         return response
 
+    # ============================================================
+    # Refresh the MAVROS parameter cache from the connected PX4 vehicle
+    # ============================================================
     def _refresh_parameters(self):
         """Refresh the MAVROS parameter cache from the connected PX4 vehicle."""
         # GetParameters reads MAVROS's cache. Force a vehicle pull so a cached
@@ -60,6 +75,9 @@ class MavrosInterface:
         if not response.success or response.param_received == 0:
             raise RuntimeError("PX4 parameter pull failed or returned no parameters")
 
+    # ============================================================
+    # Read and validate MIS_TAKEOFF_ALT in metres from the refreshed cache
+    # ============================================================
     def _read_takeoff_altitude(self):
         """Read and validate MIS_TAKEOFF_ALT in metres from the refreshed cache."""
         request = GetParameters.Request()
@@ -79,6 +97,9 @@ class MavrosInterface:
             raise RuntimeError("MIS_TAKEOFF_ALT is not finite")
         return altitude
 
+    # ============================================================
+    # Return actual PX4 altitude or raise; callers must not arm on failure
+    # ============================================================
     def confirm_takeoff_altitude(self, target_altitude):
         """Return actual PX4 altitude or raise; callers must not arm on failure."""
         # Read freshly pulled PX4 values before comparing them with the requested
@@ -110,6 +131,9 @@ class MavrosInterface:
         self.node.get_logger().info(f"Confirmed PX4 MIS_TAKEOFF_ALT = {current:.3f} m")
         return current
 
+    # ============================================================
+    # Request arming or disarming
+    # ============================================================
     def arm(self):
         """Ask PX4 to arm; return whether MAVROS accepted the command."""
         return self._set_armed(True)
@@ -118,6 +142,9 @@ class MavrosInterface:
         """Ask PX4 to disarm; return whether MAVROS accepted the command."""
         return self._set_armed(False)
 
+    # ============================================================
+    # Send the shared arming-service request with the requested state
+    # ============================================================
     def _set_armed(self, armed):
         """Send the shared arming-service request with the requested state."""
         command = "ARM" if armed else "DISARM"
@@ -144,6 +171,9 @@ class MavrosInterface:
         self.node.get_logger().error(f"{command} command rejected. Result: {response.result}")
         return False
 
+    # ============================================================
+    # Set the PX4 flight mode through MAVROS
+    # ============================================================
     def set_mode(self, mode):
         """
         Sets the flight mode of the drone using the MAVROS
@@ -198,6 +228,9 @@ class MavrosInterface:
         self.node.get_logger().error(f"Mode change request rejected: {mode}")
         return False
 
+    # ============================================================
+    # Request the AUTO.TAKEOFF mode from PX4
+    # ============================================================
     def takeoff(self):
         """
         Request the AUTO.TAKEOFF mode from PX4

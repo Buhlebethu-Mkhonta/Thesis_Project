@@ -10,6 +10,9 @@ This separation prevents the clear/blocked ground truth from influencing the
 predicted safe/unsafe status.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 from __future__ import annotations
 
 import argparse
@@ -30,6 +33,9 @@ from experimental_pipeline.safety_assessment import (
 )
 
 
+# ============================================================
+# Configuration paths and safety-result CSV columns
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CAMERA_CONFIG = REPOSITORY_ROOT / "configs" / "camera_config.yaml"
 DEFAULT_ASSET_CONFIG = REPOSITORY_ROOT / "configs" / "obstacle_assets.yaml"
@@ -70,12 +76,18 @@ RUN_SCORING_FIELDS = (
 )
 
 
+# ============================================================
+# Read CSV records as strings, preserving blank values for later checks
+# ============================================================
 def _read_csv(path: Path) -> list[dict[str, str]]:
     """Read CSV records as strings, preserving blank values for later checks."""
     with path.open(newline="", encoding="utf-8") as file:
         return list(csv.DictReader(file))
 
 
+# ============================================================
+# Write rows with a fixed header so downstream reports share one schema
+# ============================================================
 def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
     """Write rows with a fixed header so downstream reports share one schema."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -86,6 +98,9 @@ def _write_csv(path: Path, fieldnames: Iterable[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+# ============================================================
+# Produce frame and run decisions without reading scenario ground truth
+# ============================================================
 def assess_run_predictions(
     run_directory: str | Path,
     *,
@@ -106,6 +121,9 @@ def assess_run_predictions(
     if not alignments:
         raise ValueError(f"Run contains no aligned frames: {run_id}")
 
+    # ============================================================
+    # Index predictions and require an aligned pose for every frame
+    # ============================================================
     predictions_by_frame: dict[int, list[dict[str, str]]] = defaultdict(list)
 
     for prediction in predictions:
@@ -127,6 +145,9 @@ def assess_run_predictions(
     first_unsafe_frame_id: int | None = None
     first_unsafe_altitude_m: float | None = None
 
+    # ============================================================
+    # Project detections and classify each aligned frame
+    # ============================================================
     for alignment in alignments:
         frame_id = int(alignment["frame_id"])
         frame_predictions = predictions_by_frame.get(frame_id, [])
@@ -182,6 +203,9 @@ def assess_run_predictions(
             ):
                 unsafe_detection_count += 1
 
+        # ============================================================
+        # Record frame decisions and accumulate run totals
+        # ============================================================
         predicted_status = "unsafe" if unsafe_detection_count else "safe"
 
         if predicted_status == "unsafe":
@@ -209,6 +233,9 @@ def assess_run_predictions(
             }
         )
 
+    # ============================================================
+    # Summarize the safety decision for the complete run
+    # ============================================================
     run_prediction = {
         "run_id": run_id,
         "predicted_status": "unsafe" if unsafe_frame_count else "safe",
@@ -226,6 +253,9 @@ def assess_run_predictions(
     return frame_rows, run_prediction
 
 
+# ============================================================
+# Compare frozen run predictions with clear/blocked metadata labels
+# ============================================================
 def score_run_predictions(
     results_directory: str | Path,
     run_predictions: list[dict],
@@ -277,6 +307,9 @@ def score_run_predictions(
     return scored_rows
 
 
+# ============================================================
+# Calculate run-level binary safety-classification metrics
+# ============================================================
 def calculate_safety_metrics(scored_rows: list[dict]) -> dict:
     """Calculate run-level binary safety-classification metrics."""
 
@@ -313,6 +346,9 @@ def calculate_safety_metrics(scored_rows: list[dict]) -> dict:
     }
 
 
+# ============================================================
+# Return the analysis code's Git commit and working-tree status
+# ============================================================
 def _git_state(repository_root: Path) -> dict:
     """Return the analysis code's Git commit and working-tree status."""
     commit = subprocess.run(
@@ -335,6 +371,9 @@ def _git_state(repository_root: Path) -> dict:
     return {"commit": commit, "dirty": dirty}
 
 
+# ============================================================
+# Assess, score, and write outputs for a collection of formal runs
+# ============================================================
 def analyse_results(
     results_directory: str | Path,
     output_directory: str | Path,
@@ -367,6 +406,9 @@ def analyse_results(
     all_frame_rows: list[dict] = []
     all_run_predictions: list[dict] = []
 
+    # ============================================================
+    # Predict safety from recorded detections and vehicle poses
+    # ============================================================
     # Prediction phase: this function does not read run_metadata.json.
     for run_directory in run_directories:
         frame_rows, run_prediction = assess_run_predictions(
@@ -378,11 +420,18 @@ def analyse_results(
         all_frame_rows.extend(frame_rows)
         all_run_predictions.append(run_prediction)
 
+    # ============================================================
+    # Score completed predictions against scenario labels
+    # ============================================================
     # Scoring phase: ground truth is first opened after every prediction exists.
     scored_rows = score_run_predictions(results_directory, all_run_predictions)
     metrics = calculate_safety_metrics(scored_rows)
 
     output_directory.mkdir(parents=True, exist_ok=True)
+
+    # ============================================================
+    # Save frame decisions, run predictions, and scoring results
+    # ============================================================
     _write_csv(output_directory / "frame_decisions.csv", FRAME_FIELDS, all_frame_rows)
     _write_csv(
         output_directory / "run_predictions.csv",
@@ -391,6 +440,9 @@ def analyse_results(
     )
     _write_csv(output_directory / "run_scoring.csv", RUN_SCORING_FIELDS, scored_rows)
 
+    # ============================================================
+    # Record evaluation settings, metrics, and provenance
+    # ============================================================
     summary = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "analysis_git": _git_state(REPOSITORY_ROOT),
@@ -421,6 +473,9 @@ def analyse_results(
     return summary
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main() -> None:
     """Read command-line settings and assess all selected experiment runs."""
     parser = argparse.ArgumentParser(
@@ -454,5 +509,8 @@ def main() -> None:
     print(f"Output: {args.output_directory}")
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

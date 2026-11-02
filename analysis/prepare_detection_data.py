@@ -4,16 +4,25 @@ Run this file directly to create a new analysis directory. Importing it only
 makes the validation functions available; it does not read or write results.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 import csv
 import json
 import math
 from pathlib import Path
 
+# ============================================================
+# Project, source-results, and analysis-output paths
+# ============================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / "results"
 OUTPUT_DIR = PROJECT_ROOT / "analysis/results/formal_v3_detection_v1"
 
 
+# ============================================================
+# Load each run's metadata and evaluation, checking their run IDs
+# ============================================================
 def load_run_records(runs):
     """Load each run's metadata and evaluation, checking their run IDs."""
     records = []
@@ -25,7 +34,9 @@ def load_run_records(runs):
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         evaluation = json.loads(evaluation_path.read_text(encoding="utf-8"))
 
+        # ============================================================
         # Check that records belong to the same run
+        # ============================================================
         if not (metadata["run_id"] == evaluation["run_id"] == run.name):
             raise ValueError(f"Run ID does not match: {run.name}")
 
@@ -38,6 +49,9 @@ def load_run_records(runs):
     return records
 
 
+# ============================================================
+# Require every ground-truth and prediction box to have an outcome
+# ============================================================
 def validate_detection_counts(records):
     """Require every ground-truth and prediction box to have an outcome."""
     for record in records:
@@ -64,6 +78,9 @@ def validate_detection_counts(records):
     print("Detection count validation passed for all 54 runs.")
 
 
+# ============================================================
+# Check saved precision, recall, and F1 without replacing undefined values
+# ============================================================
 def validate_recorded_metrics(records):
     """Check saved precision, recall, and F1 without replacing undefined values."""
     # Validate recorded precision, recall and F1
@@ -107,6 +124,9 @@ def validate_recorded_metrics(records):
     print("Precision, recall and F1 validation passed for all 54 runs.")
 
 
+# ============================================================
+# Require shared configuration hashes and clean experiment Git states
+# ============================================================
 def validate_run_configurations(records):
     """Require shared configuration hashes and clean experiment Git states."""
     config_fields = [
@@ -131,7 +151,9 @@ def validate_run_configurations(records):
 
         print(f"PASS: {field} is consistent across all 54 runs")
 
+    # ============================================================
     # Verify that all experiments used committed source code
+    # ============================================================
     for record in records:
         metadata = record["metadata"]
         run_id = metadata["run_id"]
@@ -144,6 +166,9 @@ def validate_run_configurations(records):
     print("Git cleanliness validation passed for all 54 runs.")
 
 
+# ============================================================
+# Check frame IDs and counts across inference, boxes, and matches
+# ============================================================
 def validate_frame_alignment(runs, records):
     """Check frame IDs and counts across inference, boxes, and matches."""
     # Index once so each run can look up its summary directly.
@@ -166,7 +191,9 @@ def validate_frame_alignment(runs, records):
             with path.open(newline="", encoding="utf-8") as file:
                 tables[name] = list(csv.DictReader(file))
 
+        # ============================================================
         # Inference records define the evaluated frame set
+        # ============================================================
         inference_ids = [
             int(row["frame_id"])
             for row in tables["inference"]
@@ -180,7 +207,9 @@ def validate_frame_alignment(runs, records):
 
         inference_frames = set(inference_ids)
 
+        # ============================================================
         # Other records must refer to evaluated frames
+        # ============================================================
         for name in ("ground_truth", "predictions", "matches"):
             frame_ids = {
                 int(row["frame_id"])
@@ -195,7 +224,9 @@ def validate_frame_alignment(runs, records):
                     f"{sorted(unknown_frames)}"
                 )
 
+        # ============================================================
         # Check recorded frame count against evaluation summary
+        # ============================================================
         evaluation = evaluations_by_run[run.name]
 
         if len(inference_ids) != evaluation["frames"]:
@@ -206,6 +237,9 @@ def validate_frame_alignment(runs, records):
     print("Frame alignment validation passed for all 54 runs.")
 
 
+# ============================================================
+# Build one ordered row per run, including class and timing metrics
+# ============================================================
 def build_master_rows(records):
     """Build one ordered row per run, including class and timing metrics."""
     rows = []
@@ -251,7 +285,9 @@ def build_master_rows(records):
             ]["median"],
         })
 
+    # ============================================================
     # Verify the final number of records
+    # ============================================================
     if len(rows) != 54:
         raise ValueError("Master dataset must contain exactly 54 runs")
 
@@ -260,12 +296,17 @@ def build_master_rows(records):
     return rows
 
 
+# ============================================================
+# Create run_metrics.csv; refuse to replace an existing output directory
+# ============================================================
 def write_master_csv(rows, output_directory):
     """Create run_metrics.csv; refuse to replace an existing output directory."""
     # Never silently overwrite an existing analysis
     output_directory.mkdir(parents=True, exist_ok=False)
 
+    # ============================================================
     # Write the master CSV
+    # ============================================================
     output_file = output_directory / "run_metrics.csv"
 
     with output_file.open("w", newline="", encoding="utf-8") as file:
@@ -278,6 +319,9 @@ def write_master_csv(rows, output_directory):
     return output_file
 
 
+# ============================================================
+# Validate formal runs and write the master detection table
+# ============================================================
 def main(results_directory=RESULTS_DIR, output_directory=OUTPUT_DIR):
     """Validate all inputs before creating the master CSV in a new directory."""
     runs = sorted(
@@ -297,5 +341,8 @@ def main(results_directory=RESULTS_DIR, output_directory=OUTPUT_DIR):
     return write_master_csv(rows, Path(output_directory))
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

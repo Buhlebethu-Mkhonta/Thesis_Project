@@ -1,5 +1,8 @@
 """Record the Gazebo-world pose of the simulated drone."""
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import csv
 import signal
@@ -7,9 +10,15 @@ import subprocess
 from pathlib import Path
 
 
+# ============================================================
+# Parse timestamped Gazebo poses from the topic stream
+# ============================================================
 class PoseStreamParser:
     """Parse Gazebo Pose_V text output for one named model."""
 
+    # ============================================================
+    # Initialize message, pose, and timestamp parsing state
+    # ============================================================
     def __init__(self, target_name):
         """Initialize parser state."""
 
@@ -35,6 +44,9 @@ class PoseStreamParser:
         # Diagnostic count.
         self.missing_timestamp_count = 0
 
+    # ============================================================
+    # Reset state for a new pose block
+    # ============================================================
     def _reset_pose(self):
         """Reset state for a new pose block."""
 
@@ -47,6 +59,9 @@ class PoseStreamParser:
         # Identity quaternion is the protobuf default.
         self.orientation = {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}
 
+    # ============================================================
+    # Parse one line from ``gz topic -e``
+    # ============================================================
     def parse_line(self, line):
         """
         Parse one line from ``gz topic -e``.
@@ -59,7 +74,9 @@ class PoseStreamParser:
         # between calls and return a record only after a complete target pose.
         stripped = line.strip()
 
+        # ============================================================
         # New Pose_V message header
+        # ============================================================
         if stripped == "header {":
             self.in_header = True
             self.in_stamp = False
@@ -70,7 +87,9 @@ class PoseStreamParser:
 
             return None
 
+        # ============================================================
         # Header parsing
+        # ============================================================
         # The message header supplies the simulator time shared by its poses.
         # Read it before accepting a pose as a timestamped sample.
         if self.in_header:
@@ -100,7 +119,9 @@ class PoseStreamParser:
 
                 return None
 
+        # ============================================================
         # Start of pose
+        # ============================================================
         if not self.in_pose and stripped == "pose {":
             self.in_pose = True
             self.pose_depth = 1
@@ -122,7 +143,9 @@ class PoseStreamParser:
 
             return None
 
+        # ============================================================
         # Position block
+        # ============================================================
         if stripped == "position {":
             self.in_position = True
             self.pose_depth += 1
@@ -141,7 +164,9 @@ class PoseStreamParser:
 
                 return None
 
+        # ============================================================
         # Orientation block
+        # ============================================================
         if stripped == "orientation {":
             self.in_orientation = True
             self.pose_depth += 1
@@ -187,7 +212,9 @@ class PoseStreamParser:
         if self.pose_name != self.target_name:
             return None
 
+        # ============================================================
         # Timestamp validation
+        # ============================================================
         if self.current_sec is None or self.current_nanosec is None:
             self.missing_timestamp_count += 1
 
@@ -218,12 +245,18 @@ class PoseStreamParser:
         return record
 
 
+# ============================================================
+# Convert Gazebo simulation time into integer nanoseconds
+# ============================================================
 def timestamp_to_ns(sec, nanosec):
     """Convert Gazebo simulation time into integer nanoseconds."""
 
     return int(sec) * 1_000_000_000 + int(nanosec)
 
 
+# ============================================================
+# Record one Gazebo model's world pose to CSV
+# ============================================================
 def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
     """Record one Gazebo model's world pose to CSV."""
 
@@ -233,7 +266,9 @@ def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
 
     topic = f"/world/{world}/dynamic_pose/info"
 
+    # ============================================================
     # Build the command that streams Gazebo pose messages
+    # ============================================================
     # Line-buffer the Gazebo command so completed output lines reach the
     # parser promptly instead of waiting in a large stdout buffer.
     command = ["stdbuf", "-oL", "gz", "topic", "-e", "-t", topic]
@@ -243,7 +278,9 @@ def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
     print("Model:", model_name)
     print("Output:", output_path)
 
+    # ============================================================
     # Start the pose stream and prepare the parser
+    # ============================================================
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
 
     if process.stdout is None:
@@ -257,7 +294,9 @@ def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
     record_count = 0
     duplicate_count = 0
 
+    # ============================================================
     # Create the CSV file and record timestamped drone poses
+    # ============================================================
     with output_path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
 
@@ -317,7 +356,9 @@ def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
         except KeyboardInterrupt:
             print("\nStopping Gazebo pose recorder...")
 
+        # ============================================================
         # Stop the Gazebo topic process when recording ends
+        # ============================================================
         finally:
             if process.poll() is None:
                 # Ask the child process to exit first; force it to stop only if it
@@ -338,6 +379,9 @@ def record_gazebo_pose(world, output_path, model_name="x500_mono_cam_down_0"):
     print("Poses without timestamp skipped:", parser.missing_timestamp_count)
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Command-line entry point."""
 
@@ -361,6 +405,9 @@ def main():
     record_gazebo_pose(world=args.world, output_path=args.output_path, model_name=args.model_name)
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 if __name__ == "__main__":
     main()

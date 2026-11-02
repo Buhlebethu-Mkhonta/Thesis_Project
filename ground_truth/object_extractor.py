@@ -1,14 +1,23 @@
 """Classify Gazebo model instances using the configured obstacle taxonomy."""
 
+# ============================================================
+# Imports
+# ============================================================
 import re
 from pathlib import Path
 
 import yaml
 
 
+# ============================================================
+# Store a classified simulator object
+# ============================================================
 class GroundTruthObject:
     """A Gazebo model matched to a YOLO class."""
 
+    # ============================================================
+    # Store the model identity, class, and pose
+    # ============================================================
     def __init__(self, model_name, object_type, semantic_class, class_id, position=None, orientation=None):
         """Store a model's simulation identity, class, and optional pose."""
         self.model_name = model_name
@@ -18,6 +27,9 @@ class GroundTruthObject:
         self.position = position
         self.orientation = orientation
 
+    # ============================================================
+    # Format the object for diagnostics
+    # ============================================================
     def __repr__(self):
         """Return a concise representation useful in logs and debugging."""
         return (
@@ -30,9 +42,15 @@ class GroundTruthObject:
         )
 
 
+# ============================================================
+# Map Gazebo models to detector classes
+# ============================================================
 class ObjectExtractor:
     """Map Gazebo names such as ``person_001`` to YOLO classes."""
 
+    # ============================================================
+    # Load the detector taxonomy
+    # ============================================================
     def __init__(self, taxonomy_path=None):
         """Load the default taxonomy or a caller-supplied YAML taxonomy."""
 
@@ -45,6 +63,9 @@ class ObjectExtractor:
 
         self._load_taxonomy()
 
+    # ============================================================
+    # Load the class IDs and model-type mapping from YAML
+    # ============================================================
     def _load_taxonomy(self):
         """Load the class IDs and model-type mapping from YAML."""
 
@@ -68,6 +89,9 @@ class ObjectExtractor:
         if not self.object_types:
             raise ValueError("No 'object_types' section found in taxonomy.")
 
+    # ============================================================
+    # Return the configured type, ignoring a trailing instance number
+    # ============================================================
     def identify_object_type(self, model_name):
         """Return the configured type, ignoring a trailing instance number."""
         name = model_name.lower().strip()
@@ -95,6 +119,9 @@ class ObjectExtractor:
         # An unrecognized model is outside the configured detector taxonomy.
         return None
 
+    # ============================================================
+    # Look up semantic classes and detector IDs
+    # ============================================================
     def get_semantic_class(self, object_type):
         """Return the semantic class for an object type."""
         return self.object_types.get(object_type)
@@ -103,6 +130,9 @@ class ObjectExtractor:
         """Return the YOLO ID for a semantic class."""
         return self.classes.get(semantic_class)
 
+    # ============================================================
+    # Return a classified obstacle, or ``None`` for an unknown model
+    # ============================================================
     def extract_object(self, model_name, position=None, orientation=None):
         """Return a classified obstacle, or ``None`` for an unknown model."""
 
@@ -130,6 +160,9 @@ class ObjectExtractor:
             orientation=orientation,
         )
 
+    # ============================================================
+    # Classify all recognised models in a Gazebo model list
+    # ============================================================
     def extract_objects(self, models):
         """Classify all recognised models in a Gazebo model list."""
 
@@ -150,6 +183,9 @@ class ObjectExtractor:
 
         return objects
 
+    # ============================================================
+    # Print the loaded class mapping for quick checks
+    # ============================================================
     def print_taxonomy(self):
         """Print the loaded class mapping for quick checks."""
 

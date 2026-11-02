@@ -1,5 +1,8 @@
 """Run YOLO inference on Gazebo camera frames and publish ROS 2 results."""
 
+# ============================================================
+# Imports
+# ============================================================
 import csv
 import statistics
 import sys
@@ -22,9 +25,15 @@ from experimental_pipeline.run_metadata import record_warmup_result
 from .detector_config import DetectorConfig
 
 
+# ============================================================
+# Detect and record obstacles from the Gazebo camera
+# ============================================================
 class YOLOCameraTest(Node):
     """Detect objects, persist measurements, and optionally publish images."""
 
+    # ============================================================
+    # Set up the detector model, camera input, and result publishers
+    # ============================================================
     def __init__(self, world, run_directory=None, model_path=None):
         """Initialize camera input, the YOLO model, and result publishers."""
 
@@ -47,7 +56,9 @@ class YOLOCameraTest(Node):
         # Gazebo camera topic
         self.camera_topic = f"/world/{world}/model/x500_mono_cam_down_0/link/camera_link/sensor/camera/image"
 
+        # ============================================================
         # Load YOLO model
+        # ============================================================
         project_root = Path(__file__).resolve().parents[2]
 
         if model_path is None:
@@ -70,7 +81,9 @@ class YOLOCameraTest(Node):
 
         self._prepare_recording_files()
 
+        # ============================================================
         # ROS 2 publishers
+        # ============================================================
         self.annotated_image_pub = self.create_publisher(Image, "/thesis/yolo/annotated_image", 10)
         self.detection_count_pub = self.create_publisher(Int32, "/thesis/yolo/detection_count", 10)
         self.inference_time_pub = self.create_publisher(Float32, "/thesis/yolo/inference_time_ms", 10)
@@ -80,13 +93,17 @@ class YOLOCameraTest(Node):
             Bool, "/thesis/experiment/record_active", self.recording_status_callback, 10
         )
 
+        # ============================================================
         # Performance counters
+        # ============================================================
         self.frame_count = 0
         self.inference_count = 0
         self.start_time = time.monotonic()
         self.inference_time_total = 0.0
 
+        # ============================================================
         # Startup information
+        # ============================================================
         self.get_logger().info(f"YOLO model loaded: {self.model_path}")
         self.get_logger().info(f"YOLO classes: {self.model.names}")
 
@@ -99,7 +116,9 @@ class YOLOCameraTest(Node):
         self.get_logger().info("Publishing inference throughput on: /thesis/yolo/inference_throughput_fps")
         self.get_logger().info(f"Listening to camera from world: {world}")
 
+        # ============================================================
         # Subscribe to Gazebo camera
+        # ============================================================
         camera_qos = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT,
             durability=DurabilityPolicy.VOLATILE,
@@ -109,6 +128,9 @@ class YOLOCameraTest(Node):
 
         self.subscription = self.create_subscription(Image, self.camera_topic, self.image_callback, camera_qos)
 
+    # ============================================================
+    # Run the fixed warm-up and record stability as a diagnostic only
+    # ============================================================
     def _warm_up_model(self, project_root):
         """Run the fixed warm-up and record stability as a diagnostic only.
 
@@ -158,7 +180,9 @@ class YOLOCameraTest(Node):
 
             self.get_logger().info(f"Warm-up {warmup_number + 1}: {elapsed_ms:.2f} ms")
 
+        # ============================================================
         # Calculate diagnostic warm-up stability
+        # ============================================================
         # Use only the final configured warm-up measurements.
         #
         # This metric is retained for reproducibility and
@@ -170,7 +194,9 @@ class YOLOCameraTest(Node):
         stability_fraction = (max(stability_times) - min(stability_times)) / stability_median
         warmup_passed = stability_fraction <= self.detector_config.warmup_max_range_fraction
 
+        # ============================================================
         # Record actual warm-up results
+        # ============================================================
         if self.run_directory is not None:
             record_warmup_result(
                 run_directory=self.run_directory,
@@ -179,7 +205,9 @@ class YOLOCameraTest(Node):
                 passed=warmup_passed,
             )
 
+        # ============================================================
         # Report diagnostic stability result
+        # ============================================================
         if warmup_passed:
             self.get_logger().info(
                 "YOLO warm-up diagnostic stability check PASSED. "
@@ -201,6 +229,9 @@ class YOLOCameraTest(Node):
             "YOLO fixed warm-up complete. Warm-up predictions are excluded from experimental measurements."
         )
 
+    # ============================================================
+    # Create image/CSV outputs when an experiment directory is configured
+    # ============================================================
     def _prepare_recording_files(self):
         """Create image/CSV outputs when an experiment directory is configured."""
         # Prepare experiment recording files
@@ -257,6 +288,9 @@ class YOLOCameraTest(Node):
                 ]
             )
 
+    # ============================================================
+    # Enable or disable inference for the evaluation window
+    # ============================================================
     def recording_status_callback(self, msg):
         """Enable or disable inference for the evaluation window."""
 
@@ -269,6 +303,9 @@ class YOLOCameraTest(Node):
         elif not self.record_active and previous_state:
             self.get_logger().info("Emergency evaluation window STOPPED.")
 
+    # ============================================================
+    # Run inference for one ROS image and publish its results and timing
+    # ============================================================
     def image_callback(self, msg):
         """Run inference for one ROS image and publish its results and timing."""
 
@@ -278,7 +315,9 @@ class YOLOCameraTest(Node):
         if not self.record_active:
             return
 
+        # ============================================================
         # ROS Image -> OpenCV
+        # ============================================================
         try:
             frame = self.bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
 
@@ -293,7 +332,9 @@ class YOLOCameraTest(Node):
         sim_sec = msg.header.stamp.sec
         sim_nanosec = msg.header.stamp.nanosec
 
+        # ============================================================
         # YOLO inference
+        # ============================================================
         # This timing boundary measures the complete
         # Ultralytics model.predict() call only.
         #
@@ -320,7 +361,9 @@ class YOLOCameraTest(Node):
         # Get YOLO result
         result = results[0]
 
+        # ============================================================
         # Save raw frame
+        # ============================================================
         if self.frames_directory is not None:
             frame_path = self.frames_directory / f"frame_{frame_id:06d}.png"
             success = cv2.imwrite(str(frame_path), frame)
@@ -328,7 +371,9 @@ class YOLOCameraTest(Node):
             if not success:
                 self.get_logger().error(f"Failed to save frame: {frame_path}")
 
+        # ============================================================
         # Save predictions
+        # ============================================================
         if self.predictions_writer is not None:
             for box in result.boxes:
                 class_id = int(box.cls[0].item())
@@ -347,7 +392,9 @@ class YOLOCameraTest(Node):
         # Calculate current inference throughput
         inference_throughput_fps = 1.0 / inference_time if inference_time > 0 else 0.0
 
+        # ============================================================
         # Save inference timing
+        # ============================================================
         if self.timing_writer is not None:
             self.timing_writer.writerow(
                 [frame_id, sim_sec, sim_nanosec, inference_time * 1000.0, inference_throughput_fps, detection_count]
@@ -355,7 +402,9 @@ class YOLOCameraTest(Node):
 
             self.timing_file.flush()
 
+        # ============================================================
         # Publish detection count
+        # ============================================================
         detection_msg = Int32()
         detection_msg.data = detection_count
 
@@ -373,7 +422,9 @@ class YOLOCameraTest(Node):
 
         self.inference_throughput_pub.publish(throughput_msg)
 
+        # ============================================================
         # Subscriber-driven visualization
+        # ============================================================
         if self.annotated_image_pub.get_subscription_count() > 0:
             try:
                 annotated_frame = result.plot()
@@ -385,7 +436,9 @@ class YOLOCameraTest(Node):
             except Exception as e:
                 self.get_logger().error(f"Failed to publish annotated image: {e}")
 
+        # ============================================================
         # Periodic performance report
+        # ============================================================
         if self.frame_count % 50 == 0:
             elapsed = time.monotonic() - self.start_time
             processed_frame_rate_fps = self.frame_count / elapsed
@@ -402,6 +455,9 @@ class YOLOCameraTest(Node):
                 f"Detections: {detection_count}"
             )
 
+    # ============================================================
+    # Close experiment recording files if recording is enabled
+    # ============================================================
     def close_recording_files(self):
         """Close experiment recording files if recording is enabled."""
 
@@ -412,10 +468,15 @@ class YOLOCameraTest(Node):
             self.timing_file.close()
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Start the detector node for the world named on the command line."""
 
+    # ============================================================
     # Check command-line arguments
+    # ============================================================
     if len(sys.argv) not in (2, 3, 4):
         print("Usage: python3 -m simulations.flight.yolo_detector <world> [run_directory] [model_path]")
 
@@ -425,12 +486,16 @@ def main():
     run_directory = sys.argv[2] if len(sys.argv) >= 3 else None
     model_path = sys.argv[3] if len(sys.argv) == 4 else None
 
+    # ============================================================
     # Initialize ROS 2
+    # ============================================================
     rclpy.init()
 
     node = YOLOCameraTest(world=world, run_directory=run_directory, model_path=model_path)
 
+    # ============================================================
     # Run node
+    # ============================================================
     try:
         rclpy.spin(node)
 
@@ -446,6 +511,9 @@ def main():
             rclpy.shutdown()
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 
 if __name__ == "__main__":

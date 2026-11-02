@@ -1,5 +1,8 @@
 """Run the ROS 2 takeoff-to-emergency-landing experiment sequence."""
 
+# ============================================================
+# Imports
+# ============================================================
 import sys
 from pathlib import Path
 import time
@@ -15,9 +18,15 @@ from .logger import FlightLogs
 from experimental_pipeline.run_metadata import record_confirmed_takeoff_altitude
 
 
+# ============================================================
+# Coordinate the emergency landing experiment
+# ============================================================
 class EmergencyLanding(Node):
     """Coordinate PX4 connection, takeoff, landing, and disarming steps."""
 
+    # ============================================================
+    # Set up the controller, vehicle interfaces, and recording trigger
+    # ============================================================
     def __init__(self, run_directory=None):
         """Initialize the ROS node and its vehicle and MAVROS interfaces."""
 
@@ -44,6 +53,9 @@ class EmergencyLanding(Node):
 
         self.get_logger().info("Emergency landing experiment initialized.")
 
+    # ============================================================
+    # Process ROS events until condition succeeds or time expires
+    # ============================================================
     def wait_until(self, condition, timeout, timeout_message):
         """Process ROS events until condition succeeds or time expires."""
 
@@ -61,6 +73,9 @@ class EmergencyLanding(Node):
 
         return False
 
+    # ============================================================
+    # Wait for MAVROS to report an active PX4 connection
+    # ============================================================
     def wait_for_connection(self):
         """Wait for MAVROS to report an active PX4 connection."""
 
@@ -73,6 +88,9 @@ class EmergencyLanding(Node):
 
         return success
 
+    # ============================================================
+    # Arm, request automatic takeoff, and wait for target altitude
+    # ============================================================
     def takeoff(self):
         """Arm, request automatic takeoff, and wait for target altitude."""
 
@@ -88,19 +106,25 @@ class EmergencyLanding(Node):
             self.get_logger().error(f"Takeoff altitude confirmation failed: {exc}")
             return False
 
+        # ============================================================
         # Arm vehicle
+        # ============================================================
         if not self.mavros.arm():
             self.get_logger().error("Failed to arm vehicle.")
 
             return False
 
+        # ============================================================
         # Request PX4 automatic takeoff
+        # ============================================================
         if not self.mavros.set_mode("AUTO.TAKEOFF"):
             self.get_logger().error("Failed to enter AUTO.TAKEOFF.")
 
             return False
 
+        # ============================================================
         # Monitor altitude progress
+        # ============================================================
         start = time.monotonic()
         last_report = start
 
@@ -133,6 +157,9 @@ class EmergencyLanding(Node):
 
         return False
 
+    # ============================================================
+    # Keep processing ROS events during the hover period
+    # ============================================================
     def stabilize(self):
         """Keep processing ROS events during the hover period."""
 
@@ -147,6 +174,9 @@ class EmergencyLanding(Node):
 
         return True
 
+    # ============================================================
+    # Tell experiment recorders whether the evaluation window is active
+    # ============================================================
     def set_record_active(self, active: bool):
         """Tell experiment recorders whether the evaluation window is active."""
 
@@ -159,6 +189,9 @@ class EmergencyLanding(Node):
 
         self.get_logger().info(f"Experiment recording {state}.")
 
+    # ============================================================
+    # Trigger the emergency response by requesting automatic landing
+    # ============================================================
     def trigger_emergency(self):
         """Trigger the emergency response by requesting automatic landing."""
 
@@ -184,6 +217,9 @@ class EmergencyLanding(Node):
 
         return success
 
+    # ============================================================
+    # Wait for MAVROS to report that the vehicle has landed
+    # ============================================================
     def wait_for_landing(self):
         """Wait for MAVROS to report that the vehicle has landed."""
 
@@ -240,6 +276,9 @@ class EmergencyLanding(Node):
 
         return success
 
+    # ============================================================
+    # Wait for automatic disarming, then request it manually if needed
+    # ============================================================
     def confirm_disarmed(self):
         """Wait for automatic disarming, then request it manually if needed."""
 
@@ -258,6 +297,9 @@ class EmergencyLanding(Node):
 
         return self.mavros.disarm()
 
+    # ============================================================
+    # Run each experiment stage in order and stop on the first failure
+    # ============================================================
     def run(self):
         """Run each experiment stage in order and stop on the first failure."""
 
@@ -288,6 +330,9 @@ class EmergencyLanding(Node):
         return True
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Initialize ROS 2, execute the experiment, and clean up the node."""
 
@@ -329,6 +374,9 @@ def main():
         raise SystemExit(1)
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Start the program when run directly
 if __name__ == "__main__":
     main()

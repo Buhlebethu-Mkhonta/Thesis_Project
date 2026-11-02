@@ -5,6 +5,9 @@ It reuses the project's existing ground_truth.visualize_run functions.
 It does not use YOLO predictions or recompute ground truth.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import hashlib
 import json
@@ -15,6 +18,9 @@ import cv2
 from ground_truth.visualize_run import draw_ground_truth, load_ground_truth
 
 
+# ============================================================
+# Return a content checksum for the figure's source-data record
+# ============================================================
 def sha256_file(path: Path) -> str:
     """Return a content checksum for the figure's source-data record."""
     digest = hashlib.sha256()
@@ -27,8 +33,15 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main() -> None:
     """Select a recorded frame, draw its ground truth, and save provenance."""
+
+    # ============================================================
+    # Read the run, frame, and output arguments
+    # ============================================================
     parser = argparse.ArgumentParser(
         description="Overlay recorded simulator ground-truth boxes on a camera frame."
     )
@@ -53,6 +66,9 @@ def main() -> None:
     if not annotations_path.is_file():
         parser.error(f"Ground-truth annotations missing: {annotations_path}")
 
+    # ============================================================
+    # Find saved frames and select one with ground-truth annotations
+    # ============================================================
     recorded_frames = {
         int(path.stem.rsplit("_", 1)[-1]): path
         for path in frames_dir.glob("frame_*.png")
@@ -80,6 +96,9 @@ def main() -> None:
         if not gt_by_frame.get(frame_id):
             parser.error(f"Frame {frame_id} has no GT boxes; choose another frame.")
 
+    # ============================================================
+    # Draw ground-truth boxes and save the figure
+    # ============================================================
     frame_path = recorded_frames[frame_id]
     image = cv2.imread(str(frame_path), cv2.IMREAD_COLOR)
     if image is None:
@@ -94,6 +113,9 @@ def main() -> None:
     if not cv2.imwrite(str(output), image):
         raise OSError(f"Failed to save image: {output}")
 
+    # ============================================================
+    # Save source-file checksums and figure provenance
+    # ============================================================
     # Keep auditable provenance next to the figure, but outside the image itself.
     provenance = {
         "figure": "Figure 4.6",
@@ -118,5 +140,8 @@ def main() -> None:
     print(f"Provenance:{provenance_path}")
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

@@ -1,5 +1,8 @@
 """Tests for the ground-truth-blind safety prediction and scoring stages."""
 
+# ============================================================
+# Imports
+# ============================================================
 import csv
 import json
 from pathlib import Path
@@ -16,9 +19,15 @@ from experimental_pipeline.safety_assessment import (
 )
 
 
+# ============================================================
+# Repository root for evaluation fixtures
+# ============================================================
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# ============================================================
+# Write CSV
+# ============================================================
 def _write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -28,6 +37,9 @@ def _write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+# ============================================================
+# Create a recorded run with aligned poses and detector predictions
+# ============================================================
 def _make_run(root: Path, name: str, *, with_centre_detection: bool) -> Path:
     run = root / name
     _write_csv(
@@ -101,6 +113,9 @@ def _make_run(root: Path, name: str, *, with_centre_detection: bool) -> Path:
     return run
 
 
+# ============================================================
+# Write scenario labels for the scoring phase
+# ============================================================
 def _write_metadata(run: Path, target: str) -> None:
     data = {
         "run_id": run.name,
@@ -111,6 +126,9 @@ def _write_metadata(run: Path, target: str) -> None:
     (run / "run_metadata.json").write_text(json.dumps(data), encoding="utf-8")
 
 
+# ============================================================
+# Load camera and obstacle-footprint settings for assessment
+# ============================================================
 def _assessment_inputs():
     return {
         "camera_matrix": load_camera_matrix(ROOT / "configs" / "camera_config.yaml"),
@@ -121,6 +139,9 @@ def _assessment_inputs():
     }
 
 
+# ============================================================
+# Test: Prediction phase is ground truth blind
+# ============================================================
 def test_prediction_phase_is_ground_truth_blind(tmp_path):
     run = _make_run(tmp_path, "blocked_name_is_not_read", with_centre_detection=True)
 
@@ -131,6 +152,9 @@ def test_prediction_phase_is_ground_truth_blind(tmp_path):
     assert run_prediction["predicted_status"] == "unsafe"
 
 
+# ============================================================
+# Test: No recorded detections produces safe prediction
+# ============================================================
 def test_no_recorded_detections_produces_safe_prediction(tmp_path):
     run = _make_run(tmp_path, "run_without_predictions", with_centre_detection=False)
 
@@ -140,6 +164,9 @@ def test_no_recorded_detections_produces_safe_prediction(tmp_path):
     assert run_prediction["detection_count"] == 0
 
 
+# ============================================================
+# Test: Ground truth is opened only by scoring phase
+# ============================================================
 def test_ground_truth_is_opened_only_by_scoring_phase(tmp_path):
     run = _make_run(tmp_path, "formal_test_run", with_centre_detection=True)
     _write_metadata(run, "blocked")
@@ -152,6 +179,9 @@ def test_ground_truth_is_opened_only_by_scoring_phase(tmp_path):
     assert scored[0]["outcome"] == "TP"
 
 
+# ============================================================
+# Test: Metrics expose false safe rate
+# ============================================================
 def test_metrics_expose_false_safe_rate():
     metrics = calculate_safety_metrics(
         [
@@ -169,6 +199,9 @@ def test_metrics_expose_false_safe_rate():
     assert metrics["false_safe_rate"] == 0.5
 
 
+# ============================================================
+# Test: Collection analysis writes separate prediction and scoring files
+# ============================================================
 def test_collection_analysis_writes_separate_prediction_and_scoring_files(tmp_path):
     results = tmp_path / "results"
     unsafe_run = _make_run(results, "formal_v3_blocked", with_centre_detection=True)

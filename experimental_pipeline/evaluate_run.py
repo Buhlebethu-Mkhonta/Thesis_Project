@@ -1,5 +1,8 @@
 """Evaluate YOLO predictions against simulator ground truth."""
 
+# ============================================================
+# Imports
+# ============================================================
 import argparse
 import csv
 import json
@@ -12,12 +15,17 @@ import yaml
 from experimental_pipeline.run_metadata import git_state
 
 
+# ============================================================
 # Camera configuration and matching threshold
+# ============================================================
 ROOT = Path(__file__).resolve().parents[1]
 CAMERA_CONFIG = ROOT / "configs" / "camera_config.yaml"
 DEFAULT_IOU = 0.50
 
 
+# ============================================================
+# Return the configured camera width and height
+# ============================================================
 def load_camera_size(path=CAMERA_CONFIG):
     """Return the configured camera width and height."""
     with Path(path).open("r", encoding="utf-8") as f:
@@ -27,6 +35,9 @@ def load_camera_size(path=CAMERA_CONFIG):
     return int(resolution["width"]), int(resolution["height"])
 
 
+# ============================================================
+# Calculate Intersection over Union for two xyxy boxes
+# ============================================================
 def calculate_iou(a, b):
     """Calculate Intersection over Union for two xyxy boxes."""
     x1 = max(a["x1"], b["x1"])
@@ -41,6 +52,9 @@ def calculate_iou(a, b):
     return intersection / union if union > 0 else 0.0
 
 
+# ============================================================
+# Convert one normalized ground-truth box to pixel coordinates
+# ============================================================
 def gt_to_pixels(row, image_width, image_height):
     """Convert one normalized ground-truth box to pixel coordinates."""
     x_center = float(row["x_center"]) * image_width
@@ -60,6 +74,9 @@ def gt_to_pixels(row, image_width, image_height):
     }
 
 
+# ============================================================
+# Load ground-truth boxes grouped by frame
+# ============================================================
 def load_ground_truth(path, image_width, image_height):
     """Load ground-truth boxes grouped by frame."""
     frames = defaultdict(list)
@@ -72,6 +89,9 @@ def load_ground_truth(path, image_width, image_height):
     return frames
 
 
+# ============================================================
+# Load YOLO predictions grouped by frame
+# ============================================================
 def load_predictions(path):
     """Load YOLO predictions grouped by frame."""
     frames = defaultdict(list)
@@ -100,6 +120,9 @@ def load_predictions(path):
     return frames
 
 
+# ============================================================
+# Match predictions to ground truth
+# ============================================================
 def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
     """
     Match predictions to ground truth.
@@ -118,6 +141,10 @@ def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
     # Removing matched indices prevents duplicate predictions from claiming the same object.
     unmatched_gt = set(range(len(ground_truth)))
     results = []
+
+    # ============================================================
+    # Match predictions in descending confidence order
+    # ============================================================
     # Higher-confidence predictions get the first chance to claim a matching box.
     predictions = sorted(predictions, key=lambda prediction: prediction["confidence"], reverse=True)
 
@@ -181,6 +208,9 @@ def match_frame(ground_truth, predictions, iou_threshold=DEFAULT_IOU):
     return results
 
 
+# ============================================================
+# Calculate detection counts and metrics; use None for undefined ratios
+# ============================================================
 def summarize(results):
     """Calculate detection counts and metrics; use None for undefined ratios.
 
@@ -206,6 +236,9 @@ def summarize(results):
     return {"tp": tp, "fp": fp, "fn": fn, "precision": precision, "recall": recall, "f1": f1, "mean_tp_iou": mean_iou}
 
 
+# ============================================================
+# Calculate basic detector timing statistics
+# ============================================================
 def load_timing(path):
     """Calculate basic detector timing statistics."""
     inference_ms = []
@@ -235,6 +268,9 @@ def load_timing(path):
     }
 
 
+# ============================================================
+# Evaluate one completed experiment run
+# ============================================================
 def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_CONFIG, overwrite=False):
     """Evaluate one completed experiment run."""
 
@@ -249,6 +285,9 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
         if not path.is_file():
             raise FileNotFoundError(f"Required file not found: {path}")
 
+    # ============================================================
+    # Evaluate the complete recorded frame set
+    # ============================================================
     # Evaluate every recorded frame, including frames with no detections or annotations.
     frame_paths = sorted((run / "frames").glob("frame_*.png"))
 
@@ -272,6 +311,9 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
     gt_count = sum(len(boxes) for boxes in ground_truth.values())
     prediction_count = sum(len(boxes) for boxes in predictions.values())
 
+    # ============================================================
+    # Reconcile total boxes and detection outcomes
+    # ============================================================
     # Every input box must be counted once; mismatches can reveal missing frame records.
     if metrics["tp"] + metrics["fn"] != gt_count:
         raise RuntimeError("Ground-truth count check failed.")
@@ -279,7 +321,9 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
     if metrics["tp"] + metrics["fp"] != prediction_count:
         raise RuntimeError("Prediction count check failed.")
 
+    # ============================================================
     # Per-class metrics
+    # ============================================================
     per_class = {}
 
     for class_id in sorted({r["class_id"] for r in all_results}):
@@ -313,7 +357,9 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
         "note": "These metrics use live predictions recorded at the operational confidence threshold. They are not AP or mAP.",
     }
 
+    # ============================================================
     # Save evaluation results
+    # ============================================================
     output_dir = run / "evaluation"
     output_dir.mkdir(exist_ok=True)
 
@@ -359,6 +405,9 @@ def evaluate_run(run_directory, iou_threshold=DEFAULT_IOU, camera_config=CAMERA_
     return summary
 
 
+# ============================================================
+# Command-line interface
+# ============================================================
 def main():
     """Read command-line settings and evaluate one recorded run."""
     parser = argparse.ArgumentParser(description="Evaluate one completed experiment run.")
@@ -374,5 +423,8 @@ def main():
     )
 
 
+# ============================================================
+# Run the program
+# ============================================================
 if __name__ == "__main__":
     main()

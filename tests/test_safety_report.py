@@ -1,5 +1,8 @@
 """Tests for permanent safety-result reporting and error evidence."""
 
+# ============================================================
+# Imports
+# ============================================================
 import csv
 import json
 from pathlib import Path
@@ -9,6 +12,9 @@ import pytest
 from experimental_pipeline.report_safety import generate_report
 
 
+# ============================================================
+# Write CSV
+# ============================================================
 def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as file:
@@ -17,6 +23,9 @@ def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+# ============================================================
+# Create saved safety results and supporting evidence for report tests
+# ============================================================
 def _build_fixture(root: Path):
     results = root / "results"
     analysis = root / "analysis"
@@ -111,6 +120,9 @@ def _build_fixture(root: Path):
     return results, analysis, output
 
 
+# ============================================================
+# Test: Report saves condition metrics and error evidence
+# ============================================================
 def test_report_saves_condition_metrics_and_error_evidence(tmp_path):
     results, analysis, output = _build_fixture(tmp_path)
     summary = generate_report(results, analysis, output, expected_runs=2)
@@ -131,6 +143,9 @@ def test_report_saves_condition_metrics_and_error_evidence(tmp_path):
     assert evidence["run_fn"]["evidence_interpretation"] == "designated_blocker_never_matched"
 
 
+# ============================================================
+# Test: Report rejects mismatched run sets
+# ============================================================
 def test_report_rejects_mismatched_run_sets(tmp_path):
     results, analysis, output = _build_fixture(tmp_path)
     rows = list(csv.DictReader((analysis / "run_predictions.csv").open(newline="")))
@@ -141,6 +156,9 @@ def test_report_rejects_mismatched_run_sets(tmp_path):
         generate_report(results, analysis, output, expected_runs=2)
 
 
+# ============================================================
+# Test: Report does not overwrite existing output
+# ============================================================
 def test_report_does_not_overwrite_existing_output(tmp_path):
     results, analysis, output = _build_fixture(tmp_path)
     output.mkdir()

@@ -1,10 +1,16 @@
 """Exercise Gazebo text parsing without a running simulator."""
 
+# ============================================================
+# Imports
+# ============================================================
 import pytest
 
 from simulations.flight.gazebo_pose_logger import PoseStreamParser
 
 
+# ============================================================
+# Feed a complete text message through the line-oriented parser
+# ============================================================
 def parse_records(parser, text):
     """Feed a complete text message through the line-oriented parser."""
     records = []
@@ -15,6 +21,9 @@ def parse_records(parser, text):
     return records
 
 
+# ============================================================
+# Test: Read every supported component and preserve defaults for omitted fields
+# ============================================================
 @pytest.mark.parametrize(
     "position, orientation, expected",
     [
@@ -50,6 +59,9 @@ orientation {{
     assert tuple(record[key] for key in ("x", "y", "z", "qx", "qy", "qz", "qw")) == expected
 
 
+# ============================================================
+# Test: Ignore other models and wait for all nested target blocks to close
+# ============================================================
 def test_non_target_pose_and_unknown_nested_block_do_not_end_target_early():
     """Ignore other models and wait for all nested target blocks to close."""
     parser = PoseStreamParser("drone")

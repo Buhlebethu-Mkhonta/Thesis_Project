@@ -21,6 +21,9 @@ silently overwritten. See DETECTION_LATENCY_ANALYSIS_PROTOCOL.md for the
 frozen scientific rules governing this stage.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 from __future__ import annotations
 
 import contextlib
@@ -38,7 +41,9 @@ import statistics
 import subprocess
 import sys
 
+# ============================================================
 # Paths and dependencies
+# ============================================================
 # Resolve paths relative to this script, not the current terminal directory.
 # Adding ROOT to sys.path lets us reuse the existing, committed run validator
 # without copying or changing its checks.
@@ -76,12 +81,18 @@ INPUT_FILES = [
 ]
 
 
+# ============================================================
+# Fail immediately when a required quality gate is not satisfied
+# ============================================================
 def require(condition, message):
     """Fail immediately when a required quality gate is not satisfied."""
     if not condition:
         raise ValueError(message)
 
 
+# ============================================================
+# Read a CSV and reject malformed rows rather than silently skipping them
+# ============================================================
 def read_csv(path):
     """Read a CSV and reject malformed rows rather than silently skipping them."""
     with path.open(newline="", encoding="utf-8") as stream:
@@ -92,11 +103,17 @@ def read_csv(path):
     return rows
 
 
+# ============================================================
+# Load a saved experiment metadata or evaluation JSON file
+# ============================================================
 def read_json(path):
     """Load a saved experiment metadata or evaluation JSON file."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+# ============================================================
+# Hash file bytes in chunks, so large PNG/SDF files fit in limited RAM
+# ============================================================
 def sha256_file(path):
     """Hash file bytes in chunks, so large PNG/SDF files fit in limited RAM."""
     digest = hashlib.sha256()
@@ -109,6 +126,9 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+# ============================================================
+# Represent a simulator timestamp as an EXACT (seconds, nanoseconds) pair
+# ============================================================
 def stamp(row):
     """Represent a simulator timestamp as an EXACT (seconds, nanoseconds) pair.
 
@@ -121,6 +141,9 @@ def stamp(row):
     return sec, nanosec
 
 
+# ============================================================
+# Index per-frame records and reject repeated or invalid frame IDs
+# ============================================================
 def one_per_frame(rows, label, run_id):
     """Index per-frame records and reject repeated or invalid frame IDs.
 
@@ -135,6 +158,9 @@ def one_per_frame(rows, label, run_id):
     return result
 
 
+# ============================================================
+# Check saved metrics to a small numerical tolerance
+# ============================================================
 def compatible_metric(recorded, calculated, label):
     """Check saved metrics to a small numerical tolerance.
 
@@ -149,6 +175,9 @@ def compatible_metric(recorded, calculated, label):
                 f"Metric mismatch: {label}: {recorded} vs {calculated}")
 
 
+# ============================================================
+# Assign each frame to exactly one of the protocol's altitude intervals
+# ============================================================
 def altitude_band(altitude_m):
     """Assign each frame to exactly one of the protocol's altitude intervals.
 
@@ -165,6 +194,9 @@ def altitude_band(altitude_m):
     raise ValueError(f"Altitude {altitude_m!r} m lies outside predefined bands [5, 20]")
 
 
+# ============================================================
+# Record analysis-time Git commit and whether local changes are present
+# ============================================================
 def git_state():
     """Record analysis-time Git commit and whether local changes are present.
 
@@ -179,6 +211,9 @@ def git_state():
             "dirty": bool(git("status", "--porcelain", "--untracked-files=all"))}
 
 
+# ============================================================
+# Capture Python, OS and relevant installed package versions
+# ============================================================
 def versions():
     """Capture Python, OS and relevant installed package versions."""
     names = ("numpy", "scipy", "pandas", "torch", "ultralytics", "onnxruntime")
@@ -191,6 +226,9 @@ def versions():
     return {"python": sys.version, "platform": platform.platform(), "packages": packages}
 
 
+# ============================================================
+# Create a CSV only if it does not already exist ('x' mode)
+# ============================================================
 def write_csv_new(path, rows, columns):
     """Create a CSV only if it does not already exist ('x' mode)."""
     with path.open("x", newline="", encoding="utf-8") as stream:
@@ -199,6 +237,9 @@ def write_csv_new(path, rows, columns):
         writer.writerows(rows)
 
 
+# ============================================================
+# Check the master row against original metadata and saved metrics
+# ============================================================
 def validate_master_row(master, metadata, evaluation, run_id):
     """Check the master row against original metadata and saved metrics."""
     # Refuse to continue if a master CSV row disagrees with the original
@@ -236,6 +277,9 @@ def validate_master_row(master, metadata, evaluation, run_id):
                       evaluation["timing"]["inference_throughput_fps"]["median"], f"{run_id}: fps")
 
 
+# ============================================================
+# Validate frame-level evidence and return derived rows plus source counts
+# ============================================================
 def prepare_frame_tables(run, metadata, evaluation):
     """Validate frame-level evidence and return derived rows plus source counts.
 
@@ -245,6 +289,10 @@ def prepare_frame_tables(run, metadata, evaluation):
     run_id = run.name
     frame_rows = []
     match_rows = []
+
+    # ============================================================
+    # Load frame records and verify timestamp alignment
+    # ============================================================
     # FRAME ALIGNMENT: one inference row and one aligned vehicle pose per
     # recorded camera frame. Both must share the same simulation timestamp.
     alignment = one_per_frame(read_csv(run / "ground_truth/alignment.csv"), "alignment", run_id)
@@ -259,6 +307,9 @@ def prepare_frame_tables(run, metadata, evaluation):
         require(stamp(inference[frame_id]) == stamp(alignment[frame_id]),
                 f"{run_id}: alignment/inference timestamp differs at frame {frame_id}")
 
+    # ============================================================
+    # Count recorded ground-truth and prediction boxes
+    # ============================================================
     # Prepare independent counts from raw GT/prediction files and from
     # the SAVED evaluator matches. Comparing them catches omissions without
     # rerunning the detection matching algorithm or changing its rules.
@@ -287,6 +338,10 @@ def prepare_frame_tables(run, metadata, evaluation):
             else:
                 pred_by_frame[frame_id] += 1
                 pred_by_class[class_id] += 1
+
+    # ============================================================
+    # Validate saved matches and attach condition metadata
+    # ============================================================
     # Match rows encode the frozen evaluator's TP/FP/FN decisions. Attach
     # condition and altitude metadata so later notebooks can group them,
     # but NEVER compute a new IoU match or reclassify an outcome here.
@@ -322,6 +377,10 @@ def prepare_frame_tables(run, metadata, evaluation):
             "gt_model_name": row["gt_model_name"]
         }
         match_rows.append(enriched)
+
+    # ============================================================
+    # Reconcile per-frame counts and timing measurements
+    # ============================================================
     # PER-FRAME RECONCILIATION: TP + FN must equal ground truth count;
     # TP + FP must equal prediction count. This runs for EACH frame,
     # including valid frames where YOLO made no predictions at all.
@@ -351,6 +410,10 @@ def prepare_frame_tables(run, metadata, evaluation):
             "tp": counts["TP"], "fp": counts["FP"], "fn": counts["FN"],
             "inference_time_ms": ms, "inference_throughput_fps": fps,
         })
+
+    # ============================================================
+    # Check run-level and class-level totals against saved summaries
+    # ============================================================
     # Aggregate matches back to the source's run-level and class-level
     # summaries, then check saved median latency and throughput. A mismatch
     # invalidates the run rather than being silently "fixed" here.
@@ -387,15 +450,24 @@ def prepare_frame_tables(run, metadata, evaluation):
     }
 
 
+# ============================================================
+# Validate the frozen dataset and finalize analysis tables
+# ============================================================
 def main():
     """Validate the frozen input dataset and write auditable derived tables."""
 
+    # ============================================================
+    # Check required inputs and protect existing outputs
+    # ============================================================
     # Guard against accidental reruns overwriting a previously frozen result.
     # An existing master CSV is REQUIRED; existing finalisation outputs are not.
     require(MASTER.is_file(), f"Master data not found: {MASTER}")
     for name in NEW_OUTPUTS:
         require(not (OUTPUT / name).exists(), f"Refusing to overwrite existing output: {OUTPUT / name}")
 
+    # ============================================================
+    # Find the 54 formal runs and match them to the master table
+    # ============================================================
     # Restrict discovery to directories: the results/ folder can also contain
     # audit text files whose names start with the same 'formal_v3_' prefix.
     runs = sorted(p for p in RESULTS.glob("formal_v3_*") if p.is_dir())
@@ -418,6 +490,9 @@ def main():
     frame_total, annotation_total, prediction_total, match_total = 0, 0, 0, 0
     print("Checking frozen input data (including the existing structural validator)...")
 
+    # ============================================================
+    # Validate every run and collect derived records
+    # ============================================================
     # Repeat all required checks for each of the 54 immutable run directories.
     for run_number, run in enumerate(runs, 1):
         run_id = run.name
@@ -492,6 +567,9 @@ def main():
         if run_number % 9 == 0:
             print(f"  Checked {run_number}/54 runs")
 
+    # ============================================================
+    # Verify experimental coverage and shared configuration
+    # ============================================================
     # DATASET-WIDE GATES: 3 visual conditions × 3 densities × 2 zone statuses;
     # each condition must contain the 3 predefined independent run seeds.
     require(len(coverage) == 18, f"Expected 18 exact experimental conditions, found {len(coverage)}")
@@ -503,6 +581,9 @@ def main():
     require(frame_total == 1551, f"Expected 1,551 frozen frames, found {frame_total}")
     require(len(frame_rows) == frame_total and len(match_rows) == match_total, "Internal derived row counts differ")
 
+    # ============================================================
+    # Build the validation and provenance report
+    # ============================================================
     # Generate a machine-readable audit report. It distinguishes the original
     # experiment Git commit from the analysis commit/working-tree status.
     # Warm-up failures are reported, NOT used to exclude any of the 54 runs.
@@ -545,6 +626,9 @@ def main():
     match_columns = list(match_rows[0])
     manifest.sort(key=lambda row: row["relative_path"])
 
+    # ============================================================
+    # Write derived tables and the validation report
+    # ============================================================
     # WRITE OUTPUTS: use exclusive-create mode so existing results remain
     # untouched. Files are written only after all input validations succeed.
     # Each generated CSV is also hashed and referenced by the JSON report.
@@ -565,6 +649,9 @@ def main():
     print(f"Analysis working tree dirty: {report['analysis_git']['dirty']}")
 
 
+# ============================================================
+# Run the program
+# ============================================================
 # Execute only when called as a script, not when imported by another module.
 if __name__ == "__main__":
     main()

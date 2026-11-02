@@ -11,6 +11,9 @@ from unittest.mock import Mock
 import pytest
 
 
+# ============================================================
+# Source paths for detector and launcher checks
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DETECTOR_PATH = REPOSITORY_ROOT / "simulations" / "flight" / "yolo_detector.py"
 LAUNCHER_PATH = REPOSITORY_ROOT / "simulations" / "launch" / "launch_experiment.sh"
@@ -25,6 +28,9 @@ def _detector_tree():
     return ast.parse(DETECTOR_PATH.read_text(encoding="utf-8"))
 
 
+# ============================================================
+# Test: Annotated image publisher must always exist
+# ============================================================
 def test_annotated_publisher_is_always_created():
     """Annotated image publisher must always exist."""
 
@@ -41,6 +47,9 @@ def test_annotated_publisher_is_always_created():
     assert ast.unparse(publisher.value) == ("self.create_publisher(Image, '/thesis/yolo/annotated_image', 10)")
 
 
+# ============================================================
+# Return the subscriber guard surrounding result.plot()
+# ============================================================
 def _render_guard():
     """Return the subscriber guard surrounding result.plot()."""
 
@@ -95,6 +104,9 @@ def test_annotated_rendering_is_guarded_and_follows_persisted_measurements():
     assert {"result.plot", "self.bridge.cv2_to_imgmsg", "self.annotated_image_pub.publish"} <= guarded_calls
 
 
+# ============================================================
+# Test: Preview rendering runs only when an annotated-image subscriber exists
+# ============================================================
 @pytest.mark.parametrize("subscriber_count", [0, 1, 2])
 def test_rendering_conversion_and_publication_follow_subscriber_count(subscriber_count):
     """Preview rendering runs only when an annotated-image subscriber exists."""
@@ -134,6 +146,9 @@ def test_rendering_conversion_and_publication_follow_subscriber_count(subscriber
             publisher.publish.assert_not_called()
 
 
+# ============================================================
+# Test: Preview rendering errors must not corrupt experiment measurements
+# ============================================================
 def test_rendering_failure_is_logged():
     """Preview rendering errors must not corrupt experiment measurements."""
 
@@ -184,6 +199,9 @@ def test_launcher_starts_qgc_unconditionally_before_experiment():
     assert qgc < lines.index("sleep 5", qgc) < yolo < emergency
 
 
+# ============================================================
+# Test: The experiment launcher never starts the optional Foxglove bridge
+# ============================================================
 def test_launcher_leaves_foxglove_for_manual_use():
     """The experiment launcher never starts the optional Foxglove bridge."""
 
@@ -198,6 +216,9 @@ def test_launcher_leaves_foxglove_for_manual_use():
     assert (LAUNCHER_PATH.parent / "launch_foxglove.sh").is_file()
 
 
+# ============================================================
+# Test: Measurement path must not depend on monitoring environment variables
+# ============================================================
 def test_visualization_has_no_monitoring_environment_dependency():
     """Measurement path must not depend on monitoring environment variables."""
 
@@ -209,6 +230,9 @@ def test_visualization_has_no_monitoring_environment_dependency():
         assert "visualization_enabled" not in source
 
 
+# ============================================================
+# Test: Manual Foxglove launcher must not start the YOLO detector
+# ============================================================
 def test_foxglove_launcher_only_starts_manual_bridge():
     """Manual Foxglove launcher must not start the YOLO detector."""
 
@@ -233,6 +257,9 @@ def test_foxglove_launcher_only_starts_manual_bridge():
     assert len(camera_subscriptions) == 1
 
 
+# ============================================================
+# Test: Default startup waits on an always-present scalar monitoring topic
+# ============================================================
 def test_launcher_readiness_does_not_require_annotated_images():
     """Default startup waits on an always-present scalar monitoring topic."""
 
@@ -262,6 +289,9 @@ def test_inference_throughput_name_matches_unchanged_calculation():
     assert '"/thesis/yolo/fps"' not in source
 
 
+# ============================================================
+# Test: Warm-up and measured inference use the same frozen settings
+# ============================================================
 def test_predict_explicitly_receives_frozen_detector_settings():
     """
     Warm-up and measured YOLO prediction must use the same
@@ -342,6 +372,9 @@ def test_yolo_startup_has_bounded_timeout():
     assert "The detector did not complete startup." in source
 
 
+# ============================================================
+# Test: Component terminal tabs must be allowed to close naturally
+# ============================================================
 def test_component_tabs_are_not_kept_alive_by_exec_bash():
     """
     Component terminal tabs must be allowed to close naturally

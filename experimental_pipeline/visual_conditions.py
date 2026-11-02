@@ -1,21 +1,32 @@
 """Apply the experiment's visual conditions to Gazebo SDF worlds."""
 
+# ============================================================
+# Imports
+# ============================================================
 import xml.etree.ElementTree as ET
 
 from experimental_pipeline.scenario import VisualCondition
 
 
+# ============================================================
+# Frozen low-light configuration
+# ============================================================
 # Frozen low-light configuration
 LOW_LIGHT_AMBIENT = "0.08 0.08 0.08 1"
 LOW_LIGHT_BACKGROUND = "0.12 0.12 0.12 1"
 LOW_LIGHT_SUN_INTENSITY = "0.25"
 
 
+# ============================================================
 # Frozen reduced-visibility configuration
+# ============================================================
 FOG_MODEL_URI = "model://thesis_fog_grid"
 FOG_POSITIONS = (("nw", -5.0, 5.0), ("ne", 5.0, 5.0), ("sw", -5.0, -5.0), ("se", 5.0, -5.0))
 
 
+# ============================================================
+# Return a required XML element or fail clearly
+# ============================================================
 def _require_element(parent, path, description):
     """Return a required XML element or fail clearly."""
     element = parent.find(path)
@@ -26,6 +37,9 @@ def _require_element(parent, path, description):
     return element
 
 
+# ============================================================
+# Apply the frozen low-light illumination settings
+# ============================================================
 def _apply_low_light(world):
     """Apply the frozen low-light illumination settings."""
 
@@ -39,6 +53,9 @@ def _apply_low_light(world):
     intensity.text = LOW_LIGHT_SUN_INTENSITY
 
 
+# ============================================================
+# Add the frozen four-emitter fog configuration
+# ============================================================
 def _apply_reduced_visibility(world):
     """Add the frozen four-emitter fog configuration."""
 
@@ -60,6 +77,9 @@ def _apply_reduced_visibility(world):
         world.append(include)
 
 
+# ============================================================
+# Apply the selected experiment visual condition
+# ============================================================
 def apply_visual_condition(world, visual_condition):
     """Apply the selected experiment visual condition."""
 

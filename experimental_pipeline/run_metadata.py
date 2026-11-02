@@ -1,5 +1,8 @@
 """Record active run settings and content/Git identities for reproducibility."""
 
+# ============================================================
+# Imports
+# ============================================================
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -12,7 +15,9 @@ import tempfile
 from simulations.flight.detector_config import DetectorConfig
 
 
+# ============================================================
 # Project paths and configuration fingerprints
+# ============================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG_HASH_PATHS = {
@@ -23,6 +28,9 @@ CONFIG_HASH_PATHS = {
 }
 
 
+# ============================================================
+# Create a SHA256 fingerprint for the exact contents of a file
+# ============================================================
 def sha256_file(path):
     """Create a SHA256 fingerprint for the exact contents of a file."""
 
@@ -38,6 +46,9 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+# ============================================================
+# Record the exact Git commit and whether local files have changed
+# ============================================================
 def git_state(repository_root=REPOSITORY_ROOT):
     """Record the exact Git commit and whether local files have changed."""
 
@@ -65,23 +76,32 @@ def git_state(repository_root=REPOSITORY_ROOT):
     return commit, dirty
 
 
+# ============================================================
+# Store experiment settings and reproducibility records
+# ============================================================
 @dataclass
 class RunMetadata:
     """Settings used by one experimental run."""
 
+    # ============================================================
     # Run identity
+    # ============================================================
     run_id: str
     scenario_id: str
     seed: int
     world: str
 
+    # ============================================================
     # Experimental condition
+    # ============================================================
     visual_condition: str
     obstacle_density: str
     target_landing_status: str
     landing_status: str
 
+    # ============================================================
     # YOLO model configuration
+    # ============================================================
     model_path: str
     model_sha256: str
     confidence_threshold: float
@@ -89,36 +109,48 @@ class RunMetadata:
     device: str
     inference_backend: str
 
+    # ============================================================
     # YOLO warm-up protocol
+    # ============================================================
     warmup_count: int
     warmup_stability_window: int
     warmup_max_range_fraction: float
     warmup_image: str
     warmup_input_sha256: str
 
+    # ============================================================
     # Flight configuration
+    # ============================================================
     initial_altitude_m: float
     target_altitude_m: float
     evaluation_min_altitude_m: float
 
+    # ============================================================
     # Experiment geometry
+    # ============================================================
     landing_zone_radius_m: float
     observation_area_width_m: float
     observation_area_height_m: float
 
+    # ============================================================
     # Configuration identity
+    # ============================================================
     camera_config_path: str
     taxonomy_sha256: str
     asset_config_sha256: str
     camera_config_sha256: str
     experiment_config_sha256: str
 
+    # ============================================================
     # Git / reproducibility information
+    # ============================================================
     git_commit: str
     git_dirty: bool
     created_utc: str
 
+    # ============================================================
     # Runtime warm-up results
+    # ============================================================
     #
     # These begin empty because prepare_run creates the
     # metadata before the detector performs its warm-up.
@@ -127,10 +159,15 @@ class RunMetadata:
     warmup_stability_fraction: float | None = None
     warmup_passed: bool | None = None
 
+    # ============================================================
     # Runtime PX4 confirmation
+    # ============================================================
     confirmed_px4_takeoff_altitude_m: float | None = None
     px4_takeoff_altitude_confirmed_utc: str | None = None
 
+    # ============================================================
+    # Create metadata for one planned experimental run
+    # ============================================================
     @classmethod
     def create(
         cls,
@@ -162,7 +199,9 @@ class RunMetadata:
 
         root = Path(repository_root)
 
+        # ============================================================
         # Verify and fingerprint selected YOLO model
+        # ============================================================
         selected_model = root / model_path
 
         if not selected_model.is_file():
@@ -170,7 +209,9 @@ class RunMetadata:
 
         model_hash = sha256_file(selected_model)
 
+        # ============================================================
         # Fingerprint configuration files
+        # ============================================================
         hashes = {field: sha256_file(root / path) for field, path in CONFIG_HASH_PATHS.items()}
 
         # Hash the camera configuration actually selected
@@ -178,7 +219,9 @@ class RunMetadata:
 
         hashes["camera_config_sha256"] = sha256_file(root / camera_config_path)
 
+        # ============================================================
         # Verify and fingerprint warm-up image
+        # ============================================================
         warmup_image_path = root / warmup_image
 
         if not warmup_image_path.is_file():
@@ -186,10 +229,14 @@ class RunMetadata:
 
         warmup_image_hash = sha256_file(warmup_image_path)
 
+        # ============================================================
         # Record Git state
+        # ============================================================
         commit, dirty = git_state(root)
 
+        # ============================================================
         # Create metadata object
+        # ============================================================
         return cls(
             run_id=run_id,
             scenario_id=scenario_id,
@@ -223,6 +270,9 @@ class RunMetadata:
             **hashes,
         )
 
+    # ============================================================
+    # Save run metadata as JSON
+    # ============================================================
     def save(self, output_directory):
         """Save run metadata as JSON."""
 
@@ -237,6 +287,9 @@ class RunMetadata:
         return path
 
 
+# ============================================================
+# Replace metadata only after a complete JSON file has been written
+# ============================================================
 def _write_metadata_atomically(path, data):
     """Replace metadata only after a complete JSON file has been written.
 
@@ -262,6 +315,9 @@ def _write_metadata_atomically(path, data):
             temporary.unlink(missing_ok=True)
 
 
+# ============================================================
+# Record the PX4 takeoff altitude actually confirmed at runtime
+# ============================================================
 def record_confirmed_takeoff_altitude(run_directory, confirmed_altitude):
     """Record the PX4 takeoff altitude actually confirmed at runtime."""
 
@@ -277,6 +333,9 @@ def record_confirmed_takeoff_altitude(run_directory, confirmed_altitude):
     _write_metadata_atomically(path, data)
 
 
+# ============================================================
+# Record the YOLO warm-up result for one experimental run
+# ============================================================
 def record_warmup_result(run_directory, latencies_ms, stability_fraction, passed):
     """Record the YOLO warm-up result for one experimental run."""
 

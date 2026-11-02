@@ -1,12 +1,21 @@
 """Explicit settings shared by the detector and run preparation."""
 
+# ============================================================
+# Imports
+# ============================================================
 from dataclasses import dataclass
 
 
+# ============================================================
+# Shared detector settings
+# ============================================================
 # Preparation and runtime share this immutable settings record.
 @dataclass(frozen=True)
 class DetectorConfig:
     """Frozen inference and warm-up settings shared by preparation and runtime."""
+    # ============================================================
+    # Inference threshold, input size, and execution backend
+    # ============================================================
     # Ignore detections with confidence below this value.
     confidence_threshold: float = 0.25
     # Image size passed to YOLO for inference, in pixels.
@@ -16,6 +25,9 @@ class DetectorConfig:
     # Backend name saved with each run for traceability.
     inference_backend: str = "ultralytics_pytorch"
 
+    # ============================================================
+    # Warm-up input and diagnostic stability settings
+    # ============================================================
     # Run ten predictions before collecting experimental measurements.
     warmup_count: int = 10
     # Use the last 3 warm-up times to check if YOLO has settled.

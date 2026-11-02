@@ -39,18 +39,27 @@ def test_identical_boxes_have_iou_one():
     assert calculate_iou(test_box, test_box) == pytest.approx(1.0)
 
 
+# ============================================================
+# Test: Non overlapping boxes have zero IOU
+# ============================================================
 def test_non_overlapping_boxes_have_zero_iou():
     a = {"x1": 0, "y1": 0, "x2": 10, "y2": 10}
     b = {"x1": 20, "y1": 20, "x2": 30, "y2": 30}
     assert calculate_iou(a, b) == 0.0
 
 
+# ============================================================
+# Test: Partial overlap
+# ============================================================
 def test_partial_overlap():
     a = {"x1": 0, "y1": 0, "x2": 2, "y2": 2}
     b = {"x1": 1, "y1": 1, "x2": 3, "y2": 3}
     assert calculate_iou(a, b) == pytest.approx(1 / 7)
 
 
+# ============================================================
+# Test: One GT can only match once
+# ============================================================
 def test_one_gt_can_only_match_once():
     ground_truth = [box()]
     predictions = [box(confidence=0.9), box(confidence=0.8)]
@@ -62,6 +71,9 @@ def test_one_gt_can_only_match_once():
     assert outcomes.count("FN") == 0
 
 
+# ============================================================
+# Test: Wrong class does not match
+# ============================================================
 def test_wrong_class_does_not_match():
     ground_truth = [box(class_id=0)]
     predictions = [box(class_id=1, confidence=0.9)]
@@ -71,6 +83,9 @@ def test_wrong_class_does_not_match():
     assert outcomes == ["FN", "FP"]
 
 
+# ============================================================
+# Test: Prediction without GT is false positive
+# ============================================================
 def test_prediction_without_gt_is_false_positive():
     results = match_frame([], [box(confidence=0.44)])
 
@@ -90,6 +105,9 @@ def write_csv(path, fields, rows):
         writer.writerows(rows)
 
 
+# ============================================================
+# Test: Complete run evaluation
+# ============================================================
 def test_complete_run_evaluation(tmp_path):
     run = tmp_path / "run"
     frames = run / "frames"
@@ -185,6 +203,9 @@ def test_iou_exactly_at_threshold_matches():
     assert results[0]["outcome"] == "TP"
 
 
+# ============================================================
+# Test: IOU below threshold does not match
+# ============================================================
 def test_iou_below_threshold_does_not_match():
     ground_truth = [box()]
     prediction = box(confidence=0.9)
@@ -198,6 +219,9 @@ def test_iou_below_threshold_does_not_match():
     assert outcomes == ["FN", "FP"]
 
 
+# ============================================================
+# Test: Predictions are processed highest confidence first
+# ============================================================
 def test_predictions_are_processed_highest_confidence_first():
     ground_truth = [box()]
     predictions = [box(confidence=0.40), box(confidence=0.90)]

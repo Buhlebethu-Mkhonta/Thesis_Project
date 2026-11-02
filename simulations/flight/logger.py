@@ -5,12 +5,21 @@ Telemetry is stored in CSV format for later reconstruction of the
 vehicle and camera pose.
 """
 
+# ============================================================
+# Imports
+# ============================================================
 import csv
 
 
+# ============================================================
+# Record flight telemetry to CSV
+# ============================================================
 class FlightLogs:
     """Write timestamped vehicle state samples to a CSV file."""
 
+    # ============================================================
+    # Open the telemetry CSV and write its column names
+    # ============================================================
     def __init__(self, path):
         """Create a CSV file for the drone's flight telemetry."""
 
@@ -40,6 +49,9 @@ class FlightLogs:
 
         self.last_timestamp = None
 
+    # ============================================================
+    # Save the latest vehicle state when its pose timestamp changes
+    # ============================================================
     def record(self, vehicle, force=False):
         """Save the latest vehicle state when its pose timestamp changes."""
 
@@ -89,6 +101,9 @@ class FlightLogs:
 
         return True
 
+    # ============================================================
+    # Close the telemetry CSV file
+    # ============================================================
     def close(self):
         """Close the telemetry CSV file."""
 

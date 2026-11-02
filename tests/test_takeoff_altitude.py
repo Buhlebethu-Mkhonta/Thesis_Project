@@ -86,6 +86,9 @@ def readback(value, type_=3):
     return SimpleNamespace(values=[SimpleNamespace(type=type_, double_value=value)])
 
 
+# ============================================================
+# Test: Arm and disarm share transport logic but must send opposite Boolean values
+# ============================================================
 @pytest.mark.parametrize("armed", [True, False])
 @pytest.mark.parametrize("outcome", ["accepted", "rejected", "unavailable", "unfinished"])
 def test_arming_commands_preserve_requested_state_and_service_failures(interface, armed, outcome):
