@@ -1,44 +1,57 @@
-<?xml version="1.0" ?>
+
+<?xml version="1.0"?>
 <sdf version="1.10">
   <world name="sim2real">
-    <!-- Static visual scene: no obstacle collision meshes or dynamic bodies. -->
-    <physics name="1ms" type="ignored">
+
+    <!-- =====================================
+    Physics time step and simulation speed
+    ===================================== -->
+    <!-- The time step controls each physics update; the real-time settings describe the requested simulation pace. -->
+    <physics name='1ms' type='ignored'>
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
-    <plugin name="gz::sim::systems::Physics" filename="gz-sim-physics-system"/>
-    <plugin name="gz::sim::systems::UserCommands" filename="gz-sim-user-commands-system"/>
-    <plugin name="gz::sim::systems::SceneBroadcaster" filename="gz-sim-scene-broadcaster-system"/>
-    <plugin name="gz::sim::systems::Sensors" filename="gz-sim-sensors-system">
+    <!-- =====================================
+    Gazebo systems for physics, commands, rendering, and sensors
+    ===================================== -->
+    <plugin name='gz::sim::systems::Physics' filename='gz-sim-physics-system'/>
+    <plugin name='gz::sim::systems::UserCommands' filename='gz-sim-user-commands-system'/>
+    <plugin name='gz::sim::systems::SceneBroadcaster' filename='gz-sim-scene-broadcaster-system'/>
+    <plugin name='gz::sim::systems::Contact' filename='gz-sim-contact-system'/>
+    <plugin name='gz::sim::systems::Sensors' filename='gz-sim-sensors-system'>
       <render_engine>ogre2</render_engine>
     </plugin>
+    <plugin name='gz::sim::systems::Imu' filename='gz-sim-imu-system'/>
+    <plugin name='gz::sim::systems::AirPressure' filename='gz-sim-air-pressure-system'/>
+    <plugin name='gz::sim::systems::Magnetometer' filename='gz-sim-magnetometer-system'/>
+    <plugin name='gz::sim::systems::NavSat' filename='gz-sim-navsat-system'/>
+    <!-- =====================================
+    Gravity, magnetic field, and atmosphere
+    ===================================== -->
+    <!-- These vectors are expressed in world coordinates and are retained when experiment obstacles are added. -->
+    <gravity>0 0 -9.8000000000000007</gravity>
+    <magnetic_field>5.5644999999999998e-06 2.2875799999999999e-05 -4.2388400000000002e-05</magnetic_field>
+    <atmosphere type='adiabatic'/>
 
-    <gravity>0 0 -9.8</gravity>
-    <magnetic_field>5.5645e-06 2.28758e-05 -4.23884e-05</magnetic_field>
-    <atmosphere type="adiabatic"/>
+    <!-- Scene appearance -->
     <scene>
       <ambient>0.4 0.4 0.4 1</ambient>
       <background>0.7 0.7 0.7 1</background>
       <shadows>true</shadows>
     </scene>
-    <spherical_coordinates>
-      <surface_model>EARTH_WGS84</surface_model>
-      <world_frame_orientation>ENU</world_frame_orientation>
-      <latitude_deg>-26.316667</latitude_deg>
-      <longitude_deg>31.133333</longitude_deg>
-      <elevation>0</elevation>
-      <heading_deg>0</heading_deg>
-    </spherical_coordinates>
 
+    <!-- Ground plane: visual only -->
     <model name="ground_plane">
       <static>true</static>
       <link name="link">
-        <collision name="collision">
-          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
-        </collision>
         <visual name="visual">
-          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
           <material>
             <ambient>0.8 0.8 0.8 1</ambient>
             <diffuse>0.8 0.8 0.8 1</diffuse>
@@ -46,61 +59,312 @@
           </material>
         </visual>
       </link>
+      <pose>0 0 0 0 0 0</pose>
     </model>
 
-    <model name="car_01"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>0.66245400905609142 8.6063947677612305 0.52164435386657726 1.5707899740235938 0.00023369322458684821 -1.5881799728605979</pose></model>
-    <model name="car_01_0"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>-5.7958559989929199 -8.0535621643066406 0.76319241523742676 1.5703203763807476 0.030791097903732925 1.5552203507718849</pose></model>
-    <model name="truck_01"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/truck_01.glb</uri></mesh></geometry></visual></link><pose>-13.865806579589844 -0.4035384654998781 -0.031312871724367142 1.5633699653774233 -0.029887576079527092 -1.3272099892990865</pose></model>
-    <model name="car_02"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry></visual></link><pose>-7.4342899322509766 2.8306400775909424 0.00090240297140554114 1.5714435958353863 0.030789088278075267 1.5917464716355307</pose></model>
-    <model name="car_02_0"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry></visual></link><pose>11.934871673583988 2.6926190853118896 -0.011488838121294991 1.5709604523664489 0.030794645723144026 1.5760404355295576</pose></model>
-    <model name="van_01"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/vehicle/van_01.glb</uri></mesh></geometry></visual></link><pose>2.5953729152679434 -3.1164665222167964 -0.096223130822181716 1.5709599861327341 0.030795788148190603 1.5760999652792633</pose></model>
-    <model name="person_01"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/human/person_01.glb</uri></mesh></geometry></visual></link><pose>-1.6799999999999999 -11.380000000000001 0 1.5400000000000003 0 0</pose></model>
-    <model name="person_01_1"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/human/person_01.glb</uri></mesh></geometry></visual></link><pose>-1.6837082994700985 -10.393394397344689 0 1.5400002335725291 0 0</pose></model>
-    <model name="van_01_0"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/vehicle/van_01.glb</uri></mesh></geometry></visual></link><pose>4.3099999427795392 -12.210000038146973 1.1102230246251565e-16 1.5927927180302686 -0.021555717139313896 -2.3664324537758437</pose></model>
-    <model name="car_01_1"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>1.3065600395202637 -15.560000419616699 0.68000000715255737 1.5420449254659625 0.011035892913339085 0.36639672664145118</pose></model>
-    <model name="car_02_1"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry></visual></link><pose>-3.3299999237060547 -22.989999771118164 0 1.5544891960497584 -0.02612552644526479 -1.0126902018809916</pose></model>
-    <model name="car_02_2"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry></visual></link><pose>-13.650372505187987 -15.953568458557132 -0.036239445209503153 1.5501900244524043 -0.022890559859450575 -0.83782000309799287</pose></model>
-    <model name="car_01_0_1"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>-7.1325084644916412 -15.77162929289991 0.76319199800491333 1.5703200409954534 0.03079106660511801 1.5552200750316483</pose></model>
-    <model name="car_01_2"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>3.9199999999999999 2.1000000000000001 0.68000000000000005 1.5400000000000003 0 0</pose></model>
-    <model name="car_01_2_1"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry></visual></link><pose>6.5610490762262517 2.1575862959585734 0.68000000715255737 1.5400002335725291 0 0</pose></model>
-    <model name="tree_03"><static>true</static><link name="link"><visual name="visual"><geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry></visual></link><pose>-2.5890400409698486 -12.998701095581055 0.29230958223342901 1.5400002335725291 0 0</pose></model>
+    <!-- Vehicles -->
+    <model name="car_01">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>0.66245400905609142 8.6063947677612305 0.52164435386657726 1.5707899740235935 0.00023369322458718128 -1.5881799728605979</pose>
+    </model>
 
-    <light name="sun" type="directional">
-      <pose>0 0 10 0 0 0</pose>
-      <cast_shadows>true</cast_shadows>
-      <intensity>1</intensity>
-      <direction>-0.5 0.1 -0.9</direction>
-      <diffuse>0.8 0.8 0.8 1</diffuse>
-      <specular>0.2 0.2 0.2 1</specular>
-      <attenuation><range>1000</range><linear>0.01</linear><constant>0.9</constant><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0</inner_angle><outer_angle>0</outer_angle><falloff>0</falloff></spot>
-    </light>
+    <model name="car_01_0">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-5.7804021835327148 -7.0612683296203613 0.73262482881546021 1.5703199802990577 0.030791124522150572 1.5552200152175315</pose>
+    </model>
 
-        <!-- =====================================
-         Standalone downward-facing camera
-         ===================================== -->
+    <model name="truck_01">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/truck_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-16.493959426879883 0.70435434579849243 -0.065442681312561035 1.5633699924981876 -0.029887555533372339 -1.3272100108148386</pose>
+    </model>
+
+    <model name="car_02">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-12.651142120361328 4.2990570068359375 -0.044340908527374268 1.5714399938723496 0.030789145374528416 1.591750031244616</pose>
+    </model>
+
+    <model name="car_02_0">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>11.925107002258301 4.5602602958679199 -0.069021046161651611 1.5709599915741019 0.030794616680962509 1.5760399736608937</pose>
+    </model>
+
+    <model name="van_01">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/vehicle/van_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>2.5953729152679434 -3.1164665222164664 -0.096223130822181716 1.5709599861327357 0.030795788148189715 1.5760999652792649</pose>
+    </model>
+
+    <model name="van_01_0">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/vehicle/van_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>4.3099999427795392 -12.210000038146973 1.1102230246251565e-16 1.5927927180302681 -0.021555717139313396 -2.3664324537758437</pose>
+    </model>
+
+    <model name="car_01_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>1.3065600395202637 -15.560000419616699 0.68000000715255737 1.5420449254659643 0.01103589291333878 0.36639672664145129</pose>
+    </model>
+
+    <model name="car_02_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-2.0805363655090332 -22.21068000793457 -0.024006318300962448 1.5544900101954278 -0.026125504147693102 -1.0126900348304637</pose>
+    </model>
+
+    <model name="car_02_2">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_02.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-18.028461456298828 -11.090664863586426 -0.18604676425457001 1.5501900149045287 -0.022890563976729922 -0.83781999867187484</pose>
+    </model>
+
+    <model name="car_01_0_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-8.9150829315185547 -15.743857383728027 0.76234316825866699 1.5703199802990568 0.030791124522151294 1.5552200152175306</pose>
+    </model>
+
+    <model name="car_01_2">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>3.9199999999999999 2.1000000000000001 0.68000000000000005 1.5400000000000003 0 0</pose>
+    </model>
+
+    <model name="car_01_2_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/car_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>6.5610490762262517 2.1575862959585734 0.68000000715255737 1.5400002335725291 0 0</pose>
+    </model>
+
+    <!-- People -->
+    <model name="person_01">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/human/person_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-1.6799999999999999 -11.380000000000001 0 1.5400000000000003 0 0</pose>
+    </model>
+
+    <model name="person_01_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/simulations/models/human/person_01.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-1.6837082994700985 -10.393394397344689 0 1.5400002335725291 0 0</pose>
+    </model>
+
+    <!-- Trees -->
+    <model name="tree_03">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-5.818079948425293 -12.998700141906738 0.29230999946594238 1.5400000109655501 0 0</pose>
+    </model>
+
+    <model name="tree_03_0">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>9.4155702590942383 0.34930557012557983 -7.2532234191894531 1.5900000457069883 0 0</pose>
+    </model>
+
+    <model name="tree_03_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-10.75 0.5976046323776244 -8.2557439804077148 1.5900000457069883 0 0</pose>
+    </model>
+
+    <model name="tree_03_1_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-3.3475322690190659 1.5915299952247914 -8.2557401657104492 1.5900000457069889 0 0</pose>
+    </model>
+
+    <model name="tree_03_2">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-18.755760482179411 -11.961957556961352 0.29230999946594238 1.5400000109655501 0 0</pose>
+    </model>
+
+    <model name="tree_03_0_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/tree_03.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>4.9881084158941178 -15.404797009807769 -7.2532200813293457 1.5900000457069889 0 0</pose>
+    </model>
+
+    <!-- Road -->
+    <model name="road">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/road.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-0.10539419203996658 -5.0900001525878888 0.30000001192092896 1.5500000656515081 0 0</pose>
+    </model>
+
+    <!-- Pavements -->
+    <model name="pavement">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/pavement.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>7.7999999999999998 -0.01 0.060000000000000012 1.5900000000000003 0 0</pose>
+    </model>
+
+    <model name="pavement_1">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/pavement.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-12.222494923189943 -0.0081259936701121305 0.059999998658895493 1.5900000457069889 0 0</pose>
+    </model>
+
+    <model name="pavement_2">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/pavement.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>8.0998882316612644 -19.186667897613653 0.059999998658895493 1.5900000457069889 0 0</pose>
+    </model>
+
+    <model name="pavement_3">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/pavement.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-11.942461278395461 -19.256066940748958 0.059999998658895493 1.5900000457069889 0 0</pose>
+    </model>
+
+    <!-- Buildings -->
+    <model name="building">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/building.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>23.909042358398438 31.681400299072262 -0.431198000907898 1.5500000656515072 0 0</pose>
+    </model>
+
+    <model name="building_0">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>file:///home/buhle/Thesis-Project/external_validation/simreal_case_01/models/building.glb</uri></mesh></geometry>
+        </visual>
+      </link>
+      <pose>-28.540248870849613 -46.103649139404304 -0.25275447964668285 1.5515999838155745 0.00029995880699464669 -3.1259699997613493</pose>
+    </model>
+
+    <!-- Downward-facing camera -->
     <model name="sim2real_camera">
       <static>true</static>
-
-      <pose>-1 -7.2 35 0 1.5707963 0</pose>
-
+      <pose>-1 -7.2 35 0 1.5707963267948966 0</pose>
       <link name="camera_link">
         <sensor name="downward_camera" type="camera">
-          <always_on>true</always_on>
-          <update_rate>1</update_rate>
-          <visualize>true</visualize>
-
+          <pose>0 0 0 0 0 0</pose>
           <topic>/sim2real/camera/image</topic>
-
-          <camera>
+          <update_rate>1</update_rate>
+          <camera name="downward_camera">
             <horizontal_fov>1.5707963</horizontal_fov>
-
             <image>
               <width>1360</width>
               <height>765</height>
-              <format>R8G8B8</format>
+              <format>RGB_INT8</format>
+              <anti_aliasing>4</anti_aliasing>
             </image>
-
             <clip>
               <near>0.1</near>
               <far>100</far>
@@ -109,5 +373,16 @@
         </sensor>
       </link>
     </model>
+
+    <!-- Lighting -->
+    <light name="sun" type="directional">
+      <pose>0 0 10 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>1</intensity>
+      <direction>-0.5 0.1 -0.9</direction>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+    </light>
+
   </world>
 </sdf>
